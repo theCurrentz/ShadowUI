@@ -1,39 +1,28 @@
 
 ItemRackUser = {
-["OptSizeBigger"] = "OFF",
-["OptScale"] = 1,
-["OptSizeDefault"] = "ON",
-["EnableEvents"] = "ON",
-["QuickAccessMenuDir"] = "Saved",
-["MenuScale"] = 0.85,
-["QueuesEnabled"] = {
+["ButtonSpacing"] = 0,
+["LastAudit"] = {
+["Details"] = {
 },
-["SetMenuWrap"] = "OFF",
-["BreakoutSpacing"] = 4,
-["Locked"] = "OFF",
+["Timestamp"] = "2026-11-16 22:50:26",
+["FixedCount"] = 0,
+["IssuesFound"] = 0,
+},
 ["CustomCharacterIcons"] = "OFF",
-["CharMenuWrapValue"] = 3,
-["OptSizeBiggest"] = "OFF",
+["QuickAccessMenuDir"] = "Saved",
 ["EnableQueueContextCheck"] = "ON",
-["EquipTimers"] = {
-},
-["SetMenuWrapValue"] = 3,
-["BurntQueueItems"] = {
-},
-["Hidden"] = {
-},
-["CustomMenuIcons"] = "OFF",
-["EnableQueues"] = "ON",
 ["Queues"] = {
 },
-["CharMenuWrap"] = "OFF",
-["ItemsUsed"] = {
-},
-["MainScale"] = 1,
-["EnablePerSetQueues"] = "OFF",
+["SetMenuWrap"] = "OFF",
 ["Sets"] = {
 ["~CombatQueue"] = {
 ["equip"] = {
+},
+},
+["~BaseGear"] = {
+["equip"] = {
+},
+["old"] = {
 },
 },
 ["~Unequip"] = {
@@ -41,7 +30,142 @@ ItemRackUser = {
 },
 },
 },
-["Alpha"] = 1,
-["Equip20Scale"] = 1,
-["ButtonSpacing"] = 4,
+["Alpha"] = 0.9053123593330383,
+["CharMenuWrap"] = "OFF",
+["ItemsUsed"] = {
+},
+["LastRepair"] = {
+["Details"] = {
+"ItemRackUser.EventStack was missing. Initialized. (AUTO-FIXED)",
+},
+["Timestamp"] = "2026-11-04 22:07:21",
+["IssuesFound"] = 1,
+["FixedCount"] = 1,
+},
+["Equip20Scale"] = 1.035936236381531,
+["OptSizeBigger"] = "OFF",
+["OptScale"] = 1,
+["OptSizeBiggest"] = "OFF",
+["MainScale"] = 0.8359366655349731,
+["BurntQueueItems"] = {
+},
+["EventStateMigrationVersion"] = 1,
+["QueuesEnabled"] = {
+},
+["EventState"] = {
+["revision"] = 0,
+["schema"] = 1,
+["order"] = {
+},
+["frames"] = {
+},
+["byEvent"] = {
+},
+["nextFrameId"] = 1,
+},
+["BreakoutSpacing"] = 4,
+["Locked"] = "ON",
+["CustomMenuIcons"] = "OFF",
+["CharMenuWrapValue"] = 3,
+["EnableEvents"] = "OFF",
+["OptSizeDefault"] = "ON",
+["EquipTimers"] = {
+[6] = {
+["id"] = "274997::::::::44:1486::1::1:28:6326:::::",
+["used"] = true,
+["time"] = 36635.274,
+["hasPenalty"] = false,
+},
+[7] = {
+["id"] = "287013::::::::44:1486::1::1:28:6326:::::",
+["used"] = true,
+["time"] = 36318.122,
+["hasPenalty"] = false,
+},
+},
+["SetMenuWrapValue"] = 3,
+["EnablePerSetQueues"] = "OFF",
+["EnableQueues"] = "ON",
+["QuickAccessMenuSide"] = "Saved",
+["QueueMigrationReport"] = {
+["entriesQuarantined"] = 0,
+["toVersion"] = 2,
+["legacySettingsAvailable"] = false,
+["enabledValuesVisited"] = 0,
+["queuesVisited"] = 0,
+["slotKeysNormalized"] = 0,
+["boundariesInserted"] = 0,
+["enabledValuesChanged"] = 0,
+["queuesQuarantined"] = 0,
+["fromVersion"] = 2,
+["enabledValuesQuarantined"] = 0,
+["entriesChanged"] = 0,
+["entriesVisited"] = 0,
+["queuesCompacted"] = 0,
+["slotKeysQuarantined"] = 0,
+},
+["QueueSchemaVersion"] = 2,
+["Hidden"] = {
+},
+["QueueMigrationBackup"] = {
+["globalEnabled"] = {
+},
+["global"] = {
+},
+["sets"] = {
+},
+["capturedAt"] = 1793858840,
+["setsEnabled"] = {
+},
+},
+["EventStack"] = {
+},
+["Buttons"] = {
+[14] = {
+["DockTo"] = 13,
+["Side"] = "LEFT",
+},
+[13] = {
+["Top"] = 370.8673400878906,
+["MainDock"] = "TOPRIGHT",
+["Left"] = 852.635498046875,
+["MenuDock"] = "BOTTOMRIGHT",
+},
+[6] = {
+["Top"] = 243.2654266357422,
+["Left"] = 1567.203247070313,
+},
+},
+["LegacyEventStateBackup"] = {
+["eventSets"] = {
+},
+["activeEvents"] = {
+},
+["events"] = {
+},
+["capturedFrom"] = "v4.58",
+["eventStack"] = {
+},
+["sets"] = {
+},
+},
+["EventStateMigrationReport"] = {
+["slotsMigrated"] = 0,
+["source"] = "none",
+["candidates"] = 0,
+["slotsWithoutPrior"] = 0,
+["issues"] = {
+},
+["framesMigrated"] = 0,
+["slotsReleasedForMismatch"] = 0,
+},
+["MenuScale"] = 0.85,
+["Events"] = {
+["Enabled"] = {
+},
+["Set"] = {
+},
+["ScriptApprovals"] = {
+},
+},
 }

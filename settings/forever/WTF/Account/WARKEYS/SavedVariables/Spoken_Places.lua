@@ -11,11 +11,14 @@ SpokenPlacesSettings = {
 ["debug"] = false,
 ["discoveredOnlyDefaultOn"] = true,
 ["autoplayExploredTurnedOn"] = true,
+["languagePreview"] = false,
 ["loreDiscoveredOnly"] = true,
 ["voiceEnabled"] = true,
-["languagePreview"] = false,
+["autoplayEveryVisit"] = false,
+["autoplayStopInCombat"] = false,
+["autoplayEveryVisitGap"] = 86400,
 ["autoplayExplored"] = true,
-["mapPanelCollapsed"] = false,
+["mapPanelCollapsed"] = true,
 ["panelWidth"] = 360,
 }
 SpokenZonesSettings = nil

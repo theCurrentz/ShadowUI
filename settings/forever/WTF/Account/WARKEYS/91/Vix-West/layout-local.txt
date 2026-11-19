@@ -1,0 +1,15 @@
+Version: 1
+Frame: ItemRefTooltip
+FrameLevel: 1
+Anchor: LEFT
+X: 101
+Y: -193
+W: 128
+H: 64
+Frame: ItemRackButton13
+FrameLevel: 1
+Anchor: CENTER
+X: -418
+Y: -259
+W: 36
+H: 36

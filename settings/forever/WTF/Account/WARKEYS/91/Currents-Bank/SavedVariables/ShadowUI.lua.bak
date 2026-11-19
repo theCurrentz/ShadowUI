@@ -1,0 +1,24 @@
+
+ShadowUICharDB = {
+["profileKeys"] = {
+["Currents Bank"] = "Default",
+},
+["profiles"] = {
+["Default"] = {
+["fadeDelay"] = 8,
+["fadeIdle"] = 0.3,
+["minimapIcons"] = {
+},
+["fades"] = {
+["cast"] = false,
+["stance"] = false,
+["bars"] = false,
+["cooldowns"] = false,
+["buffs"] = false,
+["micro"] = false,
+["minimap"] = false,
+},
+["microFadeIdle"] = 0.3,
+},
+},
+}

@@ -6,13 +6,13 @@ SpokenReadablesSettings = {
 ["compendiumVoicedOnly"] = false,
 ["autoplay"] = true,
 ["voiceLanguage"] = "auto",
-["compendiumByZone"] = true,
+["unlockUnfound"] = false,
 ["compendiumFoundOnly"] = true,
 ["readWholeBook"] = true,
 ["readOnce"] = false,
 ["closeWhenRead"] = false,
 ["debug"] = false,
 ["fallbackLanguage"] = "enUS",
-["unlockUnfound"] = false,
+["compendiumByZone"] = true,
 }
 SpokenBooksSettings = nil

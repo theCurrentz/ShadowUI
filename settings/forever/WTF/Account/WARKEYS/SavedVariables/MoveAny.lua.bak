@@ -1,99 +1,294 @@
 
 MATAB = {
 ["minimapPos"] = 0,
+["minimapButtonBag"] = {
+["minimapPos"] = 180,
+["MoveAnyButtonBag"] = {
+},
+},
 ["VERSION"] = 2,
 ["SHAREDSETTINGS"] = {
 ["D4MMBTNALWAYSSHOW"] = 0,
-},
-["MoveAny"] = {
 },
 ["PROFILES"] = {
 ["DEFAULT"] = {
 ["FRAMES"] = {
 ["POINTS"] = {
-["QuickKeybindFrame"] = {
+["ReadyCheckFrame"] = {
 },
-["MerchantFrame"] = {
-},
-["ProfessionsFrame"] = {
+["AddonList"] = {
 ["AN"] = "BOTTOMLEFT",
-["PX"] = 54,
-["PY"] = 475,
+["PY"] = 421,
+["PX"] = 1330,
 ["RE"] = "BOTTOMLEFT",
-},
-["ClassTrainerFrame"] = {
-},
-["StaticPopup1"] = {
-},
-["CommunitiesFrame"] = {
 },
 ["GameMenuFrame"] = {
 ["AN"] = "BOTTOMLEFT",
+["PY"] = 660,
 ["RE"] = "BOTTOMLEFT",
-["PY"] = 359,
-["PX"] = 924,
+["PX"] = 1268,
+},
+["ItemRefTooltip"] = {
+},
+["ItemTextFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 642,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 17,
+},
+["MailFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 758,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 0,
+},
+["LFGParentFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 633,
+["PX"] = 8,
+["RE"] = "BOTTOMLEFT",
+},
+["CollectionsJournal"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 569,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 0,
+},
+["AuctionHouseFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 528,
+["PX"] = 38,
+["RE"] = "BOTTOMLEFT",
+},
+["WorldMapFrameMaximized"] = {
+},
+["StaticPopup1"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 948,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 934,
+},
+["GuildBankFrame"] = {
+},
+["StaticPopup2"] = {
+},
+["QuestFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 573,
+["PX"] = 0,
+["RE"] = "BOTTOMLEFT",
+},
+["TradeFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 620,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 20,
+},
+["CalendarFrame"] = {
+},
+["ProfessionsFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 582,
+["PX"] = 1417,
+["RE"] = "BOTTOMLEFT",
+},
+["InspectFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 642,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 16,
+},
+["CommunitiesFrame"] = {
+},
+["BankFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 607,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 16,
 },
 ["SettingsPanel"] = {
 ["AN"] = "BOTTOMLEFT",
-["PX"] = 291,
-["PY"] = 96,
+["PY"] = 313,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 608,
+},
+["RolePollPopup"] = {
+["AN"] = "BOTTOMLEFT",
+["PX"] = 902,
+["PY"] = 895,
 ["RE"] = "BOTTOMLEFT",
 },
-["CharacterFrame"] = {
+["OpenMailFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 642,
+["PX"] = 401,
+["RE"] = "BOTTOMLEFT",
 },
-["MailFrame"] = {
+["QuickKeybindFrame"] = {
+},
+["GossipFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 571,
+["PX"] = 14,
+["RE"] = "BOTTOMLEFT",
+},
+["MerchantFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 724,
+["PX"] = 1,
+["RE"] = "BOTTOMLEFT",
+},
+["DressUpFrame"] = {
+},
+["WorldMapFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 837,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 0,
+},
+["ShardTransferImminentFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 347,
+["PX"] = 30,
+["RE"] = "BOTTOMLEFT",
 },
 ["PlayerSpellsFrame"] = {
 ["AN"] = "BOTTOMLEFT",
-["PX"] = 16,
-["PY"] = 346,
+["PY"] = 462,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 0,
+},
+["LootFrame"] = {
+},
+["ContainerFrameCombinedBags"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 92,
+["PX"] = 1660,
 ["RE"] = "BOTTOMLEFT",
 },
-["WorldMapFrame"] = {
+["TaxiFrame"] = {
 },
-["QuestFrame"] = {
+["ClassTrainerFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 748,
+["PX"] = 8,
+["RE"] = "BOTTOMLEFT",
 },
-["CollectionsJournal"] = {
+["SocialUIFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 391,
+["PX"] = 16,
+["RE"] = "BOTTOMLEFT",
 },
-["GossipFrame"] = {
+["CharacterFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 736,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 1387,
 },
-["AddonList"] = {
+["LegacySystemFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 607,
+["PX"] = 509,
+["RE"] = "BOTTOMLEFT",
+},
+["TimeManagerFrame"] = {
+},
+["ScriptErrorsFrame"] = {
+["AN"] = "BOTTOMLEFT",
+["PY"] = 254,
+["RE"] = "BOTTOMLEFT",
+["PX"] = 293,
 },
 },
 ["SIZES"] = {
-["QuickKeybindFrame"] = {
+["ReadyCheckFrame"] = {
 },
-["MerchantFrame"] = {
-},
-["ProfessionsFrame"] = {
-},
-["ClassTrainerFrame"] = {
-},
-["StaticPopup1"] = {
-},
-["CommunitiesFrame"] = {
+["AddonList"] = {
+["SCALE"] = 0.934,
 },
 ["GameMenuFrame"] = {
 },
-["SettingsPanel"] = {
-["SCALE"] = 1.008,
+["ItemRefTooltip"] = {
 },
-["CharacterFrame"] = {
+["ItemTextFrame"] = {
 },
 ["MailFrame"] = {
+["SCALE"] = 1,
 },
-["PlayerSpellsFrame"] = {
-},
-["WorldMapFrame"] = {
-},
-["QuestFrame"] = {
+["LFGParentFrame"] = {
 },
 ["CollectionsJournal"] = {
 ["SCALE"] = 0.991,
 },
+["AuctionHouseFrame"] = {
+},
+["StaticPopup1"] = {
+},
+["GuildBankFrame"] = {
+},
+["StaticPopup2"] = {
+},
+["QuestFrame"] = {
+["SCALE"] = 1.104,
+},
+["TradeFrame"] = {
+},
+["CalendarFrame"] = {
+},
+["ProfessionsFrame"] = {
+["SCALE"] = 1.005,
+},
+["InspectFrame"] = {
+},
+["CommunitiesFrame"] = {
+},
+["BankFrame"] = {
+["SCALE"] = 0.946,
+},
+["SettingsPanel"] = {
+["SCALE"] = 1.008,
+},
+["RolePollPopup"] = {
+},
+["OpenMailFrame"] = {
+},
+["QuickKeybindFrame"] = {
+},
 ["GossipFrame"] = {
 },
-["AddonList"] = {
+["MerchantFrame"] = {
+["SCALE"] = 0.995,
+},
+["DressUpFrame"] = {
+},
+["WorldMapFrame"] = {
+["SCALE"] = 0.862,
+},
+["ShardTransferImminentFrame"] = {
+},
+["PlayerSpellsFrame"] = {
+},
+["LootFrame"] = {
+["SCALE"] = 1.002,
+},
+["ContainerFrameCombinedBags"] = {
+["SCALE"] = 1.008,
+},
+["TaxiFrame"] = {
+},
+["ClassTrainerFrame"] = {
+},
+["SocialUIFrame"] = {
+},
+["CharacterFrame"] = {
+["SCALE"] = 0.918,
+},
+["LegacySystemFrame"] = {
+},
+["TimeManagerFrame"] = {
+},
+["ScriptErrorsFrame"] = {
 },
 },
 },
@@ -120,6 +315,9 @@ MATAB = {
 ["ENABLED"] = false,
 },
 ["TIMERTRACKER1"] = {
+["ENABLED"] = false,
+},
+["MINIMAPBUTTONBAG"] = {
 ["ENABLED"] = false,
 },
 ["BONUSROLLFRAME"] = {
@@ -310,6 +508,9 @@ MATAB = {
 ["COMPACTARENAFRAME"] = {
 ["ENABLED"] = false,
 },
+["MACombatText"] = {
+["ENABLED"] = false,
+},
 ["UIERRORSFRAME"] = {
 ["ENABLED"] = false,
 },
@@ -415,13 +616,13 @@ MATAB = {
 ["BuffIconCooldownViewer"] = {
 ["ENABLED"] = false,
 },
-["QUEUESTATUSFRAME"] = {
-["ENABLED"] = false,
-},
-["CHAT4"] = {
-["ENABLED"] = false,
-},
 ["FOCUSFRAMEDEBUFFMOVER"] = {
+["ENABLED"] = false,
+},
+["CHAT9"] = {
+["ENABLED"] = false,
+},
+["FOCUSFRAME"] = {
 ["ENABLED"] = false,
 },
 ["ENCOUNTERBAR"] = {
@@ -436,7 +637,7 @@ MATAB = {
 ["OVERRIDEACTIONBAR"] = {
 ["ENABLED"] = false,
 },
-["CHAT9"] = {
+["CHAT4"] = {
 ["ENABLED"] = false,
 },
 ["TARGETFRAMEDEBUFFMOVER"] = {
@@ -487,7 +688,7 @@ MATAB = {
 ["SAVEFRAMESCALE"] = {
 ["ENABLED"] = true,
 },
-["FOCUSFRAME"] = {
+["QUEUESTATUSFRAME"] = {
 ["ENABLED"] = false,
 },
 ["ACTIONBAR2"] = {
@@ -500,7 +701,7 @@ MATAB = {
 ["ENABLED"] = true,
 },
 ["MOVELOOTFRAME"] = {
-["ENABLED"] = false,
+["ENABLED"] = true,
 },
 ["OBJECTIVETRACKERBONUSBANNERFRAME"] = {
 ["ENABLED"] = false,
@@ -536,4 +737,7 @@ MATAB = {
 },
 },
 },
+["MoveAny"] = {
+},
+["TIPSSEEN"] = true,
 }

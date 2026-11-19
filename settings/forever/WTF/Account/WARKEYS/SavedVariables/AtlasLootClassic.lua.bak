@@ -1,16 +1,56 @@
 
 AtlasLootClassicDB = {
 ["profileKeys"] = {
-["Currents - CAMWOW US1 Realm 6 PvP"] = "Currents - CAMWOW US1 Realm 6 PvP",
+["Vix - CAMWOW US1 Realm 6 PvP"] = "Vix - CAMWOW US1 Realm 6 PvP",
 ["Taz - CAMWOW US1 Realm 6 PvP"] = "Taz - CAMWOW US1 Realm 6 PvP",
+["Currents - CAMWOW US1 Realm 6 PvP"] = "Currents - CAMWOW US1 Realm 6 PvP",
+["Virene - CAMWOW US2 Realm 10 RP PvP"] = "Virene - CAMWOW US2 Realm 10 RP PvP",
+["Magnar - CAMWOW US1 Realm 6 PvP"] = "Magnar - CAMWOW US1 Realm 6 PvP",
 },
 ["global"] = {
-["__addonrevision"] = 1020009,
+["__addonrevision"] = 1040000,
 },
 ["profiles"] = {
-["Currents - CAMWOW US1 Realm 6 PvP"] = {
+["Vix - CAMWOW US1 Realm 6 PvP"] = {
 },
 ["Taz - CAMWOW US1 Realm 6 PvP"] = {
+["minimap"] = {
+["minimapPos"] = 156.4527203054773,
+},
+["GUI"] = {
+["point"] = {
+nil,
+nil,
+"CENTER",
+3.000022649765015,
+0.4102236032485962,
+},
+["selected"] = {
+nil,
+"TheKrolDokStronghold",
+5,
+1,
+0,
+},
+},
+},
+["Currents - CAMWOW US1 Realm 6 PvP"] = {
+["minimap"] = {
+["minimapPos"] = 143.5388753629493,
+},
+["GUI"] = {
+["selected"] = {
+nil,
+"TheRuinsOfLordaeron",
+7,
+1,
+0,
+},
+},
+},
+["Virene - CAMWOW US2 Realm 10 RP PvP"] = {
+},
+["Magnar - CAMWOW US1 Realm 6 PvP"] = {
 },
 },
 }

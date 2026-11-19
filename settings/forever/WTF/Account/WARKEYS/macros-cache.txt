@@ -1,0 +1,4 @@
+VER 3 0000000000000001 "hl" "134400"
+#showtooltip
+/cast [@cursor] Holy Light; Holy Light
+END

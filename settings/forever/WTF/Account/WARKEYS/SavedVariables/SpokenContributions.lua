@@ -86,5 +86,77 @@ SpokenContributionsDB = {
 ["key"] = "g:3523:830972833",
 ["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.0\nbuild=1.60.1/70790\nlocale=enUS\npack=enUS\npackVersion=2.5.0\nnpc=3523 Bowen Brisboise\nkind=creature\nmodel=121768\nsex=2\ncreature=Humanoid\ntext<<\nPleased to make your acquaintance. May I help you?\n>>\nsum=187259550\n",
 },
+{
+["key"] = "g:1496:513245809",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.0\nbuild=1.60.1/70790\nlocale=enUS\npack=enUS\npackVersion=2.5.0\nnpc=1496 Deathguard Dillinger\nkind=creature\nmodel=121768\ndisplays=2855\nsex=2\ncreature=Humanoid\ntext<<\nTake it, then. It seems Zygand is too busy for the agonizing trip here to retrieve it himself.\n>>\nsum=1162406709\n",
+},
+{
+["key"] = "g:5624:1400327432",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.0\nbuild=1.60.1/70790\nlocale=enUS\npack=enUS\npackVersion=2.5.0\nnpc=5624 Undercity Guardian\nkind=creature\nmodel=123961\ndisplays=10699\nsex=1\ncreature=Undead\ntext<<\nWhat are you looking for?\n>>\nsum=1497671524\n",
+},
+{
+["key"] = "g:5624:1857840514",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.0\nbuild=1.60.1/70790\nlocale=enUS\npack=enUS\npackVersion=2.5.0\nnpc=5624 Undercity Guardian\nkind=creature\nmodel=123961\ndisplays=10699\nsex=1\ncreature=Undead\ntext<<\nWhich profession?\n>>\nsum=1331627491\n",
+},
+{
+["key"] = "g:5624:1763068575",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.0\nbuild=1.60.1/70790\nlocale=enUS\npack=enUS\npackVersion=2.5.0\nnpc=5624 Undercity Guardian\nkind=creature\nmodel=123961\ndisplays=10699\nsex=1\ncreature=Undead\ntext<<\nGo to inner ring of War Quarter.  Brom Killian there.\n>>\nsum=2098981408\n",
+},
+{
+["key"] = "g:5624:921495576",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.0\nbuild=1.60.1/70790\nlocale=enUS\npack=enUS\npackVersion=2.5.0\nnpc=5624 Undercity Guardian\nkind=creature\nmodel=123961\ndisplays=10699\nsex=1\ncreature=Undead\ntext<<\nGraham Van Talen in Rogues' Quarter on outer ring of Undercity.\n>>\nsum=1781006243\n",
+},
+{
+["key"] = "q:79095:progress:211022",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.0\nbuild=1.60.1/70790\nlocale=enUS\npack=enUS\npackVersion=2.5.0\nquest=79095\nevent=progress\nnpc=211022 Owen Thadd\nkind=creature\nmodel=121768\ndisplays=114284\nsex=2\ncreature=Humanoid\ntitle=The Apothecary's Metaphysical Primer\ntext<<\nHave you brought something to add to our collection?\n>>\nsum=1169312209\n",
+},
+{
+["key"] = "q:752:complete:2991",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=752\nevent=complete\nnpc=2991 Greatmother Hawkwind\nkind=creature\nsex=3\ncreature=Humanoid\ntitle=A Humble Task\ntext<<\nYou traveled all this way just to help an old woman? My my, aren't you a keeper? Here, take one of these training manuals with you, so you may learn how to contribute to the community.\n>>\nsum=405316235\n",
+},
+{
+["key"] = "q:753:progress:2981",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=753\nevent=progress\nnpc=2981 Chief Hawkwind\nkind=creature\nmodel=122055\ndisplays=3809\nsex=2\ncreature=Humanoid\ntitle=A Humble Task\ntext<<\nYou look as though you have returned from the plains. Do you have any word from Greatmother Hawkwind?\n>>\nsum=895660035\n",
+},
+{
+["key"] = "q:747:progress:2980",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=747\nevent=progress\nnpc=2980 Grull Hawkwind\nkind=creature\nmodel=122055\ndisplays=3808\nsex=2\ncreature=Humanoid\ntitle=The Hunt Begins\ntext<<\nProviding meat and feathers for the tribe is the first step in proving yourself as a hunter before the Chief.\n>>\nsum=1213086099\n",
+},
+{
+["key"] = "q:3091:progress:3059",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=3091\nevent=progress\nnpc=3059 Harutt Thunderhorn\nkind=creature\nmodel=122055\ndisplays=3793\nsex=2\ncreature=Humanoid\ntitle=Simple Note\ntext<<\nAh, at last, you've arrived, warrior. I did not lie in my note, $N. We are a special breed also, not unlike the druids or shamans of our tribe. You are just as important. We are the ones called upon to defend our borders, to hunt the centaur, and to go to war.\n>>\nsum=907275455\n",
+},
+{
+["key"] = "q:92460:accept:251362",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=92460\nevent=accept\nnpc=251362 Ailee Farheart\nkind=creature\nmodel=7478494\nsex=3\ncreature=Humanoid\ntitle=Coming of Age\ntext<<\nLook at you, bright eyed and ready for adventure! We need all the help we can get here in Thendal Village and your arrival is most welcome. I imagine you are brimming with nerves for what is to come. After all, you only get to come of age once in a lifetime.\n\nGo, seek out our village leader Rorian the Dayseeker at the entrance to the greatfather tree just west of here. He will get you started on your journey.\n>>\nsum=2012761910\n",
+},
+{
+["key"] = "q:92460:complete:251361",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=92460\nevent=complete\nnpc=251361 Rorian the Dayseeker\nkind=creature\nmodel=7478487\nsex=2\ncreature=Humanoid\ntitle=Coming of Age\ntext<<\nGale's greetings, $N. I am honored to bestow your coming of age relic today as you are recognized for the potential you bring to the shen'dorei. Our people have faced great hardship and persecution in our complex history.\n\nToday you are given this relic which is one of many held by those before you. Someday when your ashes are scattered to the winds it will pass to another to continue our tradition.\n\nAs you take this relic with you know that the winds of home will be with you wherever you travel.\n>>\nsum=190496159\n",
+},
+{
+["key"] = "q:92462:progress:251368",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=92462\nevent=progress\nnpc=251368 Elatrell Featherlight\nkind=creature\nmodel=1100087\ndisplays=136967\nsex=2\ncreature=Humanoid\ntitle=Infestation Investigation\ntext<<\nSuch pests cannot be allowed to find root in our peaceful grove. An infestation can quickly grow dangerous if left unchecked.\n>>\nsum=310979712\n",
+},
+{
+["key"] = "q:94414:accept:257554",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=94414\nevent=accept\nnpc=257554 Halaan Hawk-Eye\nkind=creature\nmodel=7478487\nsex=2\ncreature=Humanoid\ntitle=The Anchors of Zephras\ntext<<\nGreetings, young $N. I oftentimes come here to look upon the ancient anchor pylon. Gifts from the spirits of the winds, they bind and sustain our island. Of late however, their magic has grown unstable and inconsistent.\n\nThey suffer no distress I can see. Their splendor has not changed.\n\nIf you'd like, I can lend you my gift to look upon them yourself.\n>>\nsum=151896869\n",
+},
+{
+["key"] = "q:93552:accept:251363",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=93552\nevent=accept\nnpc=251363 Dalia the Collector\nkind=creature\nsex=3\ncreature=Humanoid\ntitle=Harvesting Windstones\ntext<<\nWindstones are a critical resource on Zephras Isle as they contain the raw, concentrated energy of the winds themselves. The wind elementals who used to live here on Zephras with us vanished a number of years ago, and since then, the magic that sustains this island is slowly fading. Not without limitations, the windstones are still a reliable energy source, and are incredibly valuable to us.\n\nYou'll find raw windstones scattered around the grove. Think you can help me harvest them?\n>>\nsum=155554014\n",
+},
+{
+["key"] = "q:93552:progress:251363",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=93552\nevent=progress\nnpc=251363 Dalia the Collector\nkind=creature\nmodel=7478494\ndisplays=137697\nsex=3\ncreature=Humanoid\ntitle=Harvesting Windstones\ntext<<\nHello there, $c.\n>>\nsum=438755907\n",
+},
+{
+["key"] = "q:92483:progress:251389",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=92483\nevent=progress\nnpc=251389 Akeri Duskblade\nkind=creature\nmodel=7478487\ndisplays=136981\nsex=2\ncreature=Humanoid\ntitle=At Home in the Shadows\ntext<<\n<Akeri eyes you suspiciously.>\n>>\nsum=920838322\n",
+},
+{
+["key"] = "q:92470:accept:251366",
+["envelope"] = "!SPOKEN1 quests\naddon=SpokenQuests/3.8.7\nbuild=1.60.1/70938\nlocale=enUS\npack=enUS\npackVersion=2.6.0\nquest=92470\nevent=accept\nnpc=251366 Aetheen of the Gales\nkind=creature\nsex=3\ncreature=Humanoid\ntitle=Foul Matriarch\ntext<<\nRorian informed you that I've been watching you. I now offer you a test of resolve. However, be warned--it will send you into great danger.\n\nGo to the caves to the west. Thin out the ursera's numbers there, and find their matriarch, one the rangers call \"Urs'anah\". Put her down and bring me proof of her demise. Once you have done that, you will have taken an important step on your path.\n>>\nsum=1134700815\n",
+},
 },
 }

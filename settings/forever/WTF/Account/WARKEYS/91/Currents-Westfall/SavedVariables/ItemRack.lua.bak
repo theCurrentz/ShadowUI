@@ -1,21 +1,28 @@
 
 ItemRackUser = {
-["OptSizeBigger"] = "OFF",
-["OptScale"] = 1,
-["OptSizeDefault"] = "ON",
-["EnableEvents"] = "ON",
 ["ButtonSpacing"] = 4,
-["Equip20Scale"] = 1,
-["QueuesEnabled"] = {
+["LastAudit"] = {
+["Details"] = {
 },
-["Alpha"] = 1,
-["BreakoutSpacing"] = 4,
-["Locked"] = "OFF",
+["Timestamp"] = "2026-11-15 20:22:38",
+["FixedCount"] = 0,
+["IssuesFound"] = 0,
+},
 ["CustomCharacterIcons"] = "OFF",
-["QuickAccessMenuDir"] = "Saved",
+["CharMenuWrapValue"] = 3,
+["EnableQueueContextCheck"] = "ON",
+["MainScale"] = 1,
+["BurntQueueItems"] = {
+},
 ["Sets"] = {
 ["~CombatQueue"] = {
 ["equip"] = {
+},
+},
+["~BaseGear"] = {
+["equip"] = {
+},
+["old"] = {
 },
 },
 ["~Unequip"] = {
@@ -23,25 +30,153 @@ ItemRackUser = {
 },
 },
 },
-["EnableQueueContextCheck"] = "ON",
-["EquipTimers"] = {
-},
-["SetMenuWrapValue"] = 3,
-["SetMenuWrap"] = "OFF",
-["EnablePerSetQueues"] = "OFF",
-["CustomMenuIcons"] = "OFF",
-["Hidden"] = {
-},
-["MainScale"] = 1,
+["Alpha"] = 1,
 ["CharMenuWrap"] = "OFF",
 ["ItemsUsed"] = {
 },
+["LastRepair"] = {
+["Details"] = {
+"ItemRackUser.EventStack was missing. Initialized. (AUTO-FIXED)",
+},
+["Timestamp"] = "2026-11-04 22:18:14",
+["IssuesFound"] = 1,
+["FixedCount"] = 1,
+},
+["Equip20Scale"] = 1,
+["OptSizeBigger"] = "OFF",
+["OptScale"] = 1,
+["OptSizeBiggest"] = "OFF",
 ["Queues"] = {
 },
-["EnableQueues"] = "ON",
-["BurntQueueItems"] = {
+["Events"] = {
+["Enabled"] = {
 },
-["OptSizeBiggest"] = "OFF",
+["Set"] = {
+},
+["ScriptApprovals"] = {
+},
+},
+["EventStateMigrationVersion"] = 1,
+["QueuesEnabled"] = {
+},
+["SetMenuWrap"] = "OFF",
+["EventState"] = {
+["revision"] = 0,
+["schema"] = 1,
+["order"] = {
+},
+["frames"] = {
+},
+["byEvent"] = {
+},
+["nextFrameId"] = 1,
+},
+["Locked"] = "OFF",
+["EnableEvents"] = "ON",
+["OptSizeDefault"] = "ON",
+["QuickAccessMenuDir"] = "Saved",
+["QueueMigrationReport"] = {
+["entriesQuarantined"] = 0,
+["toVersion"] = 2,
+["legacySettingsAvailable"] = false,
+["enabledValuesVisited"] = 0,
+["queuesVisited"] = 0,
+["slotKeysNormalized"] = 0,
+["boundariesInserted"] = 0,
+["enabledValuesChanged"] = 0,
+["queuesQuarantined"] = 0,
+["fromVersion"] = 2,
+["enabledValuesQuarantined"] = 0,
+["entriesChanged"] = 0,
+["entriesVisited"] = 0,
+["queuesCompacted"] = 0,
+["slotKeysQuarantined"] = 0,
+},
+["EquipTimers"] = {
+},
+["SetMenuWrapValue"] = 3,
+["EnablePerSetQueues"] = "OFF",
+["EnableQueues"] = "ON",
+["QuickAccessMenuSide"] = "Saved",
+["Hidden"] = {
+},
+["QueueSchemaVersion"] = 2,
+["QueueMigrationBackup"] = {
+["globalEnabled"] = {
+},
+["global"] = {
+},
+["sets"] = {
+},
+["capturedAt"] = 1793859494,
+["setsEnabled"] = {
+},
+},
+["EventStack"] = {
+},
+["Buttons"] = {
+},
+["LegacyEventStateBackup"] = {
+["eventSets"] = {
+},
+["activeEvents"] = {
+},
+["events"] = {
+["Mounted"] = {
+["Unequip"] = 1,
+["Type"] = "Buff",
+},
+["Buffs Gained"] = {
+["Type"] = "Script",
+},
+["PVP"] = {
+["Unequip"] = 1,
+["Type"] = "Zone",
+},
+["Nefarian's Lair"] = {
+["Unequip"] = 1,
+["Type"] = "Zone",
+},
+["After Cast"] = {
+["Type"] = "Script",
+},
+["City"] = {
+["Unequip"] = 1,
+["Type"] = "Zone",
+},
+["Swimming"] = {
+["Type"] = "Script",
+},
+["Primary Spec"] = {
+["Unequip"] = 1,
+["Type"] = "Specialization",
+},
+["Secondary Spec"] = {
+["Unequip"] = 1,
+["Type"] = "Specialization",
+},
+["Drinking"] = {
+["Unequip"] = 1,
+["Type"] = "Buff",
+},
+},
+["capturedFrom"] = "v4.58",
+["eventStack"] = {
+},
+["sets"] = {
+},
+},
+["BreakoutSpacing"] = 4,
+["EventStateMigrationReport"] = {
+["slotsMigrated"] = 0,
+["source"] = "none",
+["candidates"] = 0,
+["slotsWithoutPrior"] = 0,
+["issues"] = {
+},
+["framesMigrated"] = 0,
+["slotsReleasedForMismatch"] = 0,
+},
 ["MenuScale"] = 0.85,
-["CharMenuWrapValue"] = 3,
+["CustomMenuIcons"] = "OFF",
 }

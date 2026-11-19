@@ -1,52 +1,103 @@
 
 SpokenQuestsSettings = {
 ["char"] = {
-["Taz Westfall"] = {
+["Currents Bank"] = {
 ["hasSeenGossipForNPC"] = {
-["Creature-0-6822-0-10-10666-1DB61A9A81"] = {
-["02f8ca3b"] = true,
-},
-["Creature-0-7070-0-4-244808-2F8EE62FC9"] = {
-["03cd17a9"] = true,
-},
-["Creature-0-7070-0-4-246143-2F8EE62FC9"] = {
-["48d792cb"] = true,
-["60a1fb8a"] = true,
-},
-["Creature-0-6822-0-10-265812-1DB61A9A81"] = {
-["4bc7b0db"] = true,
-},
-["Creature-0-7070-0-4-1569-BBD6AA84A4"] = {
-["498b1ae4"] = true,
+[3296] = {
+["3b668c0c"] = true,
 },
 },
 },
 ["Currents Westfall"] = {
 ["hasSeenGossipForNPC"] = {
-["Creature-0-7068-0-8-1569-5D51D192DE"] = {
+[1569] = {
 ["266af286"] = true,
 },
-["Creature-0-6826-0-16-5725-3329C7974B"] = {
-["3b668c0c"] = true,
+[5688] = {
+["748c2a35"] = true,
 },
-["Creature-0-6826-0-16-10666-3329C7974B"] = {
+[244808] = {
+["40fc57cd"] = true,
+},
+[246152] = {
+["40fc57cd"] = true,
+},
+[1515] = {
+["367c2f4e"] = true,
+},
+[10666] = {
 ["02f8ca3b"] = true,
 },
-["Creature-0-6827-0-2-1569-8C4B417847"] = {
-["266af286"] = true,
-},
-["Creature-0-6826-0-16-265812-9D88EE4770"] = {
+[265812] = {
 ["4bc7b0db"] = true,
 },
-["Creature-0-7068-0-8-244808-65B4F5F9E4"] = {
-["40fc57cd"] = true,
+[5725] = {
+["3b668c0c"] = true,
+},
+},
+},
+["Taz Westfall"] = {
+["hasSeenGossipForNPC"] = {
+[1569] = {
+["498b1ae4"] = true,
+},
+[5688] = {
+["748c2a35"] = true,
+},
+[244808] = {
+["03cd17a9"] = true,
+},
+[1496] = {
+["3b668c0c"] = true,
+},
+[10666] = {
+["50b74806"] = true,
+["02f8ca3b"] = true,
+},
+[265812] = {
+["4bc7b0db"] = true,
+},
+[246143] = {
+["48d792cb"] = true,
+["60a1fb8a"] = true,
+},
+},
+},
+["Currents West"] = {
+["hasSeenGossipForNPC"] = {
+[249363] = {
+["1f531c06"] = true,
+},
+[257554] = {
+["126f193a"] = true,
+},
+[251487] = {
+["01ca3135"] = true,
+},
+[251362] = {
+["79bdc5a1"] = true,
+},
+[251373] = {
+["7a69cfe9"] = true,
+},
+[254087] = {
+["36007676"] = true,
+},
+[254089] = {
+["5800ca19"] = true,
 },
 },
 },
 },
 ["profileKeys"] = {
-["Taz Westfall"] = "Taz Westfall",
+["Currents Bank"] = "Currents Bank",
+["Magnar Membrus"] = "Magnar Membrus",
+["Taz - CAMWOW US1 Realm 6 PvP"] = "Taz - CAMWOW US1 Realm 6 PvP",
 ["Currents Westfall"] = "Currents Westfall",
+["Taz Westfall"] = "Taz Westfall",
+["Vix West"] = "Vix West",
+["Virene Nightshade"] = "Virene Nightshade",
+["Currents West"] = "Currents West",
 },
 ["global"] = {
 ["startedOnlyDefaultOn"] = true,
@@ -54,11 +105,35 @@ SpokenQuestsSettings = {
 },
 },
 ["profiles"] = {
-["Taz Westfall"] = {
+["Currents Bank"] = {
+["Developer"] = {
+},
+},
+["Magnar Membrus"] = {
+["Developer"] = {
+},
+},
+["Taz - CAMWOW US1 Realm 6 PvP"] = {
 ["Developer"] = {
 },
 },
 ["Currents Westfall"] = {
+["Developer"] = {
+},
+},
+["Taz Westfall"] = {
+["Developer"] = {
+},
+},
+["Vix West"] = {
+["Developer"] = {
+},
+},
+["Virene Nightshade"] = {
+["Developer"] = {
+},
+},
+["Currents West"] = {
 ["Developer"] = {
 },
 },
