@@ -361,6 +361,13 @@ assert(loadfile(root .. "skin/chrome.lua"))()
 assert(loadfile(root .. "skin/darken.lua"))()
 assert(loadfile(root .. "skin/minimap.lua"))()
 assert(loadfile(root .. "skin/time.lua"))()
+local rawSetScript = _G.Minimap.SetScript
+function _G.Minimap:SetScript(event, fn)
+  if event == "OnClick" then
+    error("Minimap:SetScript(): Cannot assign script handler for 'onclick'")
+  end
+  return rawSetScript(self, event, fn)
+end
 Addon:SkinMinimap()
 
 local box = _G.ShadowUIMinimapHolder
@@ -587,24 +594,27 @@ assert(_G.MinimapCluster.DielFrame.hidden, "DielFrame hides so the square map ac
 assert(_G.MinimapCluster.DielFrame.Show == _G.MinimapCluster.DielFrame.Hide,
   "DielFrame cannot Show again over the square map")
 
--- Square OnClick pings the full map face, including corners Blizzard rejects.
+-- Square OnMouseUp pings corners. The inscribed circle stays on Blizzard.
 map.cx, map.cy = 100, 100
 map.width, map.height = 198, 198
 map.pinged = nil
 _G.GetCursorPosition = function()
   return 100 + 90, 100 + 90
 end
-assert(map.OnClick, "square map installs an OnClick ping")
-map:OnClick()
+assert(map.hook_OnMouseUp, "square map hooks OnMouseUp for corner pings")
+assert(map.OnClick, "Blizzard OnClick stays on the minimap")
+map.hook_OnMouseUp(map, "LeftButton")
 assert(map.pinged and map.pinged[1] == 90 and map.pinged[2] == 90,
-  "square OnClick pings a corner outside the inscribed circle")
+  "square OnMouseUp pings a corner outside the inscribed circle")
 map.pinged = nil
 _G.GetCursorPosition = function()
   return 100, 100
 end
+map.hook_OnMouseUp(map, "LeftButton")
+assert(map.pinged == nil, "the inscribed circle stays on Blizzard OnClick")
 map:OnClick()
 assert(map.pinged and map.pinged[1] == 0 and map.pinged[2] == 0,
-  "square OnClick pings the map centre")
+  "Blizzard OnClick still pings the map centre")
 
 char.useShadowUIMinimap = false
 Addon:SkinMinimap()
@@ -628,6 +638,8 @@ _G.GetCursorPosition = function()
 end
 map:OnClick()
 assert(map.pinged == nil, "round OnClick rejects a square corner")
+map.hook_OnMouseUp(map, "LeftButton")
+assert(map.pinged == nil, "square corner ping stays off with the Blizzard map")
 char.useShadowUIMinimap = true
 Addon:SkinMinimap()
 assert(not box.hidden, "ShadowUI minimap holder shows when the toggle is on")

@@ -4,12 +4,13 @@
            face and blocks pings. A 16px Darken fade rim plus Outer Edge sits
            behind the map. The rim does not cover the map face. Cluster header
            widgets stay: Zone Text, Time, calendar, mail, tracking. Map-edge
-           icons sit on the SexyMap square
-           path, including late LFG, ItemRack, and LibDBIcon buttons. World
+           icons sit on the SexyMap square path, including late LFG, ItemRack,
+           and LibDBIcon buttons. World
            Layer from Nova World Buffs sits on the bottom of the holder. The
            mouse wheel zooms. After 5 seconds the map zooms out. Left-click
            pings the full square face (Blizzard only accepts the inscribed
-           circle). The player can drag every map-edge icon. The fade anchors
+           circle). Forever Minimap rejects OnClick, so the square ping uses
+           OnMouseUp. The player can drag every map-edge icon. The fade anchors
            once. A later Minimap SetPoint must not move it: Forever Edit Mode
            treats SetPoint as a drag and would stick the square to the cursor.
   Deps: ShadowUI:LockVertex(), ShadowUI:ApplyOuterChrome(),
@@ -167,7 +168,6 @@ local zoomStarted, zoomCurrent = 0, 0
 local parkIcon
 local makeMovable
 local keepHolder
-local origMinimapOnClick
 
 local function regionName(region)
   if not region then
@@ -494,11 +494,17 @@ local function watchZoom()
   scheduleZoomOut()
 end
 
--- Blizzard MinimapMixin:OnClick only pings inside the inscribed circle. A
--- square mask still receives corner clicks, so replace OnClick while the
--- ShadowUI map is on.
-local function squarePingClick(self)
-  if not self or not GetCursorPosition or not self.PingLocation then
+-- Forever Minimap is a Frame. SetScript("OnClick") throws and aborts the
+-- rest of the skin. Blizzard OnMouseUp still pings the inscribed circle.
+-- Hook OnMouseUp and ping only the square corners that circle rejects.
+local function squarePingMouseUp(self, button)
+  if not useShadowUIMinimap() or not self or not self.PingLocation then
+    return
+  end
+  if button and button ~= "LeftButton" then
+    return
+  end
+  if not GetCursorPosition then
     return
   end
   local x, y = GetCursorPosition()
@@ -522,29 +528,28 @@ local function squarePingClick(self)
   if self.GetHeight then
     halfH = (self:GetHeight() or 0) / 2
   end
-  if math.abs(x) <= halfW and math.abs(y) <= halfH then
-    self:PingLocation(x, y)
+  if math.abs(x) > halfW or math.abs(y) > halfH then
+    return
   end
+  local radius = math.min(halfW, halfH)
+  if (x * x + y * y) <= (radius * radius) then
+    return
+  end
+  self:PingLocation(x, y)
 end
 
 local function armSquarePing()
-  if not Minimap or not Minimap.SetScript then
+  if pingArmed or not Minimap or not Minimap.HookScript then
     return
   end
-  if not pingArmed then
-    if Minimap.GetScript then
-      origMinimapOnClick = Minimap:GetScript("OnClick")
-    end
+  local ok = pcall(Minimap.HookScript, Minimap, "OnMouseUp", squarePingMouseUp)
+  if ok then
     pingArmed = true
   end
-  Minimap:SetScript("OnClick", squarePingClick)
 end
 
 local function restorePingClick()
-  if not pingArmed or not Minimap or not Minimap.SetScript then
-    return
-  end
-  Minimap:SetScript("OnClick", origMinimapOnClick)
+  -- The hook stays. squarePingMouseUp returns while the Blizzard map is on.
 end
 
 local function hideDielFrame()
