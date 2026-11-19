@@ -115,8 +115,8 @@ for _, fn in ipairs(damage.scripts.OnEnter) do
   fn(damage)
 end
 Addon:TickFade(0.6)
-assert(math.abs(damage.alpha - 0.85) < 0.001, "mouse enter darkens the Details window")
-assert(math.abs(rows.alpha - 0.85) < 0.001, "mouse enter darkens meter bars")
+assert(math.abs(damage.alpha - 1) < 0.001, "mouse enter shows the Details window at full alpha")
+assert(math.abs(rows.alpha - 1) < 0.001, "mouse enter shows meter bars at full alpha")
 assert(math.abs(threat.alpha - 0.35) < 0.001, "threat chart fade is independent")
 
 Addon:SetFadeMouseOver(damage, false)
@@ -125,15 +125,15 @@ Addon:TickFade(2.5)
 assert(math.abs(damage.alpha - 0.35) < 0.001, "reset damage to idle before Details mouse API")
 _G.Details.OnEnterMainWindow(_G.Details.instances[1])
 Addon:TickFade(0.6)
-assert(math.abs(damage.alpha - 0.85) < 0.001, "Details OnEnterMainWindow darkens the window")
-assert(math.abs(rows.alpha - 0.85) < 0.001, "Details OnEnterMainWindow darkens meter bars")
+assert(math.abs(damage.alpha - 1) < 0.001, "Details OnEnterMainWindow shows the window at full alpha")
+assert(math.abs(rows.alpha - 1) < 0.001, "Details OnEnterMainWindow shows meter bars at full alpha")
 _G.Details.OnLeaveMainWindow(_G.Details.instances[1])
 
 for _, fn in ipairs(damage.scripts.OnLeave) do
   fn(damage)
 end
 Addon:TickFade(19)
-assert(math.abs(damage.alpha - 0.85) < 0.001, "Details linger keeps active alpha")
+assert(math.abs(damage.alpha - 1) < 0.001, "Details linger keeps full alpha")
 Addon:TickFade(1)
 Addon:TickFade(2.5)
 assert(math.abs(damage.alpha - 0.35) < 0.001, "after delay, Details leave reaches idle")

@@ -13,7 +13,6 @@ local FONT_SIZE = 16
 local IDLE = 0.92
 local ACTIVE = 1
 local LINGER = 20
-local ENTER = 0.6
 local LEAVE = 2.5
 local MESSAGE_STALE = 60
 local INNER_PAD = 12
@@ -475,7 +474,6 @@ function Addon:SkinChat()
       idleAlpha = IDLE,
       activeAlpha = ACTIVE,
       delay = LINGER,
-      enterDur = ENTER,
       leaveDur = LEAVE,
       useForced = false,
       setAlpha = function(alpha)

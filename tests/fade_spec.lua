@@ -1,5 +1,5 @@
--- FadeDriver eases a host between idle and active alpha. Enter is 0.6s,
--- leave is 0.4s, and an optional delay can linger before leave. The OnUpdate
+-- FadeDriver snaps a host to active alpha on hover, combat, and Edit Mode.
+-- Leave is 0.4s, and an optional delay can linger before leave. The OnUpdate
 -- driver is off when every host is at rest. Per-Bar fadeIdle and the micro
 -- menu and bag bar microFadeIdle register as hosts. Empty
 -- Action Slots stay at alpha 0.
@@ -50,10 +50,15 @@ assert(math.abs(host.alpha - 0.4) < 0.001, "a new host snaps to idle alpha")
 assert(not Addon:FadeDriverRunning(), "driver is off at rest")
 
 Addon:SetFadeMouseOver(host, true)
-assert(Addon:FadeDriverRunning(), "mouseover starts the driver")
-Addon:TickFade(0.6)
-assert(math.abs(host.alpha - 1) < 0.001, "enter reaches active alpha in 0.6s")
-assert(not Addon:FadeDriverRunning(), "driver stops at active rest")
+assert(math.abs(host.alpha - 1) < 0.001, "mouseover snaps to active alpha")
+assert(not Addon:FadeDriverRunning(), "driver stays off when the snap is at rest")
+
+Addon:SetFadeMouseOver(host, false)
+Addon:TickFade(0.05)
+assert(host.alpha < 1 and host.alpha > 0.4, "leave is still in progress at 0.05s")
+Addon:SetFadeMouseOver(host, true)
+assert(math.abs(host.alpha - 1) < 0.001, "hover during leave snaps back to active alpha")
+assert(not Addon:FadeDriverRunning(), "a hover snap stops the leave")
 
 Addon:SetFadeMouseOver(host, false)
 Addon:TickFade(0.4)

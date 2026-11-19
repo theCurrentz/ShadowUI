@@ -10,9 +10,8 @@ local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local DAMAGE = { point = "RIGHT", x = 0, y = -194, width = 153, height = 164 }
 local THREAT = { point = "BOTTOMRIGHT", x = 0, y = 150, width = 153, height = 106 }
 local IDLE = 0.35
-local ACTIVE = 0.85
+local ACTIVE = 1
 local LINGER = 20
-local ENTER = 0.6
 local LEAVE = 2.5
 
 local applying = {}
@@ -118,7 +117,6 @@ local function applyFade(inst, frame)
     idleAlpha = IDLE,
     activeAlpha = ACTIVE,
     delay = LINGER,
-    enterDur = ENTER,
     leaveDur = LEAVE,
     useForced = false,
     setAlpha = function(alpha)
