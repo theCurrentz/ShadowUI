@@ -246,7 +246,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   keeps its outer shadow. The inner shadow on the health and mana wells is gone, including
   elite, rare, rare-elite, minus, and no-level art.
   Blizzard action buttons (including pet, stance, and override) keep the native icon size.
-  A 2px mask (`media/mask_slot.tga`) replaces the Blizzard IconMask. The silver IconFrame is locked to Darken.
+  A 2px mask (`media/mask_slot.tga`) replaces the Blizzard IconMask. The silver IconFrame is suppressed. A concentric `outer_slot` stroke is the solid black border.
   Cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts stay native.
   `LockVertex` tints empty-slot art (0.2). Filled slots hide that art.
   Action buttons that have a spell or item get the 4px Lorti drop shadow (`media/outer_shadow.tga`).

@@ -4,7 +4,8 @@
 -- The icon must not fill the whole button or the chrome is covered.
 -- A Blizzard ActionButton keeps its native icon size, hover, checked,
 -- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
--- mask, the Blizzard rim is locked to Darken, and the Outer Edge is the Lorti drop.
+-- mask, the silver IconFrame is suppressed, outer_slot is the black border,
+-- and the Outer Edge is the Lorti drop.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
 -- Keybind Edit Mode hides slot Keybind labels unless a pickup is active.
@@ -143,6 +144,15 @@ local function fakeTex()
   function tex:SetAllPoints(frame) self.all = frame end
   function tex:SetPoint(point, a, b, c, d)
     self.points[#self.points + 1] = { point, a, b, c, d }
+  end
+  function tex:SetSize(w, h)
+    self.w, self.h = w, h
+  end
+  function tex:GetWidth()
+    return self.w or 40
+  end
+  function tex:GetHeight()
+    return self.h or self.w or 40
   end
   function tex:SetTexCoord(l, r, t, b)
     self.crop = { l, r, t, b }
@@ -671,21 +681,29 @@ assert(blizz.shadowUISlotMask and blizz.shadowUISlotMask.texture:find("mask_slot
   "a Blizzard icon uses the 2px slot mask")
 assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowUISlotMask,
   "the slot mask is applied to the icon")
-local function isBlackRim(tex)
-  return tex.r == 0.05 and tex.g == 0.05 and tex.b == 0.05
-    and tex.hidden ~= true and tex.shown ~= false
+local function isSuppressedRim(tex)
+  return tex.a == 0 and tex.hidden == true
 end
-assert(isBlackRim(blizz.NormalTexture), "the silver IconFrame is locked to Darken")
-assert(isBlackRim(blizz.PushedTexture), "the pressed IconFrame is locked to Darken")
-assert(isBlackRim(blizz.FloatingBG), "FloatingBG is locked to Darken")
-assert(isBlackRim(_G.ActionButton1NormalTexture2),
-  "NormalTexture2 is locked to Darken")
+assert(isSuppressedRim(blizz.NormalTexture), "the silver IconFrame is suppressed")
+assert(isSuppressedRim(blizz.PushedTexture), "the pressed IconFrame is suppressed")
+assert(isSuppressedRim(blizz.FloatingBG), "FloatingBG is suppressed")
+assert(isSuppressedRim(_G.ActionButton1NormalTexture2),
+  "NormalTexture2 is suppressed")
 blizz.NormalTexture:SetVertexColor(1, 1, 1, 1)
-assert(isBlackRim(blizz.NormalTexture),
+assert(isSuppressedRim(blizz.NormalTexture),
   "SetVertexColor cannot restore the silver IconFrame")
 blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
-assert(isBlackRim(blizz.NormalTexture),
+assert(isSuppressedRim(blizz.NormalTexture),
   "SetAtlas cannot restore the silver IconFrame")
+local slotBorder = blizz.shadowUISlotBorder
+assert(slotBorder and slotBorder.texture and slotBorder.texture:find("outer_slot", 1, true),
+  "the black border is outer_slot concentric with mask_slot")
+assert(slotBorder.r == 0 and slotBorder.g == 0 and slotBorder.b == 0,
+  "the slot border is solid black")
+assert(slotBorder.w and math.abs(slotBorder.w - 44) < 0.01,
+  "the slot border is 1.1x the 40px icon (2px stroke)")
+assert(slotBorder.shown ~= false and slotBorder.hidden ~= true,
+  "a filled Action Slot shows the black border")
 local blizzOuter = blizz.shadowUIOuter
 assert(blizzOuter.backdrop and blizzOuter.backdrop.edgeFile:find("outer_shadow", 1, true)
   and not blizzOuter.backdrop.edgeFile:find("outer_slot", 1, true),
@@ -703,6 +721,8 @@ blizz.icon.shown = false
 Addon:SkinBarButton(blizz)
 assert(blizz.shadowUIOuter.shown == false,
   "a Blizzard Action Slot with a hidden icon does not keep an Outer Edge")
+assert(blizz.shadowUISlotBorder.shown == false or blizz.shadowUISlotBorder.hidden == true,
+  "a Blizzard Action Slot with a hidden icon does not keep a black border")
 assert(isTinted(blizz.SlotArt, 0.2), "an empty slot keeps dimmed slot art")
 assert(blizzHotkey.shown == false, "an empty Blizzard Action Slot hides its Keybind")
 
@@ -711,6 +731,8 @@ blizz.shown = false
 Addon:SkinBarButton(blizz)
 assert(blizz.shadowUIOuter.shown == false,
   "a hidden Blizzard Action Slot does not keep an Outer Edge")
+assert(blizz.shadowUISlotBorder.shown == false or blizz.shadowUISlotBorder.hidden == true,
+  "a hidden Blizzard Action Slot does not keep a black border")
 
 -- Blizzard Update reads icon, HotKey, and Count. A write taints the drag grid.
 local blizzWrites = {}

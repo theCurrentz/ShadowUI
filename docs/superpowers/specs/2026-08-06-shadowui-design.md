@@ -147,7 +147,7 @@ Minimal per-character state only:
 ### Visual button rules
 
 - Action Slot Lock: click uses the action. Shift-drag moves a spell or item and does not use the action. A pickup shows every standard Bar and empty Action Slot as a drop target, including each Keybind label.
-- Blizzard ability icons stay at Blizzard size, with a 2px corner and the 4px Lorti drop shadow; the silver IconFrame is locked to Darken; every Blizzard effect stays fully visible
+- Blizzard ability icons stay at Blizzard size, with a 2px corner, a concentric black border, and the 4px Lorti drop shadow; the silver IconFrame is suppressed; every Blizzard effect stays fully visible
 - No margin between buttons (button frames abut; icons do not)
 - Bar backdrop: none. An Action Slot with no spell, macro, or item stays hidden, including its Keybind label, except during Keybind Edit Mode or a pickup (slots and Keybind labels both show).
 
@@ -169,7 +169,7 @@ Minimal per-character state only:
 
 | Element | Treatment |
 |---------|-----------|
-| Action bars (Blizzard) | No bar fill; silver IconFrame locked to Darken; 0.2 on empty-slot art; native icon size with a 2px mask, cooldown swipe, hover and checked glows, attack Flash, equipped border, and proc, cast, and interrupt effects; empty Action Slots stay hidden, including Keybind labels, except during Keybind Edit Mode or a Shift-drag pickup; 4px Lorti drop shadow on bound slots and on empty slots while a pickup is active; Keybind labels show on those empty slots while a pickup is active; gold thick-outlined uppercase Keybind labels at size 16; pale lime outlined item counts at size 15, inset inside the slot |
+| Action bars (Blizzard) | No bar fill; silver IconFrame suppressed; concentric outer_slot black border; 0.2 on empty-slot art; native icon size with a 2px mask, cooldown swipe, hover and checked glows, attack Flash, equipped border, and proc, cast, and interrupt effects; empty Action Slots stay hidden, including Keybind labels, except during Keybind Edit Mode or a Shift-drag pickup; 4px Lorti drop shadow on bound slots and on empty slots while a pickup is active; Keybind labels show on those empty slots while a pickup is active; gold thick-outlined uppercase Keybind labels at size 16; pale lime outlined item counts at size 15, inset inside the slot |
 | Unit frames, raid, party, pet | Vertex color 0.05, 0.05, 0.05; color stays after Blizzard resets; Target Frame keeps native Status Text; rare-elite uses the Rare-Elite dragon; Threat Bar bubble tab on the portrait |
 | Window chrome (bags, character, vendor, bank, spellbook) | Vertex color 0.35, 0.35, 0.35; portraits stay native |
 | Bags | Parked. Files stay. Blizzard bag and bank windows stay. Darken still tints those windows. |

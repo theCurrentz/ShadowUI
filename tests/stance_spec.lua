@@ -1,5 +1,6 @@
 -- Blizzard Stance Bar buttons get the same chrome as Blizzard ActionButtons:
--- native icon size, a 2px shared corner, and a matching Outer Edge.
+-- native icon size, a 2px shared corner, suppressed silver IconFrame, outer_slot
+-- black border, and a matching Lorti Outer Edge.
 -- Unused shapeshift slots stay empty. ShadowUI does not draw a second Stance Bar.
 -- Run: lua tests/stance_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -108,6 +109,15 @@ local function fakeTex()
     self.points[#self.points + 1] = { point, a, b, c, d }
   end
   function tex:SetAllPoints(frame) self.all = frame end
+  function tex:SetSize(w, h)
+    self.w, self.h = w, h
+  end
+  function tex:GetWidth()
+    return self.w or 40
+  end
+  function tex:GetHeight()
+    return self.h or self.w or 40
+  end
   function tex:RemoveMaskTexture(mask)
     self.removedMasks = self.removedMasks or {}
     self.removedMasks[#self.removedMasks + 1] = mask
@@ -143,14 +153,15 @@ local function fakeButton(name, shown, texture)
   function button:GetName() return name end
   function button:IsShown() return self.shown end
   function button:CreateTexture()
-    local tex = fakeTex()
-    button.chrome = tex
-    return tex
+    return fakeTex()
   end
   function button:CreateMaskTexture()
     return fakeTex()
   end
   function button:GetWidth()
+    return 40
+  end
+  function button:GetHeight()
     return 40
   end
   function button:GetFrameLevel() return 4 end
@@ -215,13 +226,17 @@ assert(dropped, "a stance icon drops the rounded IconMask")
 assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_slot", 1, true),
   "a stance icon uses the 2px slot mask")
 local rim = battle.NormalTexture
-assert(rim.r == 0.05 and rim.g == 0.05 and rim.b == 0.05,
-  "the silver stance IconFrame is locked to Darken")
-assert(rim.hidden ~= true, "the Darken stance rim stays shown")
+assert(rim.a == 0 and rim.hidden == true,
+  "the silver stance IconFrame is suppressed")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
-assert(battle.NormalTexture.r == 0.05 and battle.NormalTexture.g == 0.05,
+assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
   "SetNormalAtlas cannot restore the silver IconFrame")
-assert(battle.chrome == nil, "the shared Outer Edge replaces the Darken fill")
+assert(battle.shadowUIChrome == nil, "the shared Outer Edge replaces the Darken fill")
+local slotBorder = battle.shadowUISlotBorder
+assert(slotBorder and slotBorder.texture and slotBorder.texture:find("outer_slot", 1, true),
+  "stance black border is outer_slot")
+assert(slotBorder.w and math.abs(slotBorder.w - 44) < 0.01,
+  "stance slot border is 1.1x the 40px icon")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps an Outer Edge")
 assert(outer.backdrop and outer.backdrop.edgeFile:find("outer_shadow", 1, true)
@@ -233,6 +248,8 @@ assert(shapeshift.shadowUIOuter, "ShapeshiftButton hosts keep Outer Edge")
 assert(#shapeshiftIcon.points == 0, "a ShapeshiftButton icon keeps its native size")
 assert(not unused.shadowUIOuter or unused.shadowUIOuter.shown == false,
   "unused stance slots do not keep an Outer Edge")
+assert(not unused.shadowUISlotBorder or unused.shadowUISlotBorder.hidden == true,
+  "unused stance slots do not keep a black border")
 assert(_G.StanceBarLeft.texture == "",
   "Blizzard Stance Bar art is stripped")
 assert(_G.ShapeshiftBarLeft.texture == "",
@@ -254,7 +271,9 @@ function _G.StanceBar:SetClipsChildren()
 end
 Addon:SkinStanceBar()
 assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
-assert(listed.NormalTexture.r == 0.05 and listed.NormalTexture.g == 0.05,
-  "1.15 StanceBar.actionButtons lock the rim to Darken")
+assert(listed.NormalTexture.a == 0 and listed.NormalTexture.hidden == true,
+  "1.15 StanceBar.actionButtons suppress the silver rim")
+assert(listed.shadowUISlotBorder and listed.shadowUISlotBorder.texture:find("outer_slot", 1, true),
+  "1.15 StanceBar.actionButtons get the outer_slot border")
 
 print("stance_spec OK")
