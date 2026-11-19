@@ -323,4 +323,7 @@ function Addon:ApplySkins(cfg)
   if self.ApplyChromeFades then
     self:ApplyChromeFades(cfg)
   end
+  if self.ApplyEnemyCastBar then
+    self:ApplyEnemyCastBar()
+  end
 end

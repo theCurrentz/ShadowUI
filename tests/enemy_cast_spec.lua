@@ -1,0 +1,160 @@
+-- The Blizzard target spell bar can move. It stays that bar.
+-- A saved place skips Blizzard AdjustPosition. Boss bars still adjust.
+-- Run: lua tests/enemy_cast_spec.lua
+local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
+local Addon = {}
+local settings = {}
+local lines = {}
+
+_G.LibStub = function()
+  return { GetAddon = function() return Addon end }
+end
+_G.hooksecurefunc = function(object, method, fn)
+  local orig = object[method]
+  object[method] = function(self, ...)
+    orig(self, ...)
+    fn(self, ...)
+  end
+end
+_G.CreateFrame = function(_, name, parent)
+  local frame = { name = name, parent = parent, shown = false, scripts = {} }
+  function frame:SetParent(nextParent) self.parent = nextParent end
+  function frame:SetFrameStrata(strata) self.strata = strata end
+  function frame:EnableMouse(on) self.mouse = on end
+  function frame:RegisterForDrag() end
+  function frame:SetScript(handler, script) self.scripts[handler] = script end
+  function frame:ClearAllPoints() end
+  function frame:SetAllPoints(host) self.host = host end
+  function frame:Show() self.shown = true end
+  function frame:Hide() self.shown = false end
+  _G[name] = frame
+  return frame
+end
+_G.UIParent = { name = "UIParent" }
+function _G.UIParent:GetWidth() return 1000 end
+function _G.UIParent:GetHeight() return 800 end
+
+local function bar(name)
+  local frame = {
+    name = name,
+    parent = _G.TargetFrame,
+    points = {},
+    shown = false,
+    adjusted = 0,
+  }
+  function frame:GetName() return self.name end
+  function frame:GetParent() return self.parent end
+  function frame:SetParent(parent) self.parent = parent end
+  function frame:ClearAllPoints() self.points = {} end
+  function frame:SetPoint(point, relative, relativePoint, x, y)
+    self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
+  end
+  function frame:Show() self.shown = true end
+  function frame:Hide() self.shown = false end
+  function frame:SetMinMaxValues() end
+  function frame:SetValue(value) self.value = value end
+  function frame:GetLeft() return self.left end
+  function frame:GetBottom() return self.bottom end
+  function frame:GetWidth() return self.width end
+  function frame:GetHeight() return self.height end
+  function frame:SetMovable() end
+  function frame:StartMoving() self.moving = true end
+  function frame:StopMovingOrSizing() self.moving = false end
+  frame.Text = {}
+  function frame.Text:SetText(text) frame.label = text end
+  return frame
+end
+
+_G.TargetFrame = { name = "TargetFrame" }
+_G.TargetFrameSpellBar = bar("TargetFrameSpellBar")
+_G.TargetFrameSpellBar.parent = _G.TargetFrame
+
+local adjusts = { target = 0, boss = 0 }
+_G.TargetSpellBarMixin = {}
+function _G.TargetSpellBarMixin:AdjustPosition()
+  self.adjusted = (self.adjusted or 0) + 1
+end
+_G.TargetFrameSpellBar.AdjustPosition = _G.TargetSpellBarMixin.AdjustPosition
+
+local boss = bar("Boss1TargetFrameSpellBar")
+boss.boss = true
+boss.AdjustPosition = _G.TargetSpellBarMixin.AdjustPosition
+
+function Addon:GetSettings()
+  return settings
+end
+function Addon:Print(text)
+  lines[#lines + 1] = text
+end
+
+assert(loadfile(root .. "skin/castbar.lua"))()
+
+_G.TargetSpellBarMixin.AdjustPosition(boss)
+assert(boss.adjusted == 1, "a boss spell bar still uses Blizzard place")
+
+settings.enemyCastBar = { point = "CENTER", relativePoint = "CENTER", x = 12, y = 34 }
+Addon:ApplyEnemyCastBar()
+local parked = _G.TargetFrameSpellBar
+assert(parked.parent == _G.UIParent, "a saved place parents the target spell bar to UIParent")
+assert(parked.points[1][1] == "CENTER", "a saved place anchors the target spell bar")
+assert(parked.points[1][2] == _G.UIParent, "the anchor is UIParent")
+assert(parked.points[1][4] == 12 and parked.points[1][5] == 34, "the saved offsets apply")
+assert(parked.adjusted == 0, "a saved place skips Blizzard AdjustPosition")
+
+_G.TargetSpellBarMixin.AdjustPosition(parked)
+assert(parked.adjusted == 0, "later Blizzard adjust keeps the saved place")
+_G.TargetSpellBarMixin.AdjustPosition(boss)
+assert(boss.adjusted == 2, "a boss spell bar still adjusts after the target is parked")
+
+local combatParent = parked.parent
+_G.InCombatLockdown = function() return true end
+function parked:IsProtected() return true end
+parked.points = {}
+Addon:ApplyEnemyCastBar()
+assert(#parked.points == 0, "a protected bar does not move in combat")
+assert(Addon.pendingApplyAll == true, "combat defers the enemy cast bar place")
+assert(parked.parent == combatParent, "combat does not reparent a protected bar")
+
+_G.InCombatLockdown = function() return false end
+parked.IsProtected = nil
+Addon.pendingApplyAll = nil
+
+Addon:ClearEnemyCastBar()
+assert(settings.enemyCastBar == nil, "Use Blizzard place clears the account place")
+assert(parked.parent == _G.TargetFrame, "Use Blizzard place parents the bar to the Target Frame")
+assert(parked.adjusted == 1, "Use Blizzard place runs Blizzard AdjustPosition")
+
+Addon:ToggleEnemyCastBar()
+assert(Addon._enemyCastUnlocked == true, "Move enemy cast bar unlocks a drag")
+assert(parked.shown == true, "unlock shows the Blizzard bar")
+assert(parked.label == "Enemy cast", "unlock labels the Blizzard bar")
+assert(_G.ShadowUIEnemyCastBarMover and _G.ShadowUIEnemyCastBarMover.shown,
+  "unlock shows a drag handle on the Blizzard bar")
+parked:Hide()
+assert(parked.shown == true, "unlock keeps the Blizzard bar shown")
+
+parked.left, parked.bottom = 40, 50
+parked.width, parked.height = 150, 16
+_G.ShadowUIEnemyCastBarMover.scripts.OnDragStop()
+assert(settings.enemyCastBar.point == "BOTTOMLEFT", "a drag writes a screen point")
+assert(settings.enemyCastBar.x == 40 and settings.enemyCastBar.y == 50, "a drag writes the offsets")
+assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "a drag parks the Blizzard bar")
+
+Addon:ToggleEnemyCastBar()
+assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")
+assert(parked.shown == false, "lock hides the bar when nothing is casting")
+
+function _G.issecretvalue(value)
+  return value == "secret"
+end
+parked.left = "secret"
+local before = settings.enemyCastBar.x
+Addon:SaveEnemyCastBar(parked)
+assert(settings.enemyCastBar.x == before, "a secret offset is not saved")
+
+_G.InCombatLockdown = function() return true end
+Addon:ToggleEnemyCastBar()
+assert(Addon._enemyCastUnlocked == nil, "combat does not unlock the enemy cast bar")
+assert(lines[#lines] == "Cannot move the enemy cast bar in combat.", "combat tells the player to wait")
+
+print("enemy_cast_spec OK")

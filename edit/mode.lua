@@ -592,6 +592,10 @@ function Addon:ToggleKeybindMode()
 end
 
 function Addon:OnRegenDisabled()
+  if self._enemyCastUnlocked and self.LockEnemyCastBar then
+    self:LockEnemyCastBar()
+    self:Print("Enemy cast bar locked for combat.")
+  end
   if not self.editSession then
     return
   end

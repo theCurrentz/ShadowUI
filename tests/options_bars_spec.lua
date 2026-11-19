@@ -74,6 +74,16 @@ assert(registered.args.general.args.useShadowUIMinimap, "options expose ShadowUI
 assert(registered.args.general.args.microFadeIdle.get() == 1, "Micro Cluster fade idle defaults to 1")
 assert(registered.args.general.args.darkness.get() == 1, "Darkness defaults to 1")
 assert(registered.args.general.args.useShadowUIMinimap.get() == true, "ShadowUI minimap defaults on")
+assert(registered.args.general.args.moveEnemyCastBar.name == "Move enemy cast bar",
+  "options can move the Blizzard enemy cast bar")
+assert(registered.args.general.args.resetEnemyCastBar.name == "Use Blizzard place",
+  "options can put the enemy cast bar back")
+local moved = 0
+function Addon:ToggleEnemyCastBar()
+  moved = moved + 1
+end
+registered.args.general.args.moveEnemyCastBar.func()
+assert(moved == 1, "Move enemy cast bar starts a drag")
 assert(registered.args.general.args.useOneBag, "options expose One bag button")
 assert(registered.args.general.args.useOneBag.get() == true, "One bag button defaults on")
 assert(not registered.args.general.args.showExperienceBar, "options have no Experience bar toggle")

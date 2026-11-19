@@ -135,6 +135,10 @@ A Details! damage chart or threat chart. ShadowUI parks those two charts when De
 A Blizzard world unit nameplate. Layout, name text, health, and nameplate cast bars stay default.
 _Avoid_: Plater, nameplate replacement
 
+**Enemy Cast Bar**:
+The Blizzard target spell bar (`TargetFrameSpellBar`). It stays that Blizzard bar. `/shadowui` Move enemy cast bar drags it. `/shadowui cast` does the same and locks it again. The place is an account setting on UIParent. Use Blizzard place puts it back under the Target Frame. The player cast bar and the focus cast bar stay where Blizzard put them. This is not Layout.
+_Avoid_: a ShadowUI cast bar, parking the player cast bar
+
 **Bags**:
 Parked combined inventory and bank (`skin/bags.lua`, `skin/rainbow.lua`). The files stay in the tree. The TOC does not load them. Blizzard bag and bank windows stay. Darken still tints those Blizzard windows.
 _Avoid_: Bagnon, Combuctor, AdiBags, shipping ShadowUIInventory in play

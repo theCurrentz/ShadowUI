@@ -28,4 +28,11 @@ assert(prunedGroup == "Main", "/shadowui prune packs Keybinds in that Bar Group"
 Addon:SlashCommand("shift Side")
 assert(prunedGroup == "Side", "/shadowui shift is the same command")
 
+local castToggles = 0
+function Addon:ToggleEnemyCastBar()
+  castToggles = castToggles + 1
+end
+Addon:SlashCommand("cast")
+assert(castToggles == 1, "/shadowui cast moves the enemy cast bar")
+
 print("slash_spec OK")

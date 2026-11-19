@@ -266,6 +266,24 @@ local options = {
         Addon:ApplyAll()
       end,
     },
+    moveEnemyCastBar = {
+      type = "execute", name = "Move enemy cast bar", order = 16.3,
+      desc = "Drag the Blizzard target cast bar. /shadowui cast locks it. The bar stays the Blizzard cast bar.",
+      func = function()
+        AceConfigDialog:Close("ShadowUI")
+        Addon:ToggleEnemyCastBar()
+      end,
+    },
+    resetEnemyCastBar = {
+      type = "execute", name = "Use Blizzard place", order = 16.31,
+      desc = "Put the Blizzard target cast bar back under the Target Frame.",
+      confirm = true,
+      func = function()
+        if Addon.ClearEnemyCastBar then
+          Addon:ClearEnemyCastBar()
+        end
+      end,
+    },
         editLayout = {
           type = "execute", name = "Edit layout", order = 21,
           desc = "Move Bars on the snap grid. Hold Shift to skip snap. Writes go to the Profile.",
