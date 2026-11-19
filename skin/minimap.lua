@@ -8,7 +8,9 @@
            Layer from Nova World Buffs sits on the bottom of the holder. The
            mouse wheel zooms. After 5 seconds the map zooms out. Left-click
            pings the full square face (Blizzard only accepts the inscribed
-           circle). The player can drag every map-edge icon.
+           circle). The player can drag every map-edge icon. The fade anchors
+           once. A later Minimap SetPoint must not move it: Forever Edit Mode
+           treats SetPoint as a drag and would stick the square to the cursor.
   Deps: ShadowUI:LockVertex(), ShadowUI:ApplyOuterChrome(),
         ShadowUI:SkinTime()
   Public: ShadowUI:SkinMinimap()
@@ -134,6 +136,14 @@ local protoButton = CreateFrame and CreateFrame("Button")
 local protoFont = protoButton and protoButton.CreateFontString
   and protoButton:CreateFontString()
 local function native(host, method, ...)
+  -- Edit Mode replaces SetPoint and treats the call as a drag. SetPointBase
+  -- moves the frame without that notice. ClearAllPointsBase matches it.
+  if host and (method == "SetPoint" or method == "ClearAllPoints") then
+    local base = host[method .. "Base"]
+    if type(base) == "function" then
+      return base(host, ...)
+    end
+  end
   local fn = proto and proto[method]
   if fn then
     return fn(host, ...)
@@ -322,12 +332,7 @@ local function ensureHolder()
   if holder.SetFrameLevel then
     holder:SetFrameLevel(1)
   end
-  if holder.SetFixedFrameStrata then
-    holder:SetFixedFrameStrata(true)
-  end
-  if holder.SetFixedFrameLevel then
-    holder:SetFixedFrameLevel(true)
-  end
+  -- Fixed strata draws this frame at the cursor until the map has a rect.
   local fill = holder:CreateTexture(nil, "BACKGROUND", nil, -8)
   holder.shadowUIBackdrop = fill
   fill:SetAllPoints(holder)
@@ -350,11 +355,24 @@ keepHolder = function()
   end
   placing = true
   local parent = mapParent()
-  native(holder, "SetParent", parent)
-  native(holder, "ClearAllPoints")
-  native(holder, "SetPoint", "CENTER", Minimap, "CENTER")
+  if not holder.GetParent or holder:GetParent() ~= parent then
+    native(holder, "SetParent", parent)
+    holder._shadowUIAnchored = nil
+  end
   local width, height = mapSize()
-  native(holder, "SetSize", width + BUFFER * 2, height + BUFFER * 2)
+  local wantW, wantH = width + BUFFER * 2, height + BUFFER * 2
+  local curW = holder.GetWidth and holder:GetWidth() or 0
+  local curH = holder.GetHeight and holder:GetHeight() or 0
+  if curW ~= wantW or curH ~= wantH then
+    native(holder, "SetSize", wantW, wantH)
+  end
+  -- Anchor once. The CENTER point already follows Minimap. A fresh SetPoint
+  -- on every Minimap move makes Edit Mode drag the square with the cursor.
+  if not holder._shadowUIAnchored then
+    native(holder, "ClearAllPoints")
+    native(holder, "SetPoint", "CENTER", Minimap, "CENTER")
+    holder._shadowUIAnchored = true
+  end
   placing = false
 end
 
@@ -648,7 +666,15 @@ makeMovable = function(frame)
       return
     end
     host:SetScript("OnUpdate", function()
-      if not GetCursorPosition or not Minimap then
+      if type(IsMouseButtonDown) == "function" and not IsMouseButtonDown("LeftButton") then
+        stop()
+        return
+      end
+      if not GetCursorPosition or not Minimap or not Minimap.GetCenter then
+        return
+      end
+      local mx, my = Minimap:GetCenter()
+      if not mx or not my then
         return
       end
       local x, y = GetCursorPosition()
@@ -660,10 +686,6 @@ makeMovable = function(frame)
         scale = 1
       end
       x, y = x / scale, y / scale
-      local mx, my = 0, 0
-      if Minimap.GetCenter then
-        mx, my = Minimap:GetCenter()
-      end
       local angle = compassAngle(x - mx, y - my)
       local name = regionName(frame)
       if name then

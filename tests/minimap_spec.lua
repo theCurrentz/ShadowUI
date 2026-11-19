@@ -84,6 +84,10 @@ local function fakeFrame(name)
   function frame:SetPoint(point, relative, relativePoint, x, y)
     self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
   end
+  function frame:SetPointBase(point, relative, relativePoint, x, y)
+    self.usedPointBase = true
+    self:SetPoint(point, relative, relativePoint, x, y)
+  end
   function frame:GetPoint(index)
     local p = self.points[index or #self.points]
     if not p then
@@ -373,8 +377,15 @@ assert(map.width == 198 and map.height == 198, "do not resize the Forever map")
 assert(box.parent == container, "Darken fade follows the map host")
 local park = box.points[#box.points]
 assert(park and park[1] == "CENTER" and park[2] == map, "fade square is centred on the map")
+assert(box.usedPointBase, "fade move uses SetPointBase so Edit Mode does not drag it")
 assert(box.width == 230 and box.height == 230, "16px Darken fade sits around the map")
 assert(box.width - map.width == 32, "16px Darken fade sits on each side")
+assert(not box.fixedStrata and not box.fixedLevel,
+  "the fade does not lock strata; a locked frame draws on the cursor after reload")
+local fadePoints = #box.points
+map:SetPoint("CENTER", container, "CENTER", 1, 1)
+assert(#box.points == fadePoints,
+  "a later Minimap move does not re-anchor the fade")
 local outer = box.shadowUIOuter
 assert(outer, "minimap keeps an Outer Edge")
 assert(outer.template == "BackdropTemplate", "Outer Edge uses BackdropTemplate")
