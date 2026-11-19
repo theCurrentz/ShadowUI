@@ -215,7 +215,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   edge, font, font size, and outline. Shipped values keep the full gradient, a black
   fill, the client font at size 16, the client outline, input fill 0.7, and input
   Outer Edge 0.55. Atkinson Hyperlegible Next ships in `media/` for the readable
-  face. Its line box matches the em and the letters are about a third narrower so WoW does not stretch them. Links, tabs, and message fade stay. The fill stops at the
+  face. Its line box matches the em and the letters are a fifth narrower so WoW does not stretch them. Links, tabs, and message fade stay. The fill stops at the
   window top so the tab row stays above it. The Social button and the tabs
   start on the left edge of the chat fill. The right side stays 4px in.
 - **Details charts are parked.** Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art
