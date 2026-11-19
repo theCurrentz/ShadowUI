@@ -1,7 +1,7 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
            Skin Forever Blizzard ActionButtons lightly: the ability icon uses a
-           0.07 zoom so the art is a full square, and it sits 1px inside the
+           0.07 zoom so the art is a full square, and it sits 4px inside the
            button so it stays inside the outer shadow. The rounded IconMask
            is removed and is not replaced. Cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native.
@@ -787,7 +787,7 @@ local function hideMacroName(button)
 end
 
 -- The ability icon uses a 0.07 zoom so the art is a full square, and it
--- sits 1px inside the button so it stays inside the outer shadow. The
+-- sits 4px inside the button so it stays inside the outer shadow. The
 -- rounded IconMask is removed. Do not SetTexture that mask: a white 8x8
 -- mask clips the icon down to a speck. The Blizzard slot rim is the same
 -- rounded frame, drawn on the icon. Vertex alpha 0 clears it. Hide and
@@ -795,9 +795,13 @@ end
 -- border around the icon. Glows, Flash, Border, and spell alerts stay
 -- native. FloatingBG stays darkened for an empty drop target.
 -- Extra Action stays a circle.
-local ICON_INSET = 1
+local ICON_INSET = 4
 
 local function placeZoomIcon(icon, button)
+  if icon._shadowUIPlacing then
+    return
+  end
+  icon._shadowUIPlacing = true
   if icon.ClearAllPoints then
     icon:ClearAllPoints()
   end
@@ -808,6 +812,7 @@ local function placeZoomIcon(icon, button)
   if icon.SetTexCoord then
     icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
   end
+  icon._shadowUIPlacing = nil
 end
 
 local function zoomSquareIcon(button)
@@ -834,12 +839,16 @@ local function zoomSquareIcon(button)
     return
   end
   icon._shadowUIZoom = true
-  hooksecurefunc(icon, "SetTexture", function(self)
+  local function keep(self)
     if mask and self.RemoveMaskTexture then
       self:RemoveMaskTexture(mask)
     end
     placeZoomIcon(self, button)
-  end)
+  end
+  hooksecurefunc(icon, "SetTexture", keep)
+  if icon.SetPoint then
+    hooksecurefunc(icon, "SetPoint", keep)
+  end
 end
 -- The rounded IconFrame sits on the icon. Alpha 0 takes it off the art.
 -- The square Outer Edge stays around the icon. Do not Hide or SetAlpha.

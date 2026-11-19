@@ -245,7 +245,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   keeps its outer shadow. The inner shadow on the health and mana wells is gone, including
   elite, rare, rare-elite, minus, and no-level art.
   Blizzard action buttons (including pet, stance, and override) use a 0.07 zoom
-  so the ability art is a full square, and the icon sits 1px inside the outer shadow. The rounded IconMask is removed and is not replaced.
+  so the ability art is a full square, and the icon sits 4px inside the outer shadow. The rounded IconMask is removed and is not replaced.
   Cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts stay native.
   The rounded slot and pressed rim use vertex alpha 0 so they do not sit on the icon. `LockVertex` still tints empty-slot art (0.2).
   Action buttons that have a spell or item get a 4px black Outer Edge (`media/outer_shadow.tga`).
