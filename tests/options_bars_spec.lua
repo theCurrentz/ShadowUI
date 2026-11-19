@@ -5,6 +5,8 @@
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
 local registered
+local blizApp, blizName
+_G.Settings = { RegisterAddOnCategory = function() end }
 _G.LibStub = function(name)
   if name == "AceAddon-3.0" then
     return { GetAddon = function() return Addon end }
@@ -17,7 +19,14 @@ _G.LibStub = function(name)
     }
   end
   if name == "AceConfigDialog-3.0" then
-    return { Open = function() end, Close = function() end, SetDefaultSize = function() end }
+    return {
+      Open = function() end,
+      Close = function() end,
+      SetDefaultSize = function() end,
+      AddToBlizOptions = function(_, app, name)
+        blizApp, blizName = app, name
+      end,
+    }
   end
   if name == "AceConfigRegistry-3.0" then
     return { NotifyChange = function() end }
@@ -46,7 +55,9 @@ function Addon:SetActionSlotHardLock() end
 assert(loadfile(root .. "core/resolve.lua"))()
 assert(loadfile(root .. "options/nav.lua"))()
 assert(loadfile(root .. "options/config.lua"))()
+assert(blizApp == "ShadowUI" and blizName == "ShadowUI", "options register under Blizzard AddOns before /shadowui")
 Addon:OpenOptions()
+assert(blizApp == "ShadowUI" and blizName == "ShadowUI", "opening options does not register a second AddOns category")
 
 assert(registered.args.bars == nil, "options have no Action bars group")
 assert(registered.args.profiles == nil, "options have no Profiles group")

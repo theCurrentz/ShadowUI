@@ -1,7 +1,8 @@
 --[[
   Purpose: AceConfig panel for Character chrome, edit sessions, and resets.
+           The same table is a Blizzard Options > AddOns category.
   Deps: AceConfig-3.0, AceConfigDialog-3.0, options/nav.lua, options/scroll.lua
-  Public: ShadowUI:OpenOptions()
+  Public: ShadowUI:RegisterOptions(), ShadowUI:OpenOptions()
 ]]
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local AceConfig = LibStub("AceConfig-3.0")
@@ -216,17 +217,31 @@ local options = {
     },
   },
 }
-function Addon:OpenOptions()
-  if not self._optionsRegistered then
-    self._optionsTable = options
-    self:KeepOptionsSearch(options.args.search)
-    self:InstallOptionsSearchHide(options)
-    self:MarkOptionsSearch(options)
-    AceConfig:RegisterOptionsTable("ShadowUI", options)
-    if AceConfigDialog.SetDefaultSize then
-      AceConfigDialog:SetDefaultSize("ShadowUI", 960, 640)
-    end
-    self._optionsRegistered = true
+function Addon:RegisterOptions()
+  if self._optionsRegistered then
+    return
   end
+  self._optionsTable = options
+  self:KeepOptionsSearch(options.args.search)
+  self:InstallOptionsSearchHide(options)
+  self:MarkOptionsSearch(options)
+  AceConfig:RegisterOptionsTable("ShadowUI", options)
+  if AceConfigDialog.SetDefaultSize then
+    AceConfigDialog:SetDefaultSize("ShadowUI", 960, 640)
+  end
+  -- Settings.RegisterAddOnCategory is the Mainline AddOns list Forever shares.
+  -- AceConfigDialog:AddToBlizOptions registers this canvas under that list.
+  if AceConfigDialog.AddToBlizOptions
+    and type(Settings) == "table"
+    and type(Settings.RegisterAddOnCategory) == "function" then
+    AceConfigDialog:AddToBlizOptions("ShadowUI", "ShadowUI")
+  end
+  self._optionsRegistered = true
+end
+
+function Addon:OpenOptions()
+  self:RegisterOptions()
   AceConfigDialog:Open("ShadowUI")
 end
+
+Addon:RegisterOptions()

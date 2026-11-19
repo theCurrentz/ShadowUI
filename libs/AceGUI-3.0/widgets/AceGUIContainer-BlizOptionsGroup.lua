@@ -99,7 +99,9 @@ local methods = {
 Constructor
 -------------------------------------------------------------------------------]]
 local function Constructor()
-	local frame = CreateFrame("Frame", nil, InterfaceOptionsFramePanelContainer)
+	-- The old Interface Options container is gone. The Settings canvas reparents this frame.
+	local parent = InterfaceOptionsFramePanelContainer or UIParent
+	local frame = CreateFrame("Frame", nil, parent)
 	frame:Hide()
 
 	-- support functions for the Blizzard Interface Options

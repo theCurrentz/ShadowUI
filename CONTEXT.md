@@ -154,4 +154,4 @@ The session where the player hovers a button and presses a key. Writes go only t
 _Avoid_: LibKeyBound SaveBindings, /kb as the primary command, binding set
 
 **Edit Mode**:
-Layout Edit Mode or Keybind Edit Mode. `/shadowui` and `/sui` open options. `/shadowui edit` toggles Layout Edit Mode. `/shadowui binds` toggles Keybind Edit Mode. `/shadowui prune` packs Keybinds left. `/sui` takes the same subcommands.
+Layout Edit Mode or Keybind Edit Mode. `/shadowui` and `/sui` open options. The same options are a category under Blizzard Options, then AddOns. `/shadowui edit` toggles Layout Edit Mode. `/shadowui binds` toggles Keybind Edit Mode. `/shadowui prune` packs Keybinds left. `/sui` takes the same subcommands.
