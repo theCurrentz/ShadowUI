@@ -1,8 +1,8 @@
 --[[
   Purpose: Square the Forever Blizzard minimap in place. Hide the compass ring
            and the Forever day/night dial (DielFrame), which sits on the map
-           face and blocks pings. A 16px Darken fade rim plus Outer Edge sits
-           behind the map. The rim does not cover the map face. Cluster header
+           face and blocks pings. A 16px Darken fade rim plus the Lorti sliced
+           drop shadow sit behind the map. The rim does not cover the map face. Cluster header
            widgets stay: Zone Text, Time, calendar, mail, tracking. Map-edge
            icons sit on the SexyMap square path, including late LFG, ItemRack,
            and LibDBIcon buttons. World Layer from Nova World Buffs sits on
@@ -16,7 +16,7 @@
            a known map-edge button. The fade anchors once. A later Minimap
            SetPoint must not move it: Forever Edit Mode treats SetPoint as a
            drag and would stick the square to the cursor.
-  Deps: ShadowUI:LockVertex(), ShadowUI:ApplyOuterChrome(),
+  Deps: ShadowUI:LockVertex(), ShadowUI:ApplyLortiShadow(),
         ShadowUI:SkinTime()
   Public: ShadowUI:SkinMinimap()
 ]]
@@ -968,6 +968,9 @@ local function restoreBlizzardMinimap()
     if holder.shadowUIOuter and holder.shadowUIOuter.Hide then
       holder.shadowUIOuter:Hide()
     end
+    if holder.shadowUILortiShadow and holder.shadowUILortiShadow.Hide then
+      holder.shadowUILortiShadow:Hide()
+    end
   end
   if not Minimap then
     return
@@ -1000,7 +1003,10 @@ function Addon:SkinMinimap()
   paintHolderFade()
   keepHolder()
   native(box, "Show")
-  self:ApplyOuterChrome(box)
+  if box.shadowUIOuter and box.shadowUIOuter.Hide then
+    box.shadowUIOuter:Hide()
+  end
+  self:ApplyLortiShadow(box)
 
   applyMask()
   watchMinimap()

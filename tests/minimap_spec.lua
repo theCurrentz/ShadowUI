@@ -1,6 +1,6 @@
 -- Forever square minimap chrome skins the Blizzard cluster in place. The map
--- uses SexyMap's square mask. A 16px Darken fade plus Outer Edge replaces the
--- compass ring. Forever DielFrame hides and ignores the mouse so the middle
+-- uses SexyMap's square mask. A 16px Darken fade plus the Lorti sliced drop
+-- replaces the compass ring. Forever DielFrame hides and ignores the mouse so the middle
 -- of the map still receives hover. ShadowUI does not SetScript the minimap.
 -- Questie pins and quest blobs stay where their owner put them.
 -- Cluster header widgets (Zone Text, Time,
@@ -193,10 +193,28 @@ local function fakeFrame(name)
     function tex:SetColorTexture(r, g, b, a)
       self.r, self.g, self.b, self.a = r, g, b, a
     end
+    function tex:SetTexture(path)
+      self.texture = path
+      self.file = path
+    end
+    function tex:SetVertexColor(r, g, b, a)
+      self.r, self.g, self.b = r, g, b
+      if a ~= nil then
+        self.a = a
+      end
+    end
+    function tex:SetSize(w, h)
+      self.w, self.h = w, h
+    end
+    function tex:SetTexCoord(...)
+      self.crop = { ... }
+    end
     function tex:SetWidth(width) self.width = width end
     function tex:SetHeight(height) self.height = height end
     function tex:Hide() self.hidden = true end
     function tex:Show() self.hidden = false end
+    frame.textures = frame.textures or {}
+    frame.textures[#frame.textures + 1] = tex
     frame.backdrop = tex
     return tex
   end
@@ -408,12 +426,17 @@ local fadePoints = #box.points
 map:SetPoint("CENTER", container, "CENTER", 1, 1)
 assert(#box.points == fadePoints,
   "a later Minimap move does not re-anchor the fade")
-local outer = box.shadowUIOuter
-assert(outer, "minimap keeps an Outer Edge")
-assert(outer.template == "BackdropTemplate", "Outer Edge uses BackdropTemplate")
-assert(outer.backdrop.edgeFile:find("outer_shadow", 1, true), "Outer Edge uses the Lorti shadow texture")
-assert(outer.points[1][1] == "TOPLEFT" and outer.points[1][4] == -4,
-  "Outer Edge extends 4px past the holder")
+local drop = box.shadowUILortiShadow
+assert(drop and not drop.hidden, "the square minimap keeps the Lorti drop")
+assert(drop.points[1][1] == "TOPLEFT" and drop.points[1][4] == -4,
+  "the Lorti drop extends 4px past the holder")
+assert(drop.mouse == false, "the Lorti drop does not take mouse clicks")
+assert(drop.textures and drop.textures[1].crop[1] == 0.5078125,
+  "the drop uses the Lorti outer_shadow corner")
+assert(drop.textures[1].r == 0 and drop.textures[1].a == 0.9,
+  "the drop is black at 0.9 alpha")
+assert(not box.shadowUIOuter or box.shadowUIOuter.hidden,
+  "the square minimap does not use a backdrop Outer Edge")
 assert(map.mask == "Interface\\BUTTONS\\WHITE8X8", "SexyMap square mask clips the map")
 assert(_G.HybridMinimap.CircleMask.texture == "Interface\\BUTTONS\\WHITE8X8",
   "HybridMinimap uses the square mask")
@@ -652,6 +675,7 @@ assert(map.pinged and map.pinged[1] == 0 and map.pinged[2] == 0,
 char.useShadowUIMinimap = false
 Addon:SkinMinimap()
 assert(box.hidden == true, "ShadowUI minimap holder hides when the Blizzard map is on")
+assert(box.shadowUILortiShadow.hidden, "the Lorti drop hides with the Blizzard map")
 assert(map.parent == container, "map stays on the Forever cluster")
 assert(_G.GetMinimapShape() == "ROUND", "GetMinimapShape reports ROUND when ShadowUI minimap is off")
 assert(map.mask == "Textures\\MinimapMask", "circular mask returns when ShadowUI minimap is off")
@@ -676,6 +700,7 @@ assert(diel.mouse ~= false and diel.motion ~= false,
 char.useShadowUIMinimap = true
 Addon:SkinMinimap()
 assert(not box.hidden, "ShadowUI minimap holder shows when the toggle is on")
+assert(not box.shadowUILortiShadow.hidden, "the Lorti drop returns with the square map")
 assert(map.parent == container, "map stays on the Forever cluster when the toggle is on")
 assert(_G.GetMinimapShape() == "SQUARE", "GetMinimapShape reports SQUARE when ShadowUI minimap is on")
 assert(_G.MinimapCluster.DielFrame.hidden, "DielFrame hides again when ShadowUI minimap is on")

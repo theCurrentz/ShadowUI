@@ -85,7 +85,7 @@ A chrome lock on Blizzard unit-frame and window art. Empty Action Slot art is di
 _Avoid_: Outer Edge, overlay filter
 
 **Outer Edge**:
-The Lorti black drop around a chrome host. It sits outside the rim or fill. The square minimap and the Experience bar use the square backdrop drop. Action icons and Stance Bar buttons use the sliced outer_shadow drop from Lorti UI Forever. Backdrop repeat math skips a secret width, which loot can report on a backdrop frame, so those buttons do not use a backdrop.
+The Lorti black drop around a chrome host. It sits outside the rim or fill. The square minimap uses the sliced outer_shadow drop from Lorti UI Forever. The Experience bar uses the square backdrop drop. Action icons and Stance Bar buttons use the sliced outer_shadow drop. Backdrop repeat math skips a secret width, which loot can report on a backdrop frame, so the minimap and those buttons do not use a backdrop.
 _Avoid_: drop shadow, box-shadow, glow, Darken
 
 **Zone Text**:

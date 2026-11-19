@@ -3,7 +3,8 @@
            so empty Action Slots stay hidden. ApplySkins also skins the Stance Bar
            and the Extra Action Button.
   Deps: ShadowUI bars, media/outer_shadow.tga, media/outer_shadow_roundrect.tga
-  Public: ShadowUI:ParkFrame(), ShadowUI:ApplyOuterChrome(), ShadowUI:PaintOuterChrome(),
+  Public: ShadowUI:ParkFrame(), ShadowUI:ApplyOuterChrome(), ShadowUI:ApplyLortiShadow(),
+          ShadowUI:PaintOuterChrome(),
           ShadowUI:ApplyBarChrome(), ShadowUI:SkinBarChrome(), ShadowUI:ApplySkins(),
           ShadowUI:ApplyStatusBarGradient()
   Notes: ParkFrame uses SetPointBase when 1.15.9 Edit Mode has replaced SetPoint.
@@ -170,6 +171,73 @@ local function guardSecretBackdrop(outer)
     end
     return setup(self)
   end
+end
+
+local SHADOW_FILE = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow"
+local SHADOW_PAD = 4
+local SHADOW_SIZE = 5
+
+-- Lorti UI Forever drop. Fixed slices skip backdrop width, which can be secret.
+function Addon:ApplyLortiShadow(host)
+  if not host or not CreateFrame then
+    return
+  end
+  local shadow = host.shadowUILortiShadow
+  if not shadow then
+    shadow = CreateFrame("Frame", nil, host)
+    host.shadowUILortiShadow = shadow
+    shadow:SetPoint("TOPLEFT", host, "TOPLEFT", -SHADOW_PAD, SHADOW_PAD)
+    shadow:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", SHADOW_PAD, -SHADOW_PAD)
+    if shadow.EnableMouse then
+      shadow:EnableMouse(false)
+    end
+    local function corner(point, left, right)
+      local texture = shadow:CreateTexture(nil, "BACKGROUND")
+      texture:SetTexture(SHADOW_FILE)
+      texture:SetVertexColor(0, 0, 0, 0.9)
+      texture:SetTexCoord(left, right, 0.0625, 0.9375)
+      texture:SetSize(SHADOW_SIZE, SHADOW_SIZE)
+      texture:SetPoint(point, shadow, point)
+      return texture
+    end
+    local tl = corner("TOPLEFT", 0.5078125, 0.6171875)
+    local tr = corner("TOPRIGHT", 0.6328125, 0.7421875)
+    local bl = corner("BOTTOMLEFT", 0.7578125, 0.8671875)
+    local br = corner("BOTTOMRIGHT", 0.8828125, 0.9921875)
+    local function side(first, firstPoint, last, lastPoint, left, right, horizontal)
+      local texture = shadow:CreateTexture(nil, "BACKGROUND")
+      texture:SetTexture(SHADOW_FILE)
+      texture:SetVertexColor(0, 0, 0, 0.9)
+      if horizontal then
+        texture:SetHeight(SHADOW_SIZE)
+        texture:SetTexCoord(left, 0.9375, right, 0.9375, left, 0.0625, right, 0.0625)
+        texture:SetPoint("TOPLEFT", first, firstPoint)
+        texture:SetPoint("TOPRIGHT", last, lastPoint)
+      else
+        texture:SetWidth(SHADOW_SIZE)
+        texture:SetTexCoord(left, right, 0.0625, 0.9375)
+        texture:SetPoint("TOPLEFT", first, firstPoint)
+        texture:SetPoint("BOTTOMLEFT", last, lastPoint)
+      end
+    end
+    side(tl, "TOPRIGHT", tr, "TOPLEFT", 0.2578125, 0.3671875, true)
+    side(bl, "TOPRIGHT", br, "TOPLEFT", 0.3828125, 0.4921875, true)
+    side(tl, "BOTTOMLEFT", bl, "TOPLEFT", 0.0078125, 0.1171875)
+    side(tr, "BOTTOMLEFT", br, "TOPLEFT", 0.1328125, 0.2421875)
+  end
+  local level = host.GetFrameLevel and host:GetFrameLevel()
+  if type(level) == "number" and not (issecretvalue and issecretvalue(level))
+      and shadow.SetFrameLevel then
+    local under = level - 1
+    if under < 0 then
+      under = 0
+    end
+    shadow:SetFrameLevel(under)
+  end
+  if shadow.Show then
+    shadow:Show()
+  end
+  return shadow
 end
 
 function Addon:PaintOuterChrome(outer)
