@@ -3,11 +3,10 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           The silver IconFrame is silenced (alpha 0). BBF darkModeActionBars tints
-           it gray if we reskin too early; skin/bbf.lua reskins after DarkmodeFrames.
-           outer_slot is a 2px black stroke on the icon edge (1px outset). A 1.1x
-           stroke covers the 4px Lorti drop shadow and reads as a hard box.
-           The Outer Edge stays the 4px Lorti drop shadow. Empty-slot art is dimmed.
+           The silver IconFrame stays under the icon when the client allows it.
+           A child frame one level above the button paints a 4px solid black
+           rim, so the bevel cannot draw over the stroke. The Outer Edge is
+           the 4px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -41,11 +40,11 @@ local LAB = LibStub("LibActionButton-1.0", true)
 local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
--- IconFrame XML is 46x45 on a 45x45 button. A 1px outset covers that overhang.
--- outer_slot.tga is an 8px stroke on 176px (~2px on a 45px slot). Do not scale
--- it to 1.1: that ring sits on the Lorti shadow and turns the drop into a box.
-local BORDER_OUTSET = 1
-local DEFAULT_SLOT = 45
+-- The IconFrame bevel draws above textures on the button. A child frame at
+-- a higher frame level paints over it. 4px covers the bright inner line.
+-- The Lorti shadow is a 4px pad on a sibling behind the button.
+local RIM_THICK = 4
+local RIM_OUTSET = 1
 -- Colour overlay only. Do not inset the icon: a push-in can stick after
 -- AnyDown clicks, and it is a weak press cue. Snap off on up. A cast keeps
 -- the overlay until STOP.
@@ -544,8 +543,8 @@ local function hideButtonChrome(button)
   if button.shadowUIChrome and button.shadowUIChrome.Hide then
     button.shadowUIChrome:Hide()
   end
-  if button.shadowUISlotBorder and button.shadowUISlotBorder.Hide then
-    button.shadowUISlotBorder:Hide()
+  if button.shadowUIRimCover and button.shadowUIRimCover.Hide then
+    button.shadowUIRimCover:Hide()
   end
   if button.shadowUIOuter and button.shadowUIOuter.Hide then
     button.shadowUIOuter:Hide()
@@ -673,75 +672,105 @@ local function defaultIcon(button)
   return nil
 end
 
-local function slotBorderSize(button)
-  local w, h = DEFAULT_SLOT, DEFAULT_SLOT
-  local width, height
-  if button and button.GetWidth then
-    width = button:GetWidth()
+local function paintBlackEdge(cover, key, a, b, c, d)
+  local edge = cover[key]
+  if not edge and cover.CreateTexture then
+    edge = cover:CreateTexture(nil, "OVERLAY", nil, 7)
+    cover[key] = edge
   end
-  if button and button.GetHeight then
-    height = button:GetHeight()
+  if not edge then
+    return
   end
-  local widthOk = type(width) == "number" and width > 0
-    and not (issecretvalue and issecretvalue(width))
-  local heightOk = type(height) == "number" and height > 0
-    and not (issecretvalue and issecretvalue(height))
-  if widthOk and heightOk then
-    w, h = width, height
+  if edge.SetDrawLayer then
+    edge:SetDrawLayer("OVERLAY", 7)
   end
-  return w + BORDER_OUTSET * 2, h + BORDER_OUTSET * 2
+  if edge.SetColorTexture then
+    edge:SetColorTexture(0, 0, 0, 1)
+  end
+  if edge.SetVertexColor then
+    edge:SetVertexColor(0, 0, 0, 1)
+  end
+  if edge.SetAlpha then
+    edge:SetAlpha(1)
+  end
+  if edge.ClearAllPoints then
+    edge:ClearAllPoints()
+  end
+  if edge.SetPoint then
+    edge:SetPoint(a[1], cover, a[2], a[3], a[4])
+    edge:SetPoint(b[1], cover, b[2], b[3], b[4])
+    edge:SetPoint(c[1], cover, c[2], c[3], c[4])
+    edge:SetPoint(d[1], cover, d[2], d[3], d[4])
+  end
+  if edge.Show then
+    edge:Show()
+  end
 end
 
 local function paintSlotBorder(button, visible)
   if not button or not isDefaultActionButton(button) then
     return
   end
-  local file = Addon.OuterEdgeFile and Addon:OuterEdgeFile("slot")
-  if not file then
-    return
+  if button.shadowUISlotBorder and button.shadowUISlotBorder.Hide then
+    button.shadowUISlotBorder:Hide()
   end
-  local border = button.shadowUISlotBorder
-  if not border and button.CreateTexture then
-    border = button:CreateTexture(nil, "OVERLAY", nil, 7)
-    button.shadowUISlotBorder = border
-  end
-  if not border then
-    return
-  end
-  if border.SetDrawLayer then
-    border:SetDrawLayer("OVERLAY", 7)
-  end
-  if border.SetTexture then
-    border:SetTexture(file)
-  end
-  if border.SetTexCoord then
-    border:SetTexCoord(0, 1, 0, 1)
-  end
-  if border.SetVertexColor then
-    border:SetVertexColor(0, 0, 0, 1)
-  end
-  if border.SetBlendMode then
-    border:SetBlendMode("BLEND")
-  end
-  if border.SetAlpha then
-    border:SetAlpha(1)
-  end
-  local sw, sh = slotBorderSize(button)
-  if border.ClearAllPoints then
-    border:ClearAllPoints()
-  end
-  if border.SetSize then
-    border:SetSize(sw, sh)
-  end
-  if border.SetPoint then
-    border:SetPoint("CENTER", button, "CENTER", 0, 0)
-  end
-  if visible then
-    if border.Show then
-      border:Show()
+  local cover = button.shadowUIRimCover
+  if not cover and CreateFrame then
+    local ok, created = pcall(CreateFrame, "Frame", nil, button)
+    if ok then
+      cover = created
     end
-  elseif border.Hide then
-    border:Hide()
+    if cover then
+      button.shadowUIRimCover = cover
+      if cover.EnableMouse then
+        cover:EnableMouse(false)
+      end
+    end
+  end
+  if not cover then
+    return
+  end
+  if cover.ClearAllPoints then
+    cover:ClearAllPoints()
+  end
+  if cover.SetPoint then
+    cover:SetPoint("TOPLEFT", button, "TOPLEFT", -RIM_OUTSET, RIM_OUTSET)
+    cover:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", RIM_OUTSET, -RIM_OUTSET)
+  end
+  if button.GetFrameLevel and cover.SetFrameLevel then
+    local level = button:GetFrameLevel()
+    if type(level) == "number" and level > 0
+        and not (issecretvalue and issecretvalue(level)) then
+      pcall(cover.SetFrameLevel, cover, level + 5)
+    end
+  end
+  local t = RIM_THICK
+  paintBlackEdge(cover, "shadowUIEdgeTop",
+    { "TOPLEFT", "TOPLEFT", 0, 0 },
+    { "TOPRIGHT", "TOPRIGHT", 0, 0 },
+    { "BOTTOMLEFT", "TOPLEFT", 0, -t },
+    { "BOTTOMRIGHT", "TOPRIGHT", 0, -t })
+  paintBlackEdge(cover, "shadowUIEdgeBottom",
+    { "BOTTOMLEFT", "BOTTOMLEFT", 0, 0 },
+    { "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 },
+    { "TOPLEFT", "BOTTOMLEFT", 0, t },
+    { "TOPRIGHT", "BOTTOMRIGHT", 0, t })
+  paintBlackEdge(cover, "shadowUIEdgeLeft",
+    { "TOPLEFT", "TOPLEFT", 0, 0 },
+    { "BOTTOMLEFT", "BOTTOMLEFT", 0, 0 },
+    { "TOPRIGHT", "TOPLEFT", t, 0 },
+    { "BOTTOMRIGHT", "BOTTOMLEFT", t, 0 })
+  paintBlackEdge(cover, "shadowUIEdgeRight",
+    { "TOPRIGHT", "TOPRIGHT", 0, 0 },
+    { "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 },
+    { "TOPLEFT", "TOPRIGHT", -t, 0 },
+    { "BOTTOMLEFT", "BOTTOMRIGHT", -t, 0 })
+  if visible then
+    if cover.Show then
+      cover:Show()
+    end
+  elseif cover.Hide then
+    cover:Hide()
   end
 end
 
