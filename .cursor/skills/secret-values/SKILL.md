@@ -47,6 +47,7 @@ Leave these Blizzard functions in place. ShadowUI already learned that a wrapper
 - `UnitFrameHealthBar_Update`
 - the unit-frame mana update
 - `CompactUnitFrame_UpdateHealPrediction` and the compact health updates
+- `RefreshPartyFrames`, `RefreshRaidFrames`, `ResetPartyFrames`, and `ResetRaidFrames`
 - `TargetFrameSpellBar:AdjustPosition`
 
 Do not write `icon`, `HotKey`, or `Count` on a default action host. Blizzard `Update` reads those keys. That taint stops `ACTIONBAR_SHOWGRID` from showing empty slots.

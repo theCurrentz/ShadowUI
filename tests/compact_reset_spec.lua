@@ -1,6 +1,7 @@
--- Edit Mode party and raid reset must run in a secure call.
--- CompactUnitFrame_UpdateHealthColor compares a secret health color.
--- That compare errors when the exit path is tainted by ShadowUI.
+-- Edit Mode party and raid refresh must stay the Blizzard function.
+-- CompactUnitFrame_UpdateHealthColor compares GetStatusBarColor.
+-- That color is a secret number. A ShadowUI wrapper taints the compare.
+-- securecallfunction does not clear that taint.
 -- Run: lua tests/compact_reset_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -10,80 +11,58 @@ end
 _G.hooksecurefunc = function() end
 
 local calls = 0
-local sawSecure = false
 _G.securecallfunction = function(fn, self, ...)
   calls = calls + 1
-  sawSecure = true
-  local result = fn(self, ...)
-  sawSecure = false
-  return result
+  return fn(self, ...)
 end
 
-local ran = false
-local accountSecure = false
--- XML Mixin stores this same function on the mixin and on the frame.
 local partyReset = function(self)
-  ran = sawSecure
-  accountSecure = sawSecure
   self.hit = true
 end
+local partyRefresh = function(self)
+  self.refreshed = true
+end
+local raidReset = function() end
+local raidRefresh = function() end
 _G.EditModeAccountSettingsMixin = {
   ResetPartyFrames = partyReset,
-  ResetRaidFrames = function() end,
-  RefreshPartyFrames = function() end,
-  RefreshRaidFrames = function() end,
+  ResetRaidFrames = raidReset,
+  RefreshPartyFrames = partyRefresh,
+  RefreshRaidFrames = raidRefresh,
 }
 _G.EditModeManagerFrame = {
   AccountSettings = {
     ResetPartyFrames = partyReset,
+    RefreshPartyFrames = partyRefresh,
   },
 }
 
 assert(loadfile(root .. "skin/frames.lua"))()
 
 local mixin = _G.EditModeAccountSettingsMixin
+assert(mixin.ResetPartyFrames == partyReset, "party reset stays the Blizzard function")
+assert(mixin.RefreshPartyFrames == partyRefresh, "party refresh stays the Blizzard function")
+
 local settings = {}
 mixin.ResetPartyFrames(settings)
+mixin.RefreshPartyFrames(settings)
 assert(settings.hit, "party reset still runs")
-assert(ran, "party reset runs inside the secure call")
-assert(calls == 1, "one secure call for one reset")
+assert(settings.refreshed, "party refresh still runs")
+assert(calls == 0, "party refresh does not enter securecallfunction")
 
 local account = _G.EditModeManagerFrame.AccountSettings
+assert(account.ResetPartyFrames == partyReset, "copied party reset stays the Blizzard function")
+assert(account.RefreshPartyFrames == partyRefresh, "copied party refresh stays the Blizzard function")
 account:ResetPartyFrames()
+account:RefreshPartyFrames()
 assert(account.hit, "copied party reset still runs")
-assert(accountSecure, "copied party reset runs inside the secure call")
-assert(calls == 2, "copied method gets its own secure call")
+assert(account.refreshed, "copied party refresh still runs")
+assert(calls == 0, "copied refresh does not enter securecallfunction")
 
-Addon:GuardCompactFrameSecrets()
-mixin.ResetPartyFrames(settings)
-account:ResetPartyFrames()
-assert(calls == 4, "a second guard does not wrap twice")
-
-local direct = 0
-_G.securecallfunction = function(fn, self, ...)
-  direct = direct + 1
-  return fn(self, ...)
-end
-local raidReset = function(self)
-  self.raid = true
-  self.copied = true
-end
-_G.EditModeAccountSettingsMixin = {
-  ResetRaidFrames = raidReset,
-}
-_G.EditModeManagerFrame = {
-  AccountSettings = {
-    ResetRaidFrames = raidReset,
-  },
-}
-Addon:OnCompactFrameAddon("ADDON_LOADED", "Blizzard_EditMode")
-local raid = {}
-_G.EditModeAccountSettingsMixin.ResetRaidFrames(raid)
-assert(raid.raid, "raid reset still runs after Edit Mode loads")
-assert(direct == 1, "raid reset runs inside the secure call")
-local copied = {}
-_G.EditModeManagerFrame.AccountSettings.ResetRaidFrames(copied)
-assert(copied.copied, "copied raid reset still runs after Edit Mode loads")
-assert(direct == 2, "copied raid reset runs inside the secure call")
+assert(mixin.ResetRaidFrames == raidReset, "raid reset stays the Blizzard function")
+assert(mixin.RefreshRaidFrames == raidRefresh, "raid refresh stays the Blizzard function")
+mixin.ResetRaidFrames({})
+mixin.RefreshRaidFrames({})
+assert(calls == 0, "raid refresh does not enter securecallfunction")
 
 print("compact_reset_spec OK")

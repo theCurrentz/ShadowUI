@@ -78,7 +78,6 @@ assert(bar.updated, "health update still runs")
 assert(bar.mana, "mana update still runs")
 assert(calls == 0, "unit frame updates do not enter securecallfunction")
 
-Addon:OnCompactFrameAddon("ADDON_LOADED", "Blizzard_UnitFrame")
 assert(_G.UnitFrameHealPredictionBars_Update == heal, "heal prediction stays the Blizzard function")
 assert(_G.CompactUnitFrame_UpdateHealPrediction == compactHeal, "compact heal prediction stays Blizzard")
 assert(_G.CompactUnitFrame_UpdateHealth == compactHealth, "compact health update stays Blizzard")

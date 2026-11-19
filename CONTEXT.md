@@ -68,7 +68,7 @@ _Avoid_: aura bar, form bar as separate ShadowUI Bars
 
 ## Combat meters
 
-Forever shares the Midnight secret-value API. ShadowUI does not scan auras, the combat log, threat percent, or target range. ShadowUI does not replace `ActionButton_UpdateCooldown`. Blizzard's own cooldown update runs untainted, so `SetCooldown` accepts the secret start and duration. Party and raid compact frames compare secret health in `CompactUnitFrame_UpdateHealPrediction`. ShadowUI does not wrap that update, the unit-frame health update, or the mana update. A wrapper stays tainted, and `securecallfunction` does not clear it, so `UnitFrameHealthBar_Update` would fail its secret max compare.
+Forever shares the Midnight secret-value API. ShadowUI does not scan auras, the combat log, threat percent, or target range. ShadowUI does not replace `ActionButton_UpdateCooldown`. Blizzard's own cooldown update runs untainted, so `SetCooldown` accepts the secret start and duration. Party and raid compact frames compare secret health in `CompactUnitFrame_UpdateHealPrediction`. ShadowUI does not wrap that update, the unit-frame health update, or the mana update. A wrapper stays tainted, and `securecallfunction` does not clear it, so `UnitFrameHealthBar_Update` would fail its secret max compare. Edit Mode enter calls `RefreshPartyFrames`. That path compares `GetStatusBarColor` in `CompactUnitFrame_UpdateHealthColor`. That color is a secret number (`VertexColor` aspect). ShadowUI does not wrap party or raid refresh or reset.
 
 ## Chrome
 

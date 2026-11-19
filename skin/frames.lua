@@ -9,8 +9,7 @@
   Deps: ShadowUI:LockVertex(), ShadowUI:DarkenNamed(), ShadowUI:DarkenFrameRegions(),
         media/frameart border-shadow TGAs
   Public: ShadowUI:SkinUnitFrames(), ShadowUI:SkinRaidFrames(),
-          ShadowUI:WatchBlizzardUnitEdit(), ShadowUI:OnEditModeLayoutsUpdated(),
-          ShadowUI:GuardCompactFrameSecrets()
+          ShadowUI:WatchBlizzardUnitEdit(), ShadowUI:OnEditModeLayoutsUpdated()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
@@ -230,66 +229,16 @@ function Addon:OnEditModeLayoutsUpdated()
   end
 end
 
--- Edit Mode exit calls these while ShadowUI taint is still on the stack.
--- CompactUnitFrame_UpdateHealthColor then compares GetStatusBarColor.
--- That color is a secret number. A tainted compare errors.
--- XML Mixin copies one function onto the mixin and onto AccountSettings.
--- Marking that function as wrapped after the mixin pass left the copy raw.
--- securecallfunction runs the Blizzard function in its own security context.
+-- Edit Mode enter calls RefreshPartyFrames from EditModeFrameSetup.
+-- That refresh runs CompactUnitFrame_UpdateHealthColor.
+-- GetStatusBarColor returns a secret number (VertexColor aspect).
+-- The color compare at CompactUnitFrame.lua:698 errors when this addon is on the stack.
+-- A wrapper stays tainted. securecallfunction does not clear that taint.
+-- Leave party and raid refresh and reset on the Blizzard mixin and on AccountSettings.
 -- Fetched CompactUnitFrame.lua (forever) line 698,
--- EditModeManager.lua ResetPartyFrames, and
+-- EditModeManagerOverrides.lua EditModeFrameSetup,
+-- https://warcraft.wiki.gg/wiki/API_StatusBar_GetStatusBarColor
 -- https://warcraft.wiki.gg/wiki/API_securecallfunction
-local COMPACT_RESETS = {
-  "ResetPartyFrames",
-  "ResetRaidFrames",
-  "RefreshPartyFrames",
-  "RefreshRaidFrames",
-}
--- Wrapped functions. A field on a function is not portable.
-local secureResets = {}
--- One wrapper per Blizzard function. Mixin copies the same function onto the frame.
-local resetWrappers = {}
-
-local function runSecure(orig, self, ...)
-  if type(securecallfunction) == "function" then
-    return securecallfunction(orig, self, ...)
-  end
-  if type(securecall) == "function" then
-    return securecall(orig, self, ...)
-  end
-  return orig(self, ...)
-end
-
-local function guardMethod(owner, key)
-  if type(owner) ~= "table" then
-    return
-  end
-  local orig = owner[key]
-  if type(orig) ~= "function" or secureResets[orig] then
-    return
-  end
-  local wrapped = resetWrappers[orig]
-  if not wrapped then
-    wrapped = function(self, ...)
-      return runSecure(orig, self, ...)
-    end
-    resetWrappers[orig] = wrapped
-    secureResets[wrapped] = true
-  end
-  owner[key] = wrapped
-end
-
-function Addon:GuardCompactFrameSecrets()
-  -- XML Mixin copies these methods onto AccountSettings before this guard runs.
-  -- Exit Edit Mode calls the copy. Wrapping only the mixin leaves that call tainted.
-  local mixin = _G.EditModeAccountSettingsMixin
-  local manager = _G.EditModeManagerFrame
-  local account = type(manager) == "table" and manager.AccountSettings or nil
-  for _, name in ipairs(COMPACT_RESETS) do
-    guardMethod(mixin, name)
-    guardMethod(account, name)
-  end
-end
 
 -- UnitFrameHealthBar_Update compares UnitHealthMax (forever UnitFrame.lua:814).
 -- A ShadowUI wrapper makes that compare run tainted by ShadowUI.
@@ -298,14 +247,7 @@ end
 -- The same is true for the mana update, the heal prediction update,
 -- and the compact health updates. CheckClassification stays a post-hook.
 
-function Addon:OnCompactFrameAddon(_, name)
-  if name == "Blizzard_EditMode" then
-    self:GuardCompactFrameSecrets()
-  end
-end
-
 function Addon:WatchBlizzardUnitEdit()
-  self:GuardCompactFrameSecrets()
   wrapFocusTot()
   if hooksecurefunc and _G.EditModeManagerFrame and not self._unitEditModeHook then
     self._unitEditModeHook = true
@@ -322,10 +264,6 @@ function Addon:WatchBlizzardUnitEdit()
   self._unitResetHooks = true
   if self.RegisterEvent then
     pcall(self.RegisterEvent, self, "EDIT_MODE_LAYOUTS_UPDATED", "OnEditModeLayoutsUpdated")
-    if not self._compactResetEvent then
-      self._compactResetEvent = true
-      pcall(self.RegisterEvent, self, "ADDON_LOADED", "OnCompactFrameAddon")
-    end
   end
   if not hooksecurefunc then
     return
@@ -388,11 +326,6 @@ function Addon:SkinUnitFrames()
 end
 
 wrapFocusTot()
-Addon:GuardCompactFrameSecrets()
-if Addon.RegisterEvent and not Addon._compactResetEvent then
-  Addon._compactResetEvent = true
-  pcall(Addon.RegisterEvent, Addon, "ADDON_LOADED", "OnCompactFrameAddon")
-end
 
 if hooksecurefunc then
   if TargetFrame_CheckClassification then
