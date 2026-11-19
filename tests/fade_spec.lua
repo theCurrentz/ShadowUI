@@ -1,6 +1,7 @@
 -- FadeDriver fades a host to active alpha in 0.017s on hover, combat, and
 -- Edit Mode. Leave is 0.4s, and an optional delay can linger before leave. The OnUpdate
--- driver is off when every host is at rest. A polled micro menu or bag bar
+-- driver is off when every host is at rest. Character fadeDelay holds full
+-- alpha after the pointer leaves, then the 0.4s leave runs. A polled micro menu or bag bar
 -- keeps the driver on, and a button under the pointer counts as hover. Per-Bar
 -- fadeIdle and the micro menu and bag bar microFadeIdle register as hosts. Empty
 -- Action Slots stay at alpha 0.
@@ -258,5 +259,29 @@ assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "minimap toggle off restor
 assert(math.abs(_G.StanceBar.alpha - 0.2) < 0.001, "stance toggle fades the stance bar on its own")
 assert(not Addon:FadeEnabled("player"), "a missing Fade toggle stays off")
 assert(Addon:FadeEnabled("chat", true), "Chat fade stays on until the toggle is off")
+
+fadeChar.fadeDelay = 2
+fadeChar.fades.buffs = true
+Addon:ApplyElementFades()
+_G.BuffFrame.mouseOver = true
+Addon:TickFade(0.017)
+assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "hover raises buffs to full alpha")
+_G.BuffFrame.mouseOver = false
+Addon:TickFade(1.5)
+assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "fade delay keeps buffs fully opaque")
+Addon:TickFade(0.4)
+assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "fade delay is still running at 1.9s")
+Addon:TickFade(0.1)
+assert(_G.BuffFrame.alpha < 1 and _G.BuffFrame.alpha > 0.2, "buffs start to fade after the delay")
+Addon:TickFade(0.3)
+assert(math.abs(_G.BuffFrame.alpha - 0.2) < 0.001, "buffs reach Fade idle after the fade out")
+_G.BuffFrame.mouseOver = true
+Addon:TickFade(0.005)
+assert(_G.BuffFrame.alpha < 1, "fade in is still running")
+_G.BuffFrame.mouseOver = false
+Addon:TickFade(0.02)
+assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "leave during fade in still reaches full alpha")
+Addon:TickFade(0.05)
+assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "that hover still gets the full delay")
 
 print("fade_spec OK")

@@ -30,7 +30,7 @@ ShadowUI/
     manager.lua                 ApplyBars skins Blizzard ActionButtons in place; does not hide default action hosts
   skin/
     chrome.lua                  Lorti outer edge; ParkFrame; ApplySkins; status-bar gradient helper
-    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha; no SetAlpha on ActionButtons or MainMenuBar art
+    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay before fade-out; no SetAlpha on ActionButtons or MainMenuBar art
     darken.lua                  Lorti SetVertexColor lock helper
     frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard
     windows.lua                 bags, character, vendor, XP art
@@ -102,6 +102,7 @@ Per-character state. Layout overlays live on the Account Profile.
   useShadowUIMinimap = true,   -- false restores the default Blizzard map
   microFadeIdle = 1,           -- Micro Bar and Bag Bar idle when their Fade toggle is off
   fadeIdle = 0,                -- idle alpha for a Fade toggle that is on
+  fadeDelay = 0,               -- seconds at full alpha before fade to idle
   fades = { chat = true, details = true }, -- other keys default off
 }
 ```

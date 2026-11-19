@@ -1,8 +1,10 @@
 --[[
   Purpose: One OnUpdate FadeDriver for Chat, Bars, the Micro Bar,
            the Bag Bar, Details Windows, and the Fade toggles in /shadowui.
-           Enter is a 0.017s bezier. Leave is 0.4s bezier, with an optional
-           delay before leave. The driver is off when every host is at rest,
+           Enter is a 0.017s bezier. Leave is 0.4s bezier. Character fadeDelay
+           holds full alpha after hover, combat, or Edit Mode, then leave runs.
+           Chat and Details pass their own delay. The driver is off when every
+           host is at rest,
            except a polled host: that poll stays on so a hover is seen while
            the frame is idle. The poll includes children. Fade the host frame,
            not a Blizzard ActionButton: SetAlpha on those hosts, their cooldown
@@ -11,7 +13,8 @@
   Public: ShadowUI:RegisterFadeHost(), ShadowUI:UnregisterFadeHost(),
           ShadowUI:SetFadeMouseOver(), ShadowUI:TickFade(), ShadowUI:WakeFadeDriver(),
           ShadowUI:FadeDriverRunning(), ShadowUI:FadeEnabled(),
-          ShadowUI:FadeIdleAlpha(), ShadowUI:ApplyBarFades(),
+          ShadowUI:FadeIdleAlpha(), ShadowUI:FadeDelay(),
+          ShadowUI:ApplyBarFades(),
           ShadowUI:ApplyMicroFade(), ShadowUI:ApplyElementFades(),
           ShadowUI:ApplyChromeFades()
 ]]
@@ -263,7 +266,10 @@ function Addon:TickFade(elapsed)
       if host.anim and host.anim.to == host.idleAlpha then
         -- keep leaving
       elseif math.abs(host.alpha - host.idleAlpha) > 1e-4 then
-        if host.delay > 0 and not host.anim then
+        local entering = host.anim and host.anim.to == host.activeAlpha
+        if host.delay > 0 and entering then
+          -- Finish the fade in, then hold full alpha for the delay.
+        elseif host.delay > 0 and not host.anim then
           if not host.delayLeft then
             host.delayLeft = host.delay
           end
@@ -320,6 +326,7 @@ function Addon:ApplyBarFades(cfg)
         frame = bar,
         idleAlpha = idle,
         activeAlpha = 1,
+        delay = self:FadeDelay(),
       })
       for _, button in ipairs(bar.buttons or {}) do
         if not button._shadowUIFadeMouse then
@@ -404,6 +411,7 @@ function Addon:ApplyMicroFade()
       idleAlpha = idle,
       activeAlpha = 1,
       pollMouse = true,
+      delay = self:FadeDelay(),
     })
   end
   self:WakeFadeDriver()
@@ -496,6 +504,15 @@ function Addon:FadeIdleAlpha()
   return idle
 end
 
+function Addon:FadeDelay()
+  local char = self.GetCharDB and self:GetCharDB()
+  local delay = char and char.fadeDelay
+  if type(delay) ~= "number" or delay < 0 then
+    return 0
+  end
+  return delay
+end
+
 local function alphaForbidden(frame)
   local name = frameName(frame)
   if not name or name == "" then
@@ -562,6 +579,7 @@ function Addon:ApplyElementFades()
       idleAlpha = idle,
       activeAlpha = 1,
       pollMouse = true,
+      delay = self:FadeDelay(),
     })
   end
   if next(fade) then

@@ -179,6 +179,22 @@ local options = {
             Addon:ApplyAll()
           end,
         },
+        fadeDelay = {
+          type = "range", name = "Fade delay", order = 1.5,
+          desc = "Seconds a frame stays fully opaque after the pointer leaves, combat ends, or Edit Mode ends. Then it fades to Fade idle. 0 starts that fade at once. Chat and Details keep their own delay.",
+          min = 0, max = 30, step = 0.5,
+          get = function()
+            local delay = Addon:GetCharDB().fadeDelay
+            if delay == nil then
+              return 0
+            end
+            return delay
+          end,
+          set = function(_, value)
+            Addon:GetCharDB().fadeDelay = value
+            Addon:ApplyAll()
+          end,
+        },
         bars = fadeToggle("bars", "Action bars", 2,
           "On: fade action bar frames to Fade idle. This does not call SetAlpha on a Blizzard ActionButton or on Main Menu Bar art."),
         stance = fadeToggle("stance", "Stance bar", 3,

@@ -28,6 +28,7 @@ local CHAR_DEFAULTS = {
     darkness = 1,
     microFadeIdle = 1,
     fadeIdle = 0,
+    fadeDelay = 0,
     fades = {
       chat = true,
       details = true,
