@@ -287,7 +287,6 @@ function Addon:SkinUnitFrames()
       "PartyMemberFrame" .. i .. "Texture",
       "PartyMemberFrame" .. i .. "PetFrameTexture",
     }, black)
-    dim(_G["PartyMemberFrame" .. i .. "PVPIcon"], 0)
     hideStay(_G["PartyMemberFrame" .. i .. "NotPresentIcon"])
   end
   self:DarkenChild(_G.CastingBarFrame, "Border", black)
@@ -299,8 +298,6 @@ function Addon:SkinUnitFrames()
   paintTarget(_G.FocusFrame)
   watchClassification(_G.TargetFrame)
   watchClassification(_G.FocusFrame)
-  dim(_G.PlayerPVPIcon, 0.35)
-  dim(_G.TargetFrameTextureFramePVPIcon, 0.35)
   dim(_G.PlayerFrameGroupIndicator, 0)
   muteText(_G.PlayerHitIndicator)
   muteText(_G.PetHitIndicator)
