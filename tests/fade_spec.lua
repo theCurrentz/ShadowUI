@@ -1,5 +1,5 @@
--- FadeDriver snaps a host to active alpha on hover, combat, and Edit Mode.
--- Leave is 0.4s, and an optional delay can linger before leave. The OnUpdate
+-- FadeDriver fades a host to active alpha in 0.017s on hover, combat, and
+-- Edit Mode. Leave is 0.4s, and an optional delay can linger before leave. The OnUpdate
 -- driver is off when every host is at rest. A polled micro menu or bag bar
 -- keeps the driver on, and a button under the pointer counts as hover. Per-Bar
 -- fadeIdle and the micro menu and bag bar microFadeIdle register as hosts. Empty
@@ -51,15 +51,21 @@ assert(math.abs(host.alpha - 0.4) < 0.001, "a new host snaps to idle alpha")
 assert(not Addon:FadeDriverRunning(), "driver is off at rest")
 
 Addon:SetFadeMouseOver(host, true)
-assert(math.abs(host.alpha - 1) < 0.001, "mouseover snaps to active alpha")
-assert(not Addon:FadeDriverRunning(), "driver stays off when the snap is at rest")
+assert(math.abs(host.alpha - 0.4) < 0.001, "mouseover waits for the fade in")
+assert(Addon:FadeDriverRunning(), "mouseover starts the driver")
+Addon:TickFade(0.017)
+assert(math.abs(host.alpha - 1) < 0.001, "fade in reaches active alpha in 0.017s")
+assert(not Addon:FadeDriverRunning(), "driver stops at active rest")
 
 Addon:SetFadeMouseOver(host, false)
 Addon:TickFade(0.05)
 assert(host.alpha < 1 and host.alpha > 0.4, "leave is still in progress at 0.05s")
+local mid = host.alpha
 Addon:SetFadeMouseOver(host, true)
-assert(math.abs(host.alpha - 1) < 0.001, "hover during leave snaps back to active alpha")
-assert(not Addon:FadeDriverRunning(), "a hover snap stops the leave")
+assert(math.abs(host.alpha - mid) < 0.001, "hover starts the fade in from the current alpha")
+Addon:TickFade(0.017)
+assert(math.abs(host.alpha - 1) < 0.001, "a hover during leave finishes in 0.017s")
+assert(not Addon:FadeDriverRunning(), "driver stops when the fade in ends")
 
 Addon:SetFadeMouseOver(host, false)
 Addon:TickFade(0.4)
@@ -168,19 +174,19 @@ assert(Addon:FadeDriverRunning(), "micro fade keeps polling while idle")
 Addon:TickFade(0)
 assert(Addon:FadeDriverRunning(), "an idle poll does not stop the driver")
 _G.MicroMenuContainer.mouseOver = true
-Addon:TickFade(0)
+Addon:TickFade(0.017)
 assert(math.abs(_G.MicroMenuContainer.alpha - 1) < 0.001, "micro bar mouseover raises to 1")
 assert(math.abs(_G.BagsBar.alpha - 0.5) < 0.001, "bag bar stays at idle when the mouse is on the micro bar")
 _G.MicroMenuContainer.mouseOver = false
 Addon:TickFade(0.4)
 assert(math.abs(_G.MicroMenuContainer.alpha - 0.5) < 0.001, "micro bar returns to idle after the pointer leaves")
 microButton.mouseOver = true
-Addon:TickFade(0)
+Addon:TickFade(0.017)
 assert(math.abs(_G.MicroMenuContainer.alpha - 1) < 0.001, "a micro button hover shows the bar")
 assert(math.abs(_G.BagsBar.alpha - 0.5) < 0.001, "a micro button does not show the bag bar")
 microButton.mouseOver = false
 bagButton.mouseOver = true
-Addon:TickFade(0)
+Addon:TickFade(0.017)
 assert(math.abs(_G.BagsBar.alpha - 1) < 0.001, "a bag button hover shows the bag bar")
 assert(Addon:FadeDriverRunning(), "bag button hover leaves the poll running")
 

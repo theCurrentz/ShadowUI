@@ -1,8 +1,8 @@
 --[[
   Purpose: One OnUpdate FadeDriver for Chat, Bars, the Micro Bar,
-           the Bag Bar, and Details Windows. Hover, combat, and Edit Mode
-           snap the host to its active alpha. Leave is 0.4s bezier, with an
-           optional delay before leave. The driver is off when every host is
+           the Bag Bar, and Details Windows. Enter is a 0.017s bezier.
+           Leave is 0.4s bezier, with an optional delay before leave.
+           The driver is off when every host is
            at rest, except a polled host (micro menu and bag bar): that poll
            stays on so a hover is seen while the bar is idle. The poll includes
            the bar and its buttons. Fade the host frame, not LAB buttons:
@@ -15,6 +15,7 @@
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
+local ENTER_DUR = 0.017
 local LEAVE_DUR = 0.4
 
 local hosts = {}
@@ -137,12 +138,22 @@ function Addon:WakeFadeDriver()
   end
 end
 
-local function snapActive(host)
+local function beginEnter(host)
   host.delayLeft = nil
-  host.anim = nil
-  if host.alpha == nil or math.abs(host.alpha - host.activeAlpha) > 1e-4 then
-    applyAlpha(host, host.activeAlpha)
+  local from = host.alpha
+  local to = host.activeAlpha
+  if math.abs(from - to) < 1e-4 then
+    host.anim = nil
+    applyAlpha(host, to)
+    return
   end
+  host.anim = {
+    from = from,
+    to = to,
+    t = 0,
+    dur = host.enterDur,
+  }
+  startDriver()
 end
 
 local function beginLeave(host)
@@ -179,6 +190,7 @@ function Addon:RegisterFadeHost(spec)
     host.activeAlpha = 1
   end
   host.delay = spec.delay or 0
+  host.enterDur = spec.enterDur or ENTER_DUR
   host.leaveDur = spec.leaveDur or LEAVE_DUR
   host.setAlpha = spec.setAlpha
   host.pollMouse = spec.pollMouse and true or false
@@ -222,15 +234,6 @@ function Addon:SetFadeMouseOver(frame, over)
     return
   end
   host.mouseOver = nextOver
-  if wantedActive(host) then
-    snapActive(host)
-    if driverNeeded() then
-      startDriver()
-    else
-      stopDriver()
-    end
-    return
-  end
   startDriver()
 end
 
@@ -242,7 +245,14 @@ function Addon:TickFade(elapsed)
     end
     local wanted = wantedActive(host)
     if wanted then
-      snapActive(host)
+      host.delayLeft = nil
+      if host.anim and host.anim.to == host.activeAlpha then
+        -- keep entering
+      elseif math.abs(host.alpha - host.activeAlpha) > 1e-4 then
+        beginEnter(host)
+      else
+        host.anim = nil
+      end
     else
       if host.anim and host.anim.to == host.idleAlpha then
         -- keep leaving
