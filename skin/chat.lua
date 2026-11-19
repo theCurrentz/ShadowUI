@@ -2,10 +2,12 @@
   Purpose: Fill General chat with a bottom-left corner alpha gradient. Fade the
            background only. After 20s with no mouse or edit-box use, slow-fade
            to idle. Messages in every chat window more than 1 minute stale fade
-           to invisible until mouse or edit-box use. Place and size stay with
+           to invisible until mouse or edit-box use. Size stays with
            Blizzard Chat / Edit Mode. /shadowui Chat sets fill darkness,
            gradient, font, size, outline, input fill, and input edge.
            The fill stops at the window top so the tab row stays above it.
+           The fill's left edge stays on the screen edge. The window sits
+           12px in so that edge is flush. Login and a window resize keep it.
            The Social button and the tabs share one row. That row starts
            on the left edge of the chat fill.
   Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
@@ -137,8 +139,11 @@ local EDIT_ART = {
   "Left", "Mid", "Middle", "Right",
   "FocusLeft", "FocusMid", "FocusMiddle", "FocusRight",
 }
--- Blizzard Edit Mode draws Chat with ~35px extra bounds. Positive left / bottom
--- lets that empty box hang off-screen so the text can sit on the left edge.
+-- Blizzard Edit Mode anchors Chat at BOTTOMLEFT with offsetX 35. That is the
+-- hidden button column. The fill hangs INNER_PAD left of the window, so the
+-- window must sit at INNER_PAD or the fill leaves a gap. Login and a window
+-- resize apply that 35px anchor again. Seat the window after each one.
+-- Positive left / bottom lets the empty Edit Mode box hang off-screen.
 -- A later SetClampRectInsets from Edit Mode must not apply. That call uses the
 -- selection box, and the engine slides the window inward before a hook can
 -- restore these insets.
@@ -359,7 +364,128 @@ local function watchDock(chat)
   end)
 end
 
+local function plainNumber(value)
+  if type(value) ~= "number" then
+    return nil
+  end
+  if issecretvalue and issecretvalue(value) then
+    return nil
+  end
+  return value
+end
+
+local function anchorOffsets(relative, relativePoint, x, y)
+  if type(relative) == "number" then
+    return relative, relativePoint
+  end
+  if type(relativePoint) == "number" then
+    return relativePoint, x
+  end
+  return x, y
+end
+
+local function pointY(chat)
+  if not chat.GetPoint then
+    return nil
+  end
+  local _, _, _, _, y = chat:GetPoint(1)
+  return plainNumber(y)
+end
+
+-- The fill starts INNER_PAD left of the window. This x puts that edge on
+-- the screen. Vertical place stays with the anchor Blizzard just applied.
+local function seatCorner(chat, y)
+  if not chat or chat._shadowUISeating then
+    return
+  end
+  if InCombatLockdown and InCombatLockdown() and chat.IsProtected and chat:IsProtected() then
+    return
+  end
+  local kept = plainNumber(y)
+  if kept == nil then
+    kept = pointY(chat)
+  end
+  if kept == nil then
+    kept = 0
+  end
+  local clear = chat.ClearAllPointsBase or chat.ClearAllPoints
+  local setPoint = chat.SetPointBase or chat.SetPoint
+  if not setPoint then
+    return
+  end
+  chat._shadowUISeating = true
+  if clear then
+    clear(chat)
+  end
+  setPoint(chat, "BOTTOMLEFT", UIParent, "BOTTOMLEFT", INNER_PAD, kept)
+  chat._shadowUISeating = nil
+end
+
+local function seatSoon(chat)
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0, function()
+      seatCorner(chat)
+    end)
+    return
+  end
+  seatCorner(chat)
+end
+
+local function watchSeat(chat)
+  if not chat._shadowUISeat and hooksecurefunc and chat.SetPoint then
+    chat._shadowUISeat = true
+    hooksecurefunc(chat, "SetPoint", function(self, point, relative, relativePoint, x, y)
+      if self._shadowUISeating then
+        return
+      end
+      local offsetX, offsetY = anchorOffsets(relative, relativePoint, x, y)
+      if point == "BOTTOMLEFT" and plainNumber(offsetX) == INNER_PAD then
+        return
+      end
+      seatCorner(self, offsetY)
+    end)
+  end
+  local mixin = _G.EditModeSystemMixin
+  if Addon._chatEditSeat or not hooksecurefunc or not mixin or not mixin.ApplySystemAnchor then
+    return
+  end
+  Addon._chatEditSeat = true
+  hooksecurefunc(mixin, "ApplySystemAnchor", function(frame)
+    if frame == _G.ChatFrame1 then
+      seatCorner(frame)
+    end
+  end)
+end
+
+local function watchScreen(chat)
+  if Addon._chatScreenSeat then
+    return
+  end
+  Addon._chatScreenSeat = true
+  if UIParent and UIParent.HookScript then
+    UIParent:HookScript("OnSizeChanged", function()
+      seatSoon(chat)
+    end)
+  end
+  if not CreateFrame then
+    return
+  end
+  local listener = CreateFrame("Frame")
+  if listener.RegisterEvent then
+    listener:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    listener:RegisterEvent("UI_SCALE_CHANGED")
+  end
+  if listener.SetScript then
+    listener:SetScript("OnEvent", function()
+      seatSoon(_G.ChatFrame1)
+    end)
+  end
+  Addon._chatScreenListener = listener
+end
+
 local function flushOuter(chat)
+  watchSeat(chat)
+  watchScreen(chat)
   if chat.SetClampedToScreen then
     chat:SetClampedToScreen(true)
   end
@@ -386,6 +512,7 @@ local function flushOuter(chat)
   end
   watchDock(chat)
   watchSocial(chat)
+  seatCorner(chat)
 end
 
 local function padInner(chat)
@@ -703,7 +830,8 @@ function Addon:SkinChat()
   if not chat then
     return
   end
-  -- Place stays with Blizzard Chat / Edit Mode. Do not ParkFrame.
+  -- Size stays with Blizzard Chat / Edit Mode. The left edge is seated
+  -- so the fill touches the screen. Do not set size.
   if FCF_SetWindowColor then
     FCF_SetWindowColor(chat, 0, 0, 0)
   end

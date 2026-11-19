@@ -209,8 +209,10 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   toggle is on, Fade sets idle alpha on `MainStatusTrackingBarContainer` or `MainMenuExpBar`.
   `StatusTrackingBarManager` is not SetAlpha'd. `MainMenuTrackingBar_Configure` would
   otherwise pin reputation to `MainMenuBar`.
-- **Chat fill stays on ChatFrame1.** Place and size stay with Blizzard Chat and
-  Blizzard Edit Mode, including after reload. The fill is a bottom-left corner
+- **Chat fill stays on ChatFrame1.** Size stays with Blizzard Chat and
+  Blizzard Edit Mode. The visible fill stays on the left screen edge after
+  login and after a window resize. The window sits 12px in so that edge is
+  flush. The fill is a bottom-left corner
   gradient. `/shadowui` Chat sets fill darkness, gradient, input fill, and input
   edge, font, font size, and outline. Shipped values keep the full gradient, a black
   fill, the client font at size 16, the client outline, input fill 0.7, and input

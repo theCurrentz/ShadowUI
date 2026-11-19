@@ -1,4 +1,4 @@
--- General chat place stays with Blizzard Edit Mode. Fill is a bottom-left
+-- General chat fill sits on the left screen edge. Fill is a bottom-left
 -- background fades after 20s with no mouse or edit-box use. Messages
 -- more than 1 minute stale fade to invisible until the frame is used.
 -- Size stays with Blizzard Chat.
@@ -25,7 +25,11 @@ _G.hooksecurefunc = function(object, method, fn)
   end
 end
 _G.InCombatLockdown = function() return false end
-_G.UIParent = { name = "UIParent" }
+_G.UIParent = { name = "UIParent", scripts = {} }
+function _G.UIParent:HookScript(event, fn)
+  self.scripts[event] = self.scripts[event] or {}
+  self.scripts[event][#self.scripts[event] + 1] = fn
+end
 _G.NUM_CHAT_WINDOWS = 2
 _G.CreateFrame = function(_, name, parent, template)
   local frame = {
@@ -83,6 +87,13 @@ local function fakeChat(name)
   function chat:ClearAllPoints() self.points = {} end
   function chat:SetPoint(point, relative, relativePoint, x, y)
     self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
+  end
+  function chat:GetPoint(index)
+    local point = self.points[index or 1]
+    if not point then
+      return nil
+    end
+    return point[1], point[2], point[3], point[4], point[5]
   end
   function chat:SetWidth(width) self.width = width end
   function chat:SetHeight(height) self.height = height end
@@ -318,6 +329,10 @@ end
 function _G.FCF_SetLocked(frame, locked)
   frame.locked = locked
 end
+_G.EditModeSystemMixin = {}
+function _G.EditModeSystemMixin:ApplySystemAnchor()
+  self:SetPoint("BOTTOMLEFT", _G.UIParent, "BOTTOMLEFT", 35, 10)
+end
 function _G.FCF_OpenTemporaryWindow()
   _G.ChatFrame3 = fakeChat("ChatFrame3")
   _G.CHAT_FRAMES = { "ChatFrame1", "ChatFrame2", "ChatFrame3" }
@@ -438,7 +453,12 @@ assert(chat.scrollToBottom == 1, "existing chat lines pick up the 1 minute fade"
 assert(_G.ChatFrame2.fading == true, "Combat Log messages fade after 1 minute")
 assert(_G.ChatFrame2.timeVisible == 60, "Combat Log uses the same stale time")
 assert(_G.ChatFrame2.scrollToBottom == 1, "existing Combat Log lines pick up the 1 minute fade")
-assert(#chat.points == 0, "SkinChat must not park chat place")
+assert(chat.points[#chat.points][1] == "BOTTOMLEFT"
+  and chat.points[#chat.points][2] == _G.UIParent
+  and chat.points[#chat.points][3] == "BOTTOMLEFT"
+  and chat.points[#chat.points][4] == 12
+  and chat.points[#chat.points][5] == 0,
+  "chat fill starts on the left screen edge")
 assert(chat.width == nil and chat.height == nil, "SkinChat must not set chat size")
 assert(chat.fontSize == 16, "chat font size matches Currentz")
 assert(_G.ChatFrame2.fontSize == 16, "every chat window uses the chat font size")
@@ -448,12 +468,33 @@ assert(_G.ChatFrame2Background.shown == false, "other chat backgrounds stay hidd
 
 chat:SetWidth(400)
 chat:SetHeight(200)
-chat:SetPoint("BOTTOMLEFT", _G.UIParent, "BOTTOMLEFT", 0, 0)
-assert(chat.points[#chat.points][4] == 0, "Blizzard Edit Mode chat place must stay")
-assert(chat.width == 400 and chat.height == 200, "Blizzard Edit Mode chat size must stay")
+chat:SetPoint("BOTTOMLEFT", _G.UIParent, "BOTTOMLEFT", 35, 80)
+assert(chat.points[#chat.points][4] == 12 and chat.points[#chat.points][5] == 80,
+  "the Edit Mode 35px anchor seats the fill on the left edge")
+assert(chat.width == 400 and chat.height == 200, "seating the corner does not change chat size")
+
+chat:SetPoint("BOTTOMLEFT", 35, 64)
+assert(chat.points[#chat.points][4] == 12 and chat.points[#chat.points][5] == 64,
+  "a short chat anchor seats the fill on the left edge")
+
+_G.EditModeSystemMixin.ApplySystemAnchor(chat)
+assert(chat.points[#chat.points][4] == 12 and chat.points[#chat.points][5] == 10,
+  "Edit Mode re-anchor seats the fill on the left edge")
+
+chat.points = { { "BOTTOMLEFT", _G.UIParent, "BOTTOMLEFT", 35, 80 } }
+for _, fn in ipairs(_G.UIParent.scripts.OnSizeChanged) do
+  fn(_G.UIParent)
+end
+assert(chat.points[#chat.points][4] == 12 and chat.points[#chat.points][5] == 80,
+  "a window resize seats the fill on the left edge")
+chat.points = { { "BOTTOMLEFT", _G.UIParent, "BOTTOMLEFT", 35, 80 } }
+Addon._chatScreenListener:GetScript("OnEvent")()
+assert(chat.points[#chat.points][4] == 12 and chat.points[#chat.points][5] == 80,
+  "a display size change keeps the fill on the left edge")
 
 Addon:SkinChat()
-assert(chat.points[#chat.points][4] == 0, "later SkinChat must keep the Edit Mode place")
+assert(chat.points[#chat.points][4] == 12 and chat.points[#chat.points][5] == 80,
+  "later SkinChat keeps the corner and the vertical place")
 assert(chat.width == 400 and chat.height == 200, "later SkinChat must keep the Edit Mode size")
 assert(chat.scrollToBottom == 1, "later SkinChat must not re-scroll chat")
 assert(chat.fading == true, "later SkinChat keeps message fade on")
