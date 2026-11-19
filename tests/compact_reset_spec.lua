@@ -20,24 +20,22 @@ _G.securecallfunction = function(fn, self, ...)
 end
 
 local ran = false
+local accountSecure = false
+-- XML Mixin stores this same function on the mixin and on the frame.
+local partyReset = function(self)
+  ran = sawSecure
+  accountSecure = sawSecure
+  self.hit = true
+end
 _G.EditModeAccountSettingsMixin = {
-  ResetPartyFrames = function(self)
-    ran = sawSecure
-    self.hit = true
-  end,
+  ResetPartyFrames = partyReset,
   ResetRaidFrames = function() end,
   RefreshPartyFrames = function() end,
   RefreshRaidFrames = function() end,
 }
-
--- XML Mixin copies the method onto the frame before the guard runs.
-local accountSecure = false
 _G.EditModeManagerFrame = {
   AccountSettings = {
-    ResetPartyFrames = function(self)
-      accountSecure = sawSecure
-      self.hit = true
-    end,
+    ResetPartyFrames = partyReset,
   },
 }
 
@@ -66,16 +64,16 @@ _G.securecallfunction = function(fn, self, ...)
   direct = direct + 1
   return fn(self, ...)
 end
+local raidReset = function(self)
+  self.raid = true
+  self.copied = true
+end
 _G.EditModeAccountSettingsMixin = {
-  ResetRaidFrames = function(self)
-    self.raid = true
-  end,
+  ResetRaidFrames = raidReset,
 }
 _G.EditModeManagerFrame = {
   AccountSettings = {
-    ResetRaidFrames = function(self)
-      self.copied = true
-    end,
+    ResetRaidFrames = raidReset,
   },
 }
 Addon:OnCompactFrameAddon("ADDON_LOADED", "Blizzard_EditMode")

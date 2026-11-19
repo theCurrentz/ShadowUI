@@ -233,17 +233,22 @@ end
 -- Edit Mode exit calls these while ShadowUI taint is still on the stack.
 -- CompactUnitFrame_UpdateHealthColor then compares GetStatusBarColor.
 -- That color is a secret number. A tainted compare errors.
--- securecallfunction runs the Blizzard reset in its own secure context.
--- Fetched CompactUnitFrame.lua (forever) line 698, and
--- https://warcraft.wiki.gg/wiki/Secret_Values
+-- XML Mixin copies one function onto the mixin and onto AccountSettings.
+-- Marking that function as wrapped after the mixin pass left the copy raw.
+-- securecallfunction runs the Blizzard function in its own security context.
+-- Fetched CompactUnitFrame.lua (forever) line 698,
+-- EditModeManager.lua ResetPartyFrames, and
+-- https://warcraft.wiki.gg/wiki/API_securecallfunction
 local COMPACT_RESETS = {
   "ResetPartyFrames",
   "ResetRaidFrames",
   "RefreshPartyFrames",
   "RefreshRaidFrames",
 }
--- Track wrapped methods here. A field on a function is not portable.
+-- Wrapped functions. A field on a function is not portable.
 local secureResets = {}
+-- One wrapper per Blizzard function. Mixin copies the same function onto the frame.
+local resetWrappers = {}
 
 local function runSecure(orig, self, ...)
   if type(securecallfunction) == "function" then
@@ -263,11 +268,14 @@ local function guardMethod(owner, key)
   if type(orig) ~= "function" or secureResets[orig] then
     return
   end
-  local function wrapped(self, ...)
-    return runSecure(orig, self, ...)
+  local wrapped = resetWrappers[orig]
+  if not wrapped then
+    wrapped = function(self, ...)
+      return runSecure(orig, self, ...)
+    end
+    resetWrappers[orig] = wrapped
+    secureResets[wrapped] = true
   end
-  secureResets[orig] = true
-  secureResets[wrapped] = true
   owner[key] = wrapped
 end
 
