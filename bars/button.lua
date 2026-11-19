@@ -1,9 +1,7 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
-           Skin Forever Blizzard ActionButtons lightly: the icon stays at its
-           native size. The IconMask stays. The rounded mask is removed, its
-           texture is a full white square, and the mask is applied again.
-           Cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts stay native.
+           Skin Forever Blizzard ActionButtons lightly: the icon, IconMask, cooldowns,
+           hover and checked glows, Flash, equipped Border, and spell alerts stay native.
            Only the slot rim is blackened and the empty-slot art dimmed, under an Outer Edge.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
@@ -784,42 +782,9 @@ local function hideMacroName(button)
   end
 end
 
--- Only the rim and the empty-slot art. The icon stays at its native size.
--- The HUD IconMask is already applied, so a later SetTexture does not
--- change the clip. Remove it, put a full white square on it, and add it
--- again. Glows, Flash, Border, and spell alerts stay native.
+-- Only the rim and the empty-slot art. The icon, IconMask, glows, Flash,
+-- Border, and spell alerts carry Blizzard feedback and stay native.
 -- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
--- Extra Action stays a circle. Do not square that mask.
-local SQUARE_MASK = "Interface\\Buttons\\WHITE8X8"
-local MASK_WRAP = "CLAMPTOBLACKADDITIVE"
-
-local function squareAbilityIcon(button)
-  local name = buttonName(button)
-  if name and name:find("^ExtraActionButton") then
-    return
-  end
-  local mask = button.IconMask
-  if not mask and name then
-    mask = _G[name .. "IconMask"]
-  end
-  if not mask then
-    return
-  end
-  local icon = button.icon or button.Icon
-  if not icon and name then
-    icon = _G[name .. "Icon"]
-  end
-  if icon and icon.RemoveMaskTexture then
-    icon:RemoveMaskTexture(mask)
-  end
-  if mask.SetTexture then
-    mask:SetTexture(SQUARE_MASK, MASK_WRAP, MASK_WRAP)
-  end
-  if icon and icon.AddMaskTexture then
-    icon:AddMaskTexture(mask)
-  end
-end
-
 local function darkenDefaultArt(button)
   if not Addon.LockVertex then
     return
@@ -844,7 +809,6 @@ end
 -- cooldown frames raise ADDON_ACTION_FORBIDDEN. Cooldown times are secret.
 local function skinDefaultButton(button)
   Addon:PaintEmptySlotVisibility(button)
-  squareAbilityIcon(button)
   darkenDefaultArt(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)

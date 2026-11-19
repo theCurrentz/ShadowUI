@@ -218,7 +218,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Outer Edge 0.55. Atkinson Hyperlegible Next ships in `media/` for the readable
   face. Its line box matches the em and the letters are condensed 15% so WoW does not stretch them. Links, tabs, and message fade stay. The fill stops at the
   window top so the tab row stays above it. The Social button and the tabs
-  start on the left edge of the chat frame. The right side stays 4px in.
+  start on the left edge of the chat fill. The right side stays 4px in.
 - **Details charts are parked.** Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art
   and hides `TargetFrameBackground` / `FocusFrameBackground`. Classic `CheckClassification`
   sizes that well to 25px from y=-26, which covers only the top half of the 12px

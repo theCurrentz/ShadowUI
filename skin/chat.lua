@@ -7,7 +7,7 @@
            gradient, font, size, outline, input fill, and input edge.
            The fill stops at the window top so the tab row stays above it.
            The Social button and the tabs share one row. That row starts
-           on the left edge of the chat frame.
+           on the left edge of the chat fill.
   Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
   Public: ShadowUI:SkinChat()
 ]]
@@ -153,11 +153,11 @@ local CLAMP_BOTTOM = 50
 local SELECTION_TOP = 60
 local SELECTION_BOTTOM = -32
 -- The right tab cap hangs 2px past the dock. Keep that cap on screen.
--- The left side of the row lines up with the chat frame.
+-- The fill hangs INNER_PAD past the window. The row starts on that edge.
 local TAB_SIDE = 4
 -- QuickJoinToastButton is the Social button (friends icon and online count).
 -- Blizzard anchors it to the left button column, above the window. That column
--- insets the frame. Park the button on the frame's left edge, then the tabs.
+-- insets the frame. Park the button on the fill's left edge, then the tabs.
 local SOCIAL_SIZE = 32
 local SOCIAL_GAP = 2
 local FADE_FILE = "Interface\\AddOns\\ShadowUI\\media\\chat_fade"
@@ -267,12 +267,16 @@ local function socialWidth(button)
   return width
 end
 
+local function rowLeft()
+  return -INNER_PAD
+end
+
 local function tabLeftInset()
   local button = socialButton()
   if not socialShown(button) then
-    return 0
+    return rowLeft()
   end
-  return socialWidth(button) + SOCIAL_GAP
+  return rowLeft() + socialWidth(button) + SOCIAL_GAP
 end
 
 local function placeTabs(chat)
@@ -311,7 +315,7 @@ local function placeSocial(chat)
   if button.ClearAllPoints then
     button:ClearAllPoints()
   end
-  button:SetPoint("BOTTOMLEFT", edge, "TOPLEFT", 0, 0)
+  button:SetPoint("BOTTOMLEFT", edge, "TOPLEFT", rowLeft(), 0)
   button._shadowUIPlacing = nil
 end
 

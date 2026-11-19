@@ -352,7 +352,7 @@ assert(host.points[1][1] == "TOPLEFT" and host.points[1][4] == -12 and host.poin
   "fade host keeps the side pad and stops at the window top")
 local dock = _G.GENERAL_CHAT_DOCK
 assert(dock.points[1][1] == "BOTTOMLEFT" and dock.points[1][2] == fill
-  and dock.points[1][4] == 34 and dock.points[1][5] == 0,
+  and dock.points[1][4] == 22 and dock.points[1][5] == 0,
   "chat tabs start to the right of the Social button")
 assert(dock.points[2][1] == "BOTTOMRIGHT" and dock.points[2][4] == -4
   and dock.points[2][5] == 0,
@@ -360,24 +360,24 @@ assert(dock.points[2][1] == "BOTTOMRIGHT" and dock.points[2][4] == -4
 local social = _G.QuickJoinToastButton
 assert(social.points[#social.points][1] == "BOTTOMLEFT"
   and social.points[#social.points][2] == fill
-  and social.points[#social.points][4] == 0
+  and social.points[#social.points][4] == -12
   and social.points[#social.points][5] == 0,
-  "Social button left edge matches the chat frame")
+  "Social button left edge matches the chat fill")
 social:SetPoint("BOTTOMLEFT", chat.buttonFrame, "TOPLEFT", 0, 27)
 assert(social.points[#social.points][1] == "BOTTOMLEFT"
   and social.points[#social.points][2] == fill
-  and social.points[#social.points][4] == 0,
-  "a later Social anchor stays on the chat frame edge")
+  and social.points[#social.points][4] == -12,
+  "a later Social anchor stays on the chat fill edge")
 _G.FCFDock_SetPrimary(dock, chat)
-assert(dock.points[1][4] == 34 and dock.points[2][4] == -4,
-  "a later dock anchor keeps the Social button on the frame edge")
+assert(dock.points[1][4] == 22 and dock.points[2][4] == -4,
+  "a later dock anchor keeps the Social button on the fill edge")
 social:Hide()
-assert(dock.points[1][4] == 0, "hiding the Social button puts the tabs on the frame edge")
+assert(dock.points[1][4] == -12, "hiding the Social button puts the tabs on the fill edge")
 social:Show()
-assert(dock.points[1][4] == 34
+assert(dock.points[1][4] == 22
   and social.points[#social.points][2] == fill
-  and social.points[#social.points][4] == 0,
-  "showing the Social button parks it on the chat frame edge")
+  and social.points[#social.points][4] == -12,
+  "showing the Social button parks it on the chat fill edge")
 assert(host.points[2][1] == "BOTTOMRIGHT" and host.points[2][2] == edit
   and host.points[2][4] == 12 and host.points[2][5] == -12,
   "fade host extends 12px past the chat input")

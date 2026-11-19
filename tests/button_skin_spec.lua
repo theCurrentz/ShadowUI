@@ -2,8 +2,7 @@
 -- hover/press colour overlay, a GCD clock swipe, a 4px Lorti outer edge, and a
 -- press overlay that snaps off on up and stays through a player cast.
 -- The icon must not fill the whole button or the chrome is covered.
--- A Blizzard ActionButton keeps its native icon size. The IconMask stays and
--- its texture is a full white square. Hover, checked,
+-- A Blizzard ActionButton keeps its native icon, IconMask, hover, checked,
 -- Flash, and equipped Border. Only the slot rim and slot art are blackened.
 -- It gets the same Outer Edge.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
@@ -61,7 +60,6 @@ local function fakeTex()
   local tex = { points = {}, r = 1, g = 1, b = 1, shown = true }
   function tex:SetTexture(path) self.texture = path end
   function tex:RemoveMaskTexture(mask) self.removedMask = mask end
-  function tex:AddMaskTexture(mask) self.addedMask = mask end
   function tex:SetAlpha(a) self.a = a end
   function tex:Hide() self.hidden = true self.shown = false end
   function tex:Show() self.hidden = false self.shown = true end
@@ -586,11 +584,7 @@ end
 assert(#blizz.icon.points == 0 and not blizz.icon.all,
   "a Blizzard icon keeps its native size (no inset zoom)")
 assert(blizz.icon.crop == nil, "a Blizzard icon keeps its native TexCoord (no crop zoom)")
-assert(blizz.icon.removedMask == iconMask,
-  "the rounded IconMask is removed before the square mask is applied")
-assert(iconMask.texture == "Interface\\Buttons\\WHITE8X8",
-  "the Blizzard IconMask texture is a full white square")
-assert(blizz.icon.addedMask == iconMask, "the square IconMask is applied again")
+assert(blizz.icon.removedMask == nil, "a Blizzard icon keeps its IconMask")
 assert(isTinted(blizz.NormalTexture, 0.05), "the Blizzard slot rim is blackened, not stripped")
 assert(isTinted(blizz.PushedTexture, 0.05), "the Blizzard pressed rim is blackened, not stripped")
 assert(isTinted(blizz.FloatingBG, 0.05), "FloatingBG is blackened like DarkMode Forever")
