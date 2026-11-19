@@ -92,6 +92,10 @@ local function bar(name)
   function frame:SetFrameStrata(strata) self.strata = strata end
   function frame:SetSize(width, height) self.width, self.height = width, height end
   frame.scripts = {}
+  frame.events = { PLAYER_TARGET_CHANGED = true }
+  frame.updateEvent = "PLAYER_TARGET_CHANGED"
+  function frame:RegisterEvent(event) self.events[event] = true end
+  function frame:UnregisterEvent(event) self.events[event] = nil end
   function frame:GetScript(name) return self.scripts[name] end
   function frame:SetScript(name, fn) self.scripts[name] = fn end
   frame.scripts.OnShow = function(self)
@@ -150,6 +154,8 @@ Addon:ApplyEnemyCastBar()
 local parked = _G.TargetFrameSpellBar
 assert(_G.TargetFrame.spellbar == nil, "a saved place skips the Blizzard reposition call")
 assert(parked:GetScript("OnShow") == nil, "a saved place does not reposition when the bar shows")
+assert(parked.events.PLAYER_TARGET_CHANGED == nil,
+  "a saved place does not let a target change move the bar")
 assert(parked.parent == _G.TargetFrame, "a saved place keeps the Target Frame as parent")
 assert(parked.points[1][1] == "CENTER", "a saved place anchors the target spell bar")
 assert(parked.points[1][2] == _G.UIParent, "the anchor is UIParent")
@@ -186,6 +192,8 @@ assert(settings.enemyCastBar == nil, "Use Blizzard place clears the account plac
 assert(parked.parent == _G.TargetFrame, "Use Blizzard place parents the bar to the Target Frame")
 assert(_G.TargetFrame.spellbar == parked, "Use Blizzard place restores the spell bar link")
 assert(parked:GetScript("OnShow") == showScript, "Use Blizzard place restores OnShow")
+assert(parked.events.PLAYER_TARGET_CHANGED == true,
+  "Use Blizzard place listens for a target change again")
 assert(parked.adjusted == 2, "Use Blizzard place runs Blizzard AdjustPosition")
 assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
   "Use Blizzard place leaves AdjustPosition in place")

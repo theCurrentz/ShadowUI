@@ -4,8 +4,9 @@
            so it shows with no target. A drop reads the plate anchor and
            saves the plate center from that anchor. The spell bar uses it.
            The spell bar stays a child of the Target Frame.
-           While a place is saved, OnShow is cleared and TargetFrame.spellbar
-           is unset, so a cast and Target of Target do not move it back.
+           While a place is saved, OnShow is cleared, TargetFrame.spellbar
+           is unset, and the target-change event is not registered, so a
+           cast does not move the bar back under the target.
            AdjustPosition itself stays in place. It calls
            ShouldAnchorSpellBarToAuraContainer on the parent
            (forever TargetFrame.lua:831). UIParent has no such method.
@@ -109,15 +110,20 @@ local function anchor(frame, spec, markParked)
   end
 end
 
--- Show runs AdjustPosition, and Target of Target calls it through
--- TargetFrame.spellbar. Both can SetPoint during combat, when this
--- addon cannot put the saved place back. Skip those calls. The method
--- stays on the frame so a direct call is unchanged.
+-- Show runs AdjustPosition. Target of Target calls it through
+-- TargetFrame.spellbar. A target change calls it from the spell bar
+-- event. Each of those SetPoint the bar under the target, including
+-- during combat, when this addon cannot move a protected bar. Skip
+-- those calls. The method stays on the frame.
 local function holdPlace(frame)
   local target = _G.TargetFrame
   if target and target.spellbar == frame then
     target._shadowUISpellbar = frame
     target.spellbar = nil
+  end
+  if frame and frame.updateEvent and frame.UnregisterEvent and not frame._shadowUIEventHeld then
+    frame:UnregisterEvent(frame.updateEvent)
+    frame._shadowUIEventHeld = true
   end
   if not frame or frame._shadowUIShowQuiet or not frame.SetScript then
     return
@@ -136,6 +142,10 @@ local function releasePlace(frame)
   end
   if target then
     target._shadowUISpellbar = nil
+  end
+  if frame and frame._shadowUIEventHeld and frame.RegisterEvent and frame.updateEvent then
+    frame:RegisterEvent(frame.updateEvent)
+    frame._shadowUIEventHeld = nil
   end
   if not frame or not frame._shadowUIShowQuiet or not frame.SetScript then
     return
