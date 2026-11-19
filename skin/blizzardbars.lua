@@ -1,9 +1,10 @@
 --[[
   Purpose: On Forever, skin Blizzard ActionButtons in place. Do not create
            LibActionButton Bars. Do not SetPoint, Hide, or EnableMouse on
-           those hosts.            Chrome is a 2px icon mask, a centered outer_slot black border (~1.1x),
+           those hosts.            Chrome is a 2px icon mask, a 2px outer_slot black stroke (1px outset),
            and the 4px Lorti drop shadow. The silver IconFrame is silenced.
-           BBF darkModeActionBars reskins run after DarkmodeFrames (skin/bbf.lua).
+           A larger stroke hides the drop shadow. BBF reskins run after
+           DarkmodeFrames (skin/bbf.lua).
            Empty-slot art stays dimmed.
            The ability icon stays at Blizzard size.
            Cooldowns, glows, Flash, equipped Border, and spell alerts stay native.

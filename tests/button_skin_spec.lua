@@ -4,8 +4,8 @@
 -- The icon must not fill the whole button or the chrome is covered.
 -- A Blizzard ActionButton keeps its native icon size, hover, checked,
 -- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
--- mask, IconFrame is silenced, outer_slot OVERLAY (~1.1x) is the black border,
--- and the Outer Edge is the Lorti drop.
+-- mask, IconFrame is silenced, outer_slot is a 2px black stroke (1px outset),
+-- and the Outer Edge is the Lorti drop outside that stroke.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
 -- Keybind Edit Mode hides slot Keybind labels unless a pickup is active.
@@ -727,8 +727,8 @@ assert(slotBorder.r == 0 and slotBorder.g == 0 and slotBorder.b == 0 and slotBor
   "the slot border is solid black")
 assert(slotBorder.points[1] and slotBorder.points[1][1] == "CENTER",
   "slot border is centered on the button")
-assert(slotBorder.w == 44 and slotBorder.h == 44,
-  "slot border scales ~1.1x from GetWidth when not secret")
+assert(slotBorder.w == 42 and slotBorder.h == 42,
+  "slot border outsets 1px so the Lorti shadow stays outside the stroke")
 blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
 assert(blizz.NormalTexture.a == 0 and blizz.NormalTexture.hidden == true,
   "SetAtlas cannot restore the silver IconFrame")

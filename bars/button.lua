@@ -5,8 +5,9 @@
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
            The silver IconFrame is silenced (alpha 0). BBF darkModeActionBars tints
            it gray if we reskin too early; skin/bbf.lua reskins after DarkmodeFrames.
-           A concentric outer_slot OVERLAY is the black border (~1.1x, DarkMode).
-           The Outer Edge is the 4px Lorti drop shadow. Empty-slot art is dimmed.
+           outer_slot is a 2px black stroke on the icon edge (1px outset). A 1.1x
+           stroke covers the 4px Lorti drop shadow and reads as a hard box.
+           The Outer Edge stays the 4px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -40,8 +41,10 @@ local LAB = LibStub("LibActionButton-1.0", true)
 local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
--- IconFrame XML is 46x45 on a 45x45 button. DarkMode MASKACTIONBUTTONS uses ~1.1.
-local BORDER_SCALE = 1.1
+-- IconFrame XML is 46x45 on a 45x45 button. A 1px outset covers that overhang.
+-- outer_slot.tga is an 8px stroke on 176px (~2px on a 45px slot). Do not scale
+-- it to 1.1: that ring sits on the Lorti shadow and turns the drop into a box.
+local BORDER_OUTSET = 1
 local DEFAULT_SLOT = 45
 -- Colour overlay only. Do not inset the icon: a push-in can stick after
 -- AnyDown clicks, and it is a weak press cue. Snap off on up. A cast keeps
@@ -672,19 +675,21 @@ end
 
 local function slotBorderSize(button)
   local w, h = DEFAULT_SLOT, DEFAULT_SLOT
+  local width, height
   if button and button.GetWidth then
-    local width = button:GetWidth()
-    if not (issecretvalue and issecretvalue(width)) and type(width) == "number" and width > 0 then
-      w = width
-    end
+    width = button:GetWidth()
   end
   if button and button.GetHeight then
-    local height = button:GetHeight()
-    if not (issecretvalue and issecretvalue(height)) and type(height) == "number" and height > 0 then
-      h = height
-    end
+    height = button:GetHeight()
   end
-  return w * BORDER_SCALE, h * BORDER_SCALE
+  local widthOk = type(width) == "number" and width > 0
+    and not (issecretvalue and issecretvalue(width))
+  local heightOk = type(height) == "number" and height > 0
+    and not (issecretvalue and issecretvalue(height))
+  if widthOk and heightOk then
+    w, h = width, height
+  end
+  return w + BORDER_OUTSET * 2, h + BORDER_OUTSET * 2
 end
 
 local function paintSlotBorder(button, visible)
