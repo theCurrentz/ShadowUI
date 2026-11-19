@@ -32,7 +32,7 @@ ShadowUI/
     chrome.lua                  Lorti outer edge; ParkFrame; ApplySkins; status-bar gradient helper
     fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay per element, including Bar 1–Bar 10 and the Experience bar; no SetAlpha on ActionButtons, MainMenuBar art, or StatusTrackingBarManager
     darken.lua                  Lorti SetVertexColor lock helper
-    frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard
+    frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard; Edit Mode party and raid reset runs secure so secret health colors can compare
     castbar.lua                 park the Blizzard target spell bar on UIParent; the bar stays Blizzard
     windows.lua                 bags, character, vendor, XP art
     auras.lua                   player buff and debuff 0.07 zoom, no border (BuffButton and BuffFrame.auraFrames)
