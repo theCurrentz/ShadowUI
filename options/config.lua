@@ -87,37 +87,35 @@ local function ownDelay(key)
 end
 
 local FADE_ELEMENTS = {
-  { key = "bars", name = "Action bars", order = 2,
-    desc = "On: fade action bar frames. This does not call SetAlpha on a Blizzard ActionButton or on Main Menu Bar art." },
-  { key = "stance", name = "Stance bar", order = 3,
+  { key = "stance", name = "Stance bar", order = 7,
     desc = "On: fade the Stance Bar. A child of a faded action bar already follows that bar." },
-  { key = "minimap", name = "Minimap", order = 4,
+  { key = "minimap", name = "Minimap", order = 8,
     desc = "On: fade the minimap cluster. Header widgets fade with the cluster." },
-  { key = "chat", name = "Chat", order = 5, defaultOn = true,
+  { key = "chat", name = "Chat", order = 9, defaultOn = true,
     desc = "On: fade the chat background, and fade messages after 1 minute. Off: keep the fill and the text visible. Combat does not raise chat." },
-  { key = "buffs", name = "Buffs and debuffs", order = 6,
+  { key = "buffs", name = "Buffs and debuffs", order = 10,
     desc = "On: fade player buffs and debuffs. Place stays with Blizzard." },
-  { key = "cooldowns", name = "Cooldown manager", order = 7,
+  { key = "cooldowns", name = "Cooldown manager", order = 11,
     desc = "On: fade the Blizzard cooldown viewers when those frames exist." },
-  { key = "party", name = "Party frames", order = 8,
+  { key = "party", name = "Party frames", order = 12,
     desc = "On: fade party frames. A frame inside another faded frame is not faded twice." },
-  { key = "player", name = "Player frame", order = 9,
+  { key = "player", name = "Player frame", order = 13,
     desc = "On: fade the Player Frame." },
-  { key = "target", name = "Target frame", order = 10,
+  { key = "target", name = "Target frame", order = 14,
     desc = "On: fade the Target Frame and Target of Target." },
-  { key = "focus", name = "Focus frame", order = 11,
+  { key = "focus", name = "Focus frame", order = 15,
     desc = "On: fade the Focus Frame and Focus Target." },
-  { key = "pet", name = "Pet frame", order = 12,
+  { key = "pet", name = "Pet frame", order = 16,
     desc = "On: fade the Pet Frame." },
-  { key = "cast", name = "Cast bar", order = 13,
+  { key = "cast", name = "Cast bar", order = 17,
     desc = "On: fade the Blizzard cast bar." },
-  { key = "extra", name = "Extra action button", order = 14,
+  { key = "extra", name = "Extra action button", order = 18,
     desc = "On: fade the Extra Action Button bar." },
-  { key = "tracker", name = "Objective tracker", order = 15,
+  { key = "tracker", name = "Objective tracker", order = 19,
     desc = "On: fade the objective tracker." },
-  { key = "micro", name = "Micro menu and bags", order = 16,
+  { key = "micro", name = "Micro menu and bags", order = 20,
     desc = "On: fade the micro menu and bag bar. Off: use Micro and bag fade idle in General." },
-  { key = "details", name = "Details windows", order = 17, defaultOn = true,
+  { key = "details", name = "Details windows", order = 21, defaultOn = true,
     desc = "On: fade Details windows. Off: keep those windows visible." },
 }
 
@@ -282,7 +280,7 @@ local options = {
 }
 
 local fadeArgs = options.args.fade.args
-for _, spec in ipairs(FADE_ELEMENTS) do
+local function addFadeSpec(spec)
   local key = spec.key
   fadeArgs[key] = fadeToggle(key, spec.name, spec.order, spec.desc, spec.defaultOn)
   fadeArgs[key .. "UseGlobal"] = {
@@ -377,6 +375,19 @@ for _, spec in ipairs(FADE_ELEMENTS) do
       Addon:ApplyAll()
     end,
   }
+end
+
+for i = 1, 10 do
+  local order = 2 + (i - 1) * 0.4
+  addFadeSpec({
+    key = "bar" .. i,
+    name = "Bar " .. i,
+    order = order,
+    desc = "On: fade Bar " .. i .. ". This does not call SetAlpha on a Blizzard ActionButton or on Main Menu Bar art.",
+  })
+end
+for _, spec in ipairs(FADE_ELEMENTS) do
+  addFadeSpec(spec)
 end
 function Addon:RegisterOptions()
   if self._optionsRegistered then

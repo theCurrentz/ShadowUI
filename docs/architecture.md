@@ -30,7 +30,7 @@ ShadowUI/
     manager.lua                 ApplyBars skins Blizzard ActionButtons in place; does not hide default action hosts
   skin/
     chrome.lua                  Lorti outer edge; ParkFrame; ApplySkins; status-bar gradient helper
-    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay before fade-out; no SetAlpha on ActionButtons or MainMenuBar art
+    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay per element, including Bar 1–Bar 10; no SetAlpha on ActionButtons or MainMenuBar art
     darken.lua                  Lorti SetVertexColor lock helper
     frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard
     windows.lua                 bags, character, vendor, XP art

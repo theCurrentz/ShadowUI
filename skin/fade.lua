@@ -318,9 +318,9 @@ function Addon:ApplyBarFades(cfg)
       local barCfg = layout[barId] or {}
       local idle = barCfg.fadeIdle
       local delay = self:FadeDelay()
-      if self.FadeEnabled and self:FadeEnabled("bars") then
-        idle = self:FadeIdleAlpha("bars")
-        delay = self:FadeDelay("bars")
+      if self.FadeEnabled and self:FadeEnabled(barId) then
+        idle = self:FadeIdleAlpha(barId)
+        delay = self:FadeDelay(barId)
       elseif Addon.ResolveBarVisual then
         idle = Addon:ResolveBarVisual(layout, barId, barCfg).fadeIdle
       elseif idle == nil then
@@ -435,16 +435,21 @@ local FORBIDDEN_ALPHA = {
   KeyRingButton = true,
 }
 
-local BAR_FRAMES = {
-  "MainMenuBar",
-  "MainActionBar",
-  "MultiBarBottomLeft",
-  "MultiBarBottomRight",
-  "MultiBarRight",
-  "MultiBarLeft",
-  "MultiBar5",
-  "MultiBar6",
-  "MultiBar7",
+-- Bar 1 is the main bar. Bar 2–Bar 10 follow the Blizzard multi-bar order.
+local NUMBERED_BARS = {
+  bar1 = { "MainMenuBar", "MainActionBar" },
+  bar2 = { "MultiBarBottomLeft" },
+  bar3 = { "MultiBarBottomRight" },
+  bar4 = { "MultiBarRight" },
+  bar5 = { "MultiBarLeft" },
+  bar6 = { "MultiBar5" },
+  bar7 = { "MultiBar6" },
+  bar8 = { "MultiBar7" },
+  bar9 = { "MultiBar8" },
+  bar10 = { "MultiBar9" },
+}
+
+local PET_POSSESS_FRAMES = {
   "PetActionBar",
   "PetActionBarFrame",
   "PossessBarFrame",
@@ -452,7 +457,6 @@ local BAR_FRAMES = {
 }
 
 local ELEMENT_FRAMES = {
-  bars = BAR_FRAMES,
   stance = { "StanceBar", "StanceBarFrame", "ShapeshiftBarFrame" },
   minimap = { "MinimapCluster" },
   buffs = { "BuffFrame", "DebuffFrame" },
@@ -498,6 +502,10 @@ function Addon:FadeEnabled(key, defaultOn)
   if type(fades) == "table" and fades[key] ~= nil then
     return fades[key] and true or false
   end
+  if type(key) == "string" and key:match("^bar%d+$")
+      and type(fades) == "table" and fades.bars ~= nil then
+    return fades.bars and true or false
+  end
   return defaultOn and true or false
 end
 
@@ -521,6 +529,12 @@ function Addon:FadeUsesGlobal(key)
   local row = fadeElement(key)
   if row and row.useGlobal ~= nil then
     return row.useGlobal and true or false
+  end
+  if type(key) == "string" and key:match("^bar%d+$") then
+    local group = fadeElement("bars")
+    if group and group.useGlobal ~= nil then
+      return group.useGlobal and true or false
+    end
   end
   if key == "chat" or key == "details" then
     return false
@@ -553,6 +567,13 @@ function Addon:FadeIdleAlpha(key)
     if type(idle) == "number" then
       return idle
     end
+    if key:match("^bar%d+$") then
+      local group = fadeElement("bars")
+      local groupIdle = group and group.idle
+      if group and group.useGlobal == false and type(groupIdle) == "number" then
+        return groupIdle
+      end
+    end
     if OWN_IDLE[key] then
       return OWN_IDLE[key]
     end
@@ -566,6 +587,13 @@ function Addon:FadeDelay(key)
     local delay = row and row.delay
     if type(delay) == "number" and delay >= 0 then
       return delay
+    end
+    if key:match("^bar%d+$") then
+      local group = fadeElement("bars")
+      local groupDelay = group and group.delay
+      if group and group.useGlobal == false and type(groupDelay) == "number" and groupDelay >= 0 then
+        return groupDelay
+      end
     end
     if OWN_DELAY[key] then
       return OWN_DELAY[key]
@@ -610,15 +638,23 @@ end
 
 function Addon:ApplyElementFades()
   local want = {}
-  for key, names in pairs(ELEMENT_FRAMES) do
-    if self:FadeEnabled(key) then
-      for _, name in ipairs(names) do
-        local frame = _G[name]
-        if frame and not alphaForbidden(frame) then
-          want[frame] = key
-        end
+  local function addFrames(key, names)
+    if not self:FadeEnabled(key) then
+      return
+    end
+    for _, name in ipairs(names) do
+      local frame = _G[name]
+      if frame and not alphaForbidden(frame) then
+        want[frame] = key
       end
     end
+  end
+  for key, names in pairs(NUMBERED_BARS) do
+    addFrames(key, names)
+  end
+  addFrames("bars", PET_POSSESS_FRAMES)
+  for key, names in pairs(ELEMENT_FRAMES) do
+    addFrames(key, names)
   end
   local fade = {}
   for frame, key in pairs(want) do

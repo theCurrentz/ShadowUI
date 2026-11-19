@@ -313,4 +313,26 @@ assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "minimap is still in the g
 Addon:TickFade(0.3)
 assert(math.abs(_G.BuffFrame.alpha - 0.55) < 0.001, "buffs reach their own idle")
 
+fadeChar.fades.bars = nil
+fadeChar.fades.bar1 = true
+fadeChar.fades.bar2 = true
+fadeChar.fadeDelay = 0
+fadeChar.fadeElements.bar1 = { useGlobal = false, idle = 0.15, delay = 0 }
+Addon:ApplyBarFades({
+  layout = {
+    bar1 = { fadeIdle = 1 },
+    bar2 = { fadeIdle = 1 },
+  },
+})
+Addon:ApplyElementFades()
+Addon:SetFadeMouseOver(bar1, false)
+Addon:SetFadeMouseOver(bar2, false)
+_G.MainMenuBar.mouseOver = false
+_G.MultiBarBottomLeft.mouseOver = false
+Addon:TickFade(0.4)
+assert(math.abs(bar1.alpha - 0.15) < 0.001, "Bar 1 uses its own idle")
+assert(math.abs(_G.MainMenuBar.alpha - 0.15) < 0.001, "the main bar follows Bar 1")
+assert(math.abs(bar2.alpha - 0.2) < 0.001, "Bar 2 keeps Fade idle")
+assert(math.abs(_G.MultiBarBottomLeft.alpha - 0.2) < 0.001, "the bottom-left bar follows Bar 2")
+
 print("fade_spec OK")
