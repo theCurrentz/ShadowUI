@@ -211,8 +211,9 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
 - **Chat fill stays on ChatFrame1.** Place and size stay with Blizzard Chat and
   Blizzard Edit Mode, including after reload. The fill is a bottom-left corner
   gradient. `/shadowui` Chat sets fill darkness, gradient, input fill, and input
-  edge. Shipped values keep the full gradient, a black fill, input fill 0.7, and
-  input Outer Edge 0.55. Font size stays 16.
+  edge, font, font size, and outline. Shipped values keep the full gradient, a black
+  fill, the client font at size 16, the client outline, input fill 0.7, and input
+  Outer Edge 0.55. Links, tabs, and message fade stay.
 - **Details charts are parked.** Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art
   and hides `TargetFrameBackground` / `FocusFrameBackground`. Classic `CheckClassification`
   sizes that well to 25px from y=-26, which covers only the top half of the 12px

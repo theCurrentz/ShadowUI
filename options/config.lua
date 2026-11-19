@@ -47,6 +47,42 @@ local function unitSlider(key, name, order, desc, default)
   }
 end
 
+local function choiceSelect(key, name, order, desc, values, sorting, default)
+  return {
+    type = "select", name = name, order = order, desc = desc,
+    values = values, sorting = sorting,
+    get = function()
+      local value = settings()[key]
+      if type(value) ~= "string" or values[value] == nil then
+        return default
+      end
+      return value
+    end,
+    set = function(_, value)
+      saveSetting(key, value)
+      Addon:ApplyAll()
+    end,
+  }
+end
+
+local function intSlider(key, name, order, desc, minValue, maxValue, step, default)
+  return {
+    type = "range", name = name, order = order, desc = desc,
+    min = minValue, max = maxValue, step = step,
+    get = function()
+      local value = settings()[key]
+      if type(value) ~= "number" then
+        return default
+      end
+      return value
+    end,
+    set = function(_, value)
+      saveSetting(key, value)
+      Addon:ApplyAll()
+    end,
+  }
+end
+
 local function setFade(key, value)
   local store = settings()
   store.fades = store.fades or {}
@@ -299,7 +335,7 @@ local options = {
       args = {
         about = {
           type = "description", order = 0,
-          name = "Fill, gradient, and input chrome for the General chat window. Place and size stay with Blizzard Chat.",
+          name = "Fill, gradient, font, and input chrome for chat text. Place and window size stay with Blizzard Chat. Links, tabs, and message fade stay.",
         },
         chatDarkness = unitSlider(
           "chatDarkness", "Fill darkness", 1,
@@ -320,6 +356,36 @@ local options = {
           "chatEditEdge", "Input edge", 4,
           "How dark the chat input Outer Edge is. 0.55 is the shipped edge. 0 hides that edge.",
           0.55
+        ),
+        chatFont = choiceSelect(
+          "chatFont", "Font", 5,
+          "Face for chat text and the input line. Blizzard keeps the face the client already uses. Arial Narrow stays clearer at chat sizes.",
+          {
+            blizzard = "Blizzard",
+            arial = "Arial Narrow",
+            friz = "Friz Quadrata",
+            morpheus = "Morpheus",
+            skurri = "Skurri",
+          },
+          { "blizzard", "arial", "friz", "morpheus", "skurri" },
+          "blizzard"
+        ),
+        chatFontSize = intSlider(
+          "chatFontSize", "Font size", 6,
+          "Size of chat text and the input line. 16 is the shipped size. This does not change the chat window size.",
+          8, 32, 1, 16
+        ),
+        chatFontFlags = choiceSelect(
+          "chatFontFlags", "Outline", 7,
+          "A dark edge on each letter. Outline keeps letters readable on the chat fill. Blizzard keeps the client's outline.",
+          {
+            blizzard = "Blizzard",
+            none = "None",
+            outline = "Outline",
+            thick = "Thick outline",
+          },
+          { "blizzard", "none", "outline", "thick" },
+          "blizzard"
         ),
       },
     },

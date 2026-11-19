@@ -4,13 +4,24 @@
            to idle. Messages in every chat window more than 1 minute stale fade
            to invisible until mouse or edit-box use. Place and size stay with
            Blizzard Chat / Edit Mode. /shadowui Chat sets fill darkness,
-           gradient, input fill, and input edge.
+           gradient, font, size, outline, input fill, and input edge.
   Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
   Public: ShadowUI:SkinChat()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local FONT_SIZE = 16
+local FONT_FILES = {
+  friz = "Fonts\\FRIZQT__.TTF",
+  arial = "Fonts\\ARIALN.TTF",
+  morpheus = "Fonts\\MORPHEUS.TTF",
+  skurri = "Fonts\\SKURRI.TTF",
+}
+local FONT_FLAGS = {
+  none = "",
+  outline = "OUTLINE",
+  thick = "THICKOUTLINE",
+}
 local IDLE = 0.92
 local ACTIVE = 1
 local LINGER = 20
@@ -59,6 +70,67 @@ local function chatFillAlphas(darkness, gradient)
   end
   return vertex, flat
 end
+
+local function chatChoice(key, allowed, default)
+  local store = Addon.GetSettings and Addon:GetSettings()
+  local value = type(store) == "table" and store[key] or nil
+  if type(value) ~= "string" or allowed[value] == nil then
+    return default
+  end
+  return value
+end
+
+local function chatFontSize()
+  local store = Addon.GetSettings and Addon:GetSettings()
+  local value = type(store) == "table" and store.chatFontSize or nil
+  if type(value) ~= "number" then
+    return FONT_SIZE
+  end
+  value = math.floor(value + 0.5)
+  if value < 8 then
+    return 8
+  end
+  if value > 32 then
+    return 32
+  end
+  return value
+end
+
+local function applyChatFont(frame)
+  if not frame or not frame.GetFont or not frame.SetFont then
+    return
+  end
+  local current, _, currentFlags = frame:GetFont()
+  if not current and not frame._shadowUIFontFile then
+    return
+  end
+  local face = chatChoice("chatFont", FONT_FILES, "blizzard")
+  local flagKey = chatChoice("chatFontFlags", FONT_FLAGS, "blizzard")
+  local chosenFile = FONT_FILES[face]
+  local chosenFlags = FONT_FLAGS[flagKey]
+  if (chosenFile or chosenFlags ~= nil) and not frame._shadowUIFontFile and current then
+    frame._shadowUIFontFile = current
+    frame._shadowUIFontFlags = currentFlags
+  end
+  local file = chosenFile or frame._shadowUIFontFile or current
+  local flags = chosenFlags
+  if flags == nil then
+    if frame._shadowUIFontFlags ~= nil then
+      flags = frame._shadowUIFontFlags
+    else
+      flags = currentFlags
+    end
+  end
+  if not file then
+    return
+  end
+  local size = chatFontSize()
+  local ok = frame:SetFont(file, size, flags)
+  if ok == false and chosenFile and frame._shadowUIFontFile then
+    frame:SetFont(frame._shadowUIFontFile, size, flags)
+  end
+end
+
 local EDIT_ART = {
   "Left", "Mid", "Middle", "Right",
   "FocusLeft", "FocusMid", "FocusMiddle", "FocusRight",
@@ -253,12 +325,7 @@ local function skinEditBox(chat)
   if edit.SetTextInsets then
     pcall(edit.SetTextInsets, edit, INNER_PAD, INNER_PAD, 0, 0)
   end
-  if edit.GetFont and edit.SetFont then
-    local file, _, flags = edit:GetFont()
-    if file then
-      edit:SetFont(file, FONT_SIZE, flags)
-    end
-  end
+  applyChatFont(edit)
   local fill = edit.shadowUIFill
   if not fill and edit.CreateTexture then
     fill = edit:CreateTexture(nil, "BACKGROUND")
@@ -516,12 +583,6 @@ function Addon:SkinChat()
     return
   end
   -- Place stays with Blizzard Chat / Edit Mode. Do not ParkFrame.
-  if chat.GetFont and chat.SetFont then
-    local file, _, flags = chat:GetFont()
-    if file then
-      chat:SetFont(file, FONT_SIZE, flags)
-    end
-  end
   if FCF_SetWindowColor then
     FCF_SetWindowColor(chat, 0, 0, 0)
   end
@@ -542,6 +603,7 @@ function Addon:SkinChat()
     fadeOn = self:FadeEnabled("chat", true)
   end
   forEachChatFrame(function(frame)
+    applyChatFont(frame)
     if fadeOn then
       applyMessageFade(frame)
     elseif frame.SetFading then

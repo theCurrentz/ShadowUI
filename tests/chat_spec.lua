@@ -360,6 +360,7 @@ assert(_G.ChatFrame2.scrollToBottom == 1, "existing Combat Log lines pick up the
 assert(#chat.points == 0, "SkinChat must not park chat place")
 assert(chat.width == nil and chat.height == nil, "SkinChat must not set chat size")
 assert(chat.fontSize == 16, "chat font size matches Currentz")
+assert(_G.ChatFrame2.fontSize == 16, "every chat window uses the chat font size")
 assert(chat.locked == true, "chat stays locked")
 assert(#_G.ChatFrame2.points == 0, "only ChatFrame1 is skinned for place chrome")
 assert(_G.ChatFrame2Background.shown == false, "other chat backgrounds stay hidden")
@@ -470,6 +471,25 @@ chatSettings.chatEditEdge = nil
 Addon:SkinChat()
 assert(math.abs(fade.vertexA - 1) < 0.001, "clearing Chat style restores the corner gradient")
 assert(math.abs(edit.shadowUIFill.a - 0.7) < 0.001, "clearing Chat style restores the input fill")
+chatSettings.chatFont = "arial"
+chatSettings.chatFontSize = 18
+chatSettings.chatFontFlags = "outline"
+Addon:SkinChat()
+assert(chat.fontFile == "Fonts\\ARIALN.TTF", "chat can use Arial Narrow")
+assert(chat.fontSize == 18, "chat size follows the Chat setting")
+assert(chat.fontFlags == "OUTLINE", "chat outline follows the Chat setting")
+assert(edit.fontFile == "Fonts\\ARIALN.TTF" and edit.fontSize == 18,
+  "input uses the same face and size")
+assert(_G.ChatFrame2.fontFile == "Fonts\\ARIALN.TTF" and _G.ChatFrame2.fontSize == 18,
+  "other chat windows use the same face and size")
+assert(chat.fading == true, "a font change keeps message fade")
+chatSettings.chatFont = "missing"
+chatSettings.chatFontFlags = "missing"
+chatSettings.chatFontSize = nil
+Addon:SkinChat()
+assert(chat.fontFile == "Fonts\\FRIZQT__.TTF", "an unknown face keeps the client font")
+assert(chat.fontSize == 16, "clearing size restores 16")
+assert(chat.fontFlags == "", "an unknown outline keeps the client outline")
 local fadePath = root .. "media/chat_fade.tga"
 local fadeTex = assert(io.open(fadePath, "rb"))
 local tga = fadeTex:read("*a")
