@@ -1,7 +1,9 @@
 --[[
   Purpose: Anchor the Blizzard target spell bar when the account has a place.
-           The drag preview is its own frame on UIParent so it shows with no
-           target. The spell bar stays a child of the Target Frame.
+           The drag plate is its own frame on UIParent, in the middle, above
+           the other UI, so it shows with no target. A saved place does not
+           move that plate until the drag ends. The spell bar stays a child
+           of the Target Frame.
            AdjustPosition calls ShouldAnchorSpellBarToAuraContainer on the
            parent (forever TargetFrame.lua:831). UIParent has no such method.
   Deps: ShadowUI:GetSettings(); optional ShadowUI:RelativeScreenAnchor()
@@ -146,38 +148,92 @@ local function stopKeeper()
   end
 end
 
-local function previewBar()
-  local frame = _G.ShadowUIEnemyCastBarPreview
-  if frame or not CreateFrame then
-    return frame
-  end
-  frame = CreateFrame("Frame", "ShadowUIEnemyCastBarPreview", _G.UIParent)
+local PLATE_BACKDROP = {
+  bgFile = "Interface\\Buttons\\WHITE8X8",
+  edgeFile = "Interface\\Buttons\\WHITE8X8",
+  edgeSize = 1,
+}
+
+-- The Blizzard target spell bar has no fill until a cast starts, and a saved
+-- place can sit under the action bars. The drag plate is its own frame.
+local function paintPlate(frame)
   if frame.SetSize then
-    frame:SetSize(150, 14)
+    frame:SetSize(208, 22)
   end
   if frame.SetFrameStrata then
-    frame:SetFrameStrata("HIGH")
+    frame:SetFrameStrata("FULLSCREEN_DIALOG")
+  end
+  if frame.SetFrameLevel then
+    frame:SetFrameLevel(600)
+  end
+  if frame.SetBackdrop then
+    frame:SetBackdrop(PLATE_BACKDROP)
+    frame:SetBackdropColor(1, 0.7, 0, 0.95)
+    frame:SetBackdropBorderColor(1, 0.92, 0.45, 1)
   end
   if frame.SetMovable then
     frame:SetMovable(true)
   end
-  local bg = frame.CreateTexture and frame:CreateTexture(nil, "BACKGROUND")
+  if frame.EnableMouse then
+    frame:EnableMouse(true)
+  end
+  if frame.RegisterForDrag then
+    frame:RegisterForDrag("LeftButton")
+  end
+  if frame.SetClampedToScreen then
+    frame:SetClampedToScreen(true)
+  end
+  local bg = frame._shadowUIFill
+  if not bg and frame.CreateTexture then
+    bg = frame:CreateTexture(nil, "BACKGROUND")
+    frame._shadowUIFill = bg
+  end
   if bg then
     if bg.SetAllPoints then
       bg:SetAllPoints()
     end
     if bg.SetColorTexture then
-      bg:SetColorTexture(1, 0.7, 0, 1)
+      bg:SetColorTexture(1, 0.7, 0, 0.95)
     end
   end
-  local text = frame.CreateFontString and frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  local text = frame._shadowUILabel
+  if not text and frame.CreateFontString then
+    local ok, made = pcall(frame.CreateFontString, frame, nil, "OVERLAY", "GameFontHighlightSmall")
+    if ok then
+      text = made
+    end
+    frame._shadowUILabel = text
+  end
   if text and text.SetText then
     if text.SetPoint then
+      text:ClearAllPoints()
       text:SetPoint("CENTER")
     end
+    if text.SetTextColor then
+      text:SetTextColor(1, 1, 1, 1)
+    end
     text:SetText("Enemy cast")
+    if text.Show then
+      text:Show()
+    end
   end
   frame.label = "Enemy cast"
+end
+
+local function previewBar()
+  local frame = _G.ShadowUIEnemyCastBarPreview
+  if not frame and CreateFrame then
+    local ok, made = pcall(CreateFrame, "Frame", "ShadowUIEnemyCastBarPreview", _G.UIParent, "BackdropTemplate")
+    if ok then
+      frame = made
+    end
+    if not frame then
+      frame = CreateFrame("Frame", "ShadowUIEnemyCastBarPreview", _G.UIParent)
+    end
+  end
+  if frame then
+    paintPlate(frame)
+  end
   return frame
 end
 
@@ -249,6 +305,7 @@ end
 
 local function present(frame)
   -- AdjustPosition calls a parent method TargetFrame has and UIParent does not.
+  -- The spell bar stays on the Target Frame. The plate is the drag target.
   if frame then
     restoreParent(frame)
   end
@@ -257,12 +314,18 @@ local function present(frame)
     return
   end
   local spec = Addon:EnemyCastBarSpec()
+  if Addon._enemyCastCenter then
+    spec = nil
+  end
   anchor(preview, spec or PREVIEW, false)
   if preview.SetAlpha then
     preview:SetAlpha(1)
   end
   if preview.Show then
     preview:Show()
+  end
+  if preview.Raise then
+    preview:Raise()
   end
   showMover(preview)
 end
@@ -321,7 +384,9 @@ function Addon:ApplyEnemyCastBar(frame)
     local spec = Addon:EnemyCastBarSpec()
     local owns = Addon._enemyCastUnlocked or spec
     if not frame then
-      if not owns then
+      if Addon._enemyCastUnlocked then
+        present(nil)
+      elseif not owns then
         stopKeeper()
       end
       return
@@ -396,12 +461,14 @@ function Addon:ToggleEnemyCastBar()
     self:Print("Cannot move the enemy cast bar in combat.")
     return
   end
-  if not enemyBar() then
+  if not enemyBar() and not CreateFrame then
     self:Print("The enemy cast bar is not available.")
     return
   end
   self._enemyCastUnlocked = true
+  self._enemyCastCenter = true
   self:ApplyEnemyCastBar()
+  self._enemyCastCenter = nil
   self:Print("Drag the enemy cast bar. /shadowui cast locks it.")
 end
 

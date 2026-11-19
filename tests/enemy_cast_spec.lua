@@ -170,6 +170,7 @@ assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
 assert(_G.TargetFrameSpellBar.AdjustPosition == blizzAdjust,
   "Use Blizzard place leaves the spell bar method in place")
 
+settings.enemyCastBar = { point = "BOTTOM", relativePoint = "BOTTOM", x = 214, y = 247 }
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == true, "Move enemy cast bar unlocks a drag")
 assert(parked.parent == _G.TargetFrame, "unlock keeps the Target Frame as parent")
@@ -177,7 +178,9 @@ local preview = _G.ShadowUIEnemyCastBarPreview
 assert(preview and preview.shown, "unlock shows a drag preview with no target")
 assert(preview.parent == _G.UIParent, "the drag preview is on UIParent")
 assert(preview.alpha == 1, "unlock keeps the preview visible")
-assert(preview.strata == "HIGH", "unlock draws the preview above the frame")
+assert(preview.strata == "FULLSCREEN_DIALOG", "unlock draws the preview above the UI")
+assert(preview.width == 208 and preview.height == 22, "unlock gives the preview a visible size")
+assert(preview.points[#preview.points][1] == "CENTER", "Move shows the preview in the middle")
 assert(preview.label == "Enemy cast", "unlock labels the drag preview")
 assert(_G.ShadowUIEnemyCastBarMover and _G.ShadowUIEnemyCastBarMover.shown,
   "unlock shows a drag handle on the preview")
