@@ -7,10 +7,11 @@
            icons sit on the SexyMap square path, including late LFG, ItemRack,
            and LibDBIcon buttons. World Layer from Nova World Buffs sits on
            the bottom of the holder. The mouse wheel zooms. After 5 seconds
-           the map zooms out. Blizzard still owns clicks and hover inside the
-           circle. A plate on each square corner passes the mouse through and
-           pings that corner. Quest and arch blob rings stay off so they do
-           not eat spots on the map. The day/night dial stays hidden and
+           the map zooms out. A click plate sits over the square, outside the
+           minimap, because a child of Minimap still uses the circle hit test.
+           The plate takes left clicks and lets hover fall through. Quest and
+           arch blob rings stay off so they do not eat spots on the map. The
+           day/night dial stays hidden and
            ignores the mouse so it cannot cover the middle. The player can drag every
            map-edge icon. The fade anchors once. A later Minimap SetPoint must
            not move it: Forever Edit Mode
@@ -102,10 +103,7 @@ local IGNORE = {
   MinimapLayerFrameFS = true,
   NWBVersionDragTooltip = true,
   ShadowUIMinimapIconDrag = true,
-  ShadowUIMinimapCornerTL = true,
-  ShadowUIMinimapCornerTR = true,
-  ShadowUIMinimapCornerBL = true,
-  ShadowUIMinimapCornerBR = true,
+  ShadowUIMinimapClick = true,
   GameTimeFrame = true,
   GameTimeTexture = true,
   TimeManagerClockButton = true,
@@ -583,18 +581,12 @@ local function eachChild(frame, fn)
   end
 end
 
--- The square mask draws past the inscribed circle. Blizzard still hit-tests
--- that circle, so each corner is a dead spot. A plate on that corner passes
--- hover and clicks to the map and pings there. It does not cover the circle.
-local CORNER_KEYS = {
-  { name = "ShadowUIMinimapCornerTL", point = "TOPLEFT" },
-  { name = "ShadowUIMinimapCornerTR", point = "TOPRIGHT" },
-  { name = "ShadowUIMinimapCornerBL", point = "BOTTOMLEFT" },
-  { name = "ShadowUIMinimapCornerBR", point = "BOTTOMRIGHT" },
-}
-local cornerPlates
+-- A child of Minimap is still hit-tested on the circle, so corner plates
+-- never see the dead spots. This plate is a sibling. It takes left clicks
+-- for the whole square. Hover stays off so the map underneath still gets it.
+local clickPlate
 
-local function pingCorner(_, button)
+local function pingClickPlate(_, button)
   if not useShadowUIMinimap() or (button and button ~= "LeftButton") then
     return
   end
@@ -625,69 +617,66 @@ local function pingCorner(_, button)
   if math.abs(x) > halfW or math.abs(y) > halfH then
     return
   end
-  local radius = math.min(halfW, halfH)
-  if (x * x + y * y) <= (radius * radius) then
-    return
-  end
   map:PingLocation(x, y)
 end
 
-local function cornerSpan()
-  local width, height = mapSize()
-  local half = math.min(width, height) / 2
-  return half * (1 - (1 / math.sqrt(2)))
+local function hideClickPlate()
+  if clickPlate and clickPlate.Hide then
+    clickPlate:Hide()
+  end
 end
 
-local function hideCornerPlates()
-  if not cornerPlates then
+local function raiseOverClickPlate(frame)
+  if not frame then
     return
   end
-  for i = 1, #cornerPlates do
-    local plate = cornerPlates[i]
-    if plate.Hide then
-      plate:Hide()
-    end
+  if frame.SetFrameStrata then
+    pcall(frame.SetFrameStrata, frame, "HIGH")
+  end
+  if frame.SetFrameLevel then
+    pcall(frame.SetFrameLevel, frame, 40)
   end
 end
 
-local function placeCornerPlates()
+local function placeClickPlate()
   if not Minimap or not CreateFrame then
     return
   end
-  if not cornerPlates then
-    cornerPlates = {}
-    for i = 1, #CORNER_KEYS do
-      local spec = CORNER_KEYS[i]
-      local plate = CreateFrame("Frame", spec.name, Minimap)
-      plate.shadowUICorner = spec.point
-      if plate.EnableMouse then
-        plate:EnableMouse(true)
-      end
-      if plate.SetPropagateMouseClicks then
-        plate:SetPropagateMouseClicks(true)
-      end
-      if plate.SetPropagateMouseMotion then
-        plate:SetPropagateMouseMotion(true)
-      end
-      if plate.SetScript then
-        plate:SetScript("OnMouseUp", pingCorner)
-      end
-      cornerPlates[i] = plate
+  if not clickPlate then
+    clickPlate = CreateFrame("Frame", "ShadowUIMinimapClick", mapParent())
+    if clickPlate.EnableMouse then
+      clickPlate:EnableMouse(true)
+    end
+    if clickPlate.SetMouseClickEnabled then
+      clickPlate:SetMouseClickEnabled(true)
+    end
+    if clickPlate.SetMouseMotionEnabled then
+      clickPlate:SetMouseMotionEnabled(false)
+    end
+    if clickPlate.SetPassThroughButtons then
+      pcall(clickPlate.SetPassThroughButtons, clickPlate, "RightButton", "MiddleButton")
+    end
+    if clickPlate.SetScript then
+      clickPlate:SetScript("OnMouseUp", pingClickPlate)
     end
   end
-  local span = cornerSpan()
-  for i = 1, #cornerPlates do
-    local plate = cornerPlates[i]
-    native(plate, "ClearAllPoints")
-    native(plate, "SetPoint", plate.shadowUICorner, Minimap, plate.shadowUICorner, 0, 0)
-    native(plate, "SetSize", span, span)
-    if plate.SetFrameLevel and Minimap.GetFrameLevel then
-      plate:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 1)
-    end
-    if plate.Show then
-      plate:Show()
-    end
+  native(clickPlate, "SetParent", mapParent())
+  native(clickPlate, "ClearAllPoints")
+  native(clickPlate, "SetPoint", "TOPLEFT", Minimap, "TOPLEFT", 0, 0)
+  native(clickPlate, "SetPoint", "BOTTOMRIGHT", Minimap, "BOTTOMRIGHT", 0, 0)
+  if clickPlate.SetFrameStrata then
+    clickPlate:SetFrameStrata("MEDIUM")
   end
+  if clickPlate.SetFrameLevel and Minimap.GetFrameLevel then
+    clickPlate:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 2)
+  end
+  if clickPlate.Show then
+    clickPlate:Show()
+  end
+  raiseOverClickPlate(Minimap.ZoomIn)
+  raiseOverClickPlate(Minimap.ZoomOut)
+  raiseOverClickPlate(_G.MinimapZoomIn)
+  raiseOverClickPlate(_G.MinimapZoomOut)
 end
 
 local function hideDielFrame()
@@ -914,8 +903,8 @@ parkIcon = function(frame, angle)
   native(frame, "SetParent", Minimap)
   native(frame, "ClearAllPoints")
   native(frame, "SetPoint", "CENTER", Minimap, "CENTER", x, y)
-  native(frame, "SetFrameStrata", "MEDIUM")
-  native(frame, "SetFrameLevel", 8)
+  native(frame, "SetFrameStrata", "HIGH")
+  native(frame, "SetFrameLevel", 20)
   if frame.SetFixedFrameStrata then
     native(frame, "SetFixedFrameStrata", true)
   end
@@ -998,6 +987,7 @@ local function parkWorldLayer()
   native(frame, "SetPoint", "BOTTOM", Minimap, "BOTTOM", 0, 4)
   native(frame, "SetFrameStrata", "HIGH")
   native(frame, "SetFrameLevel", 9)
+  ignoreMouse(frame)
   native(frame, "Show")
   placing = false
   if frame._shadowUIWorldLayer or not hooksecurefunc then
@@ -1114,7 +1104,7 @@ local function restoreBlizzardMinimap()
   end
   applyHybridMask(MASK_ROUND)
   applyingMask = false
-  hideCornerPlates()
+  hideClickPlate()
   restoreDielFrame()
   for _, name in ipairs(HIDE) do
     restoreStay(_G[name])
@@ -1142,7 +1132,7 @@ function Addon:SkinMinimap()
   applyMask()
   muteBlobRing()
   watchMinimap()
-  placeCornerPlates()
+  placeClickPlate()
   watchZoom()
   watchLateIcons()
   parkAllIcons()
