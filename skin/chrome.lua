@@ -307,6 +307,9 @@ function Addon:ApplySkins(cfg)
   self:SkinTrackingBars()
   self:SkinMinimap()
   self:SkinDarken()
+  if self.KeepBlizzardPvpIcons then
+    self:KeepBlizzardPvpIcons()
+  end
   self:SkinAuras()
   self:SkinDetails()
   self:SkinItemRack()

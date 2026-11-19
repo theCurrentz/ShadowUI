@@ -47,6 +47,11 @@ assert(auras:find("issecretvalue", 1, true), "aura chrome must not compare secre
 
 local frames = assert(io.open(root .. "skin/frames.lua", "r")):read("*a")
 assert(not frames:find("tot:SetParent", 1, true), "do not SetParent Target of Target or Focus")
+assert(not frames:find("PVPIcon", 1, true), "unit chrome must not touch PvP icons")
+
+local bbf = assert(io.open(root .. "skin/bbf.lua", "r")):read("*a")
+assert(bbf:find("hidePrestigeBadge", 1, true), "lock the BBF prestige and PvP icon hide")
+assert(toc:find("skin\\bbf.lua", 1, true), "load the BBF PvP icon lock")
 
 local forever = assert(io.open(root .. "ShadowUI_Forever.toc", "r")):read("*a")
 assert(forever:find("Interface: 16001", 1, true), "flavor TOC is Forever 16001")
