@@ -15,3 +15,7 @@ Default role names: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: root `CONTEXT.md` and `docs/adr/`. See `docs/agents/domain.md`.
+
+### WoW API
+
+Fetch live Forever addon rules, Battle.net Game Data API docs, and ForeverDB docs before addon Lua or game-data calls. See `.cursor/skills/wow-api/SKILL.md`.
