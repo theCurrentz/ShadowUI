@@ -178,16 +178,19 @@ local SHADOW_PAD = 4
 local SHADOW_SIZE = 5
 
 -- Lorti UI Forever drop. Fixed slices skip backdrop width, which can be secret.
-function Addon:ApplyLortiShadow(host)
+-- pad is how far the drop sits outside the host. size is the slice thickness.
+function Addon:ApplyLortiShadow(host, pad, size)
   if not host or not CreateFrame then
     return
   end
+  pad = pad or SHADOW_PAD
+  size = size or SHADOW_SIZE
   local shadow = host.shadowUILortiShadow
   if not shadow then
     shadow = CreateFrame("Frame", nil, host)
     host.shadowUILortiShadow = shadow
-    shadow:SetPoint("TOPLEFT", host, "TOPLEFT", -SHADOW_PAD, SHADOW_PAD)
-    shadow:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", SHADOW_PAD, -SHADOW_PAD)
+    shadow:SetPoint("TOPLEFT", host, "TOPLEFT", -pad, pad)
+    shadow:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", pad, -pad)
     if shadow.EnableMouse then
       shadow:EnableMouse(false)
     end
@@ -196,7 +199,7 @@ function Addon:ApplyLortiShadow(host)
       texture:SetTexture(SHADOW_FILE)
       texture:SetVertexColor(0, 0, 0, 0.9)
       texture:SetTexCoord(left, right, 0.0625, 0.9375)
-      texture:SetSize(SHADOW_SIZE, SHADOW_SIZE)
+      texture:SetSize(size, size)
       texture:SetPoint(point, shadow, point)
       return texture
     end
@@ -209,12 +212,12 @@ function Addon:ApplyLortiShadow(host)
       texture:SetTexture(SHADOW_FILE)
       texture:SetVertexColor(0, 0, 0, 0.9)
       if horizontal then
-        texture:SetHeight(SHADOW_SIZE)
+        texture:SetHeight(size)
         texture:SetTexCoord(left, 0.9375, right, 0.9375, left, 0.0625, right, 0.0625)
         texture:SetPoint("TOPLEFT", first, firstPoint)
         texture:SetPoint("TOPRIGHT", last, lastPoint)
       else
-        texture:SetWidth(SHADOW_SIZE)
+        texture:SetWidth(size)
         texture:SetTexCoord(left, right, 0.0625, 0.9375)
         texture:SetPoint("TOPLEFT", first, firstPoint)
         texture:SetPoint("BOTTOMLEFT", last, lastPoint)

@@ -1,7 +1,7 @@
 --[[
   Purpose: Square the Forever Blizzard minimap in place. Hide the compass ring
            and the Forever day/night dial (DielFrame), which sits on the map
-           face and blocks pings. The Lorti sliced drop sits 4px outside the
+           face and blocks pings. The Lorti sliced drop sits 20px outside the
            square map. The map face stays clear. Cluster header
            widgets stay: Zone Text, Time, calendar, mail, tracking. Map-edge
            icons sit on the SexyMap square path, including late LFG, ItemRack,
@@ -46,9 +46,9 @@ local HIDE = {
   "MinimapCompassTexture",
   "MinimapCompassTextureUnderlay",
   "MiniMapWorldMapButton",
+  "MiniMapMailBorder",
 }
 local DARKEN = {
-  "MiniMapMailBorder",
   "MiniMapTrackingBorder",
   "MiniMapTrackingBackground",
   "MinimapBorderTop",
@@ -207,6 +207,29 @@ local function restoreStay(region)
   end
   if region.Show then
     region:Show()
+  end
+end
+
+local function mailFrame()
+  if _G.MiniMapMailFrame then
+    return _G.MiniMapMailFrame
+  end
+  local cluster = _G.MinimapCluster
+  local indicator = cluster and cluster.IndicatorFrame
+  return indicator and indicator.MailFrame
+end
+
+local function hideMailBorder()
+  local mail = mailFrame()
+  if mail then
+    hideStay(mail.Border)
+  end
+end
+
+local function restoreMailBorder()
+  local mail = mailFrame()
+  if mail then
+    restoreStay(mail.Border)
   end
 end
 
@@ -932,6 +955,7 @@ local function restoreBlizzardMinimap()
   applyHybridMask(MASK_ROUND)
   applyingMask = false
   restoreDielFrame()
+  restoreMailBorder()
   for _, name in ipairs(HIDE) do
     restoreStay(_G[name])
   end
@@ -955,7 +979,7 @@ function Addon:SkinMinimap()
   if box.shadowUIOuter and box.shadowUIOuter.Hide then
     box.shadowUIOuter:Hide()
   end
-  self:ApplyLortiShadow(box)
+  self:ApplyLortiShadow(box, 20, 22)
 
   applyMask()
   watchMinimap()
@@ -969,6 +993,7 @@ function Addon:SkinMinimap()
   for _, name in ipairs(HIDE) do
     hideStay(_G[name])
   end
+  hideMailBorder()
   hideDielFrame()
   -- Hide and EnableMouse on MinimapCluster raise ADDON_ACTION_FORBIDDEN.
 

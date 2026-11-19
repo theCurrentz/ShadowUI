@@ -81,7 +81,7 @@ _Avoid_: theme, skin pack, user-selectable skin
 _Avoid_: fading by Hide, SetAlpha on a protected ActionButton
 
 **Darken**:
-A chrome lock on Blizzard unit-frame and window art. Empty Action Slot art is dimmed so a drop target still shows. Account `darkness` (default 1) scales the lock. At darkness 1 unit-frame art is 0.05, empty Action Slot art is 0.2, Target Frame Art is 0.14 so original chrome and dragon art still show, and window art is 0.35. The square minimap uses the sliced outer_shadow drop from Lorti UI Forever. It does not add a dark box around the map. The `/shadowui` options pane uses that fill instead of DialogBox parchment. Unit-frame borders keep their outer shadow. Bar wells do not. Portraits stay native. Debuff type colours stay native.
+A chrome lock on Blizzard unit-frame and window art. Empty Action Slot art is dimmed so a drop target still shows. Account `darkness` (default 1) scales the lock. At darkness 1 unit-frame art is 0.05, empty Action Slot art is 0.2, Target Frame Art is 0.14 so original chrome and dragon art still show, and window art is 0.35. The square minimap uses a 20px sliced outer_shadow drop from Lorti UI Forever. It does not add a dark box around the map. The mail border stays hidden on that map. The `/shadowui` options pane uses that fill instead of DialogBox parchment. Unit-frame borders keep their outer shadow. Bar wells do not. Portraits stay native. Debuff type colours stay native.
 _Avoid_: Outer Edge, overlay filter
 
 **Outer Edge**:

@@ -1,5 +1,5 @@
 -- Forever square minimap chrome skins the Blizzard cluster in place. The map
--- uses SexyMap's square mask. The Lorti sliced drop sits 4px outside the
+-- uses SexyMap's square mask. The Lorti sliced drop sits 20px outside the
 -- square. Forever DielFrame hides and ignores the mouse so the middle
 -- of the map still receives hover. ShadowUI does not SetScript the minimap.
 -- Questie pins and quest blobs stay where their owner put them.
@@ -290,6 +290,7 @@ _G.MiniMapTrackingBorder = fakeFrame("MiniMapTrackingBorder")
 _G.MiniMapMailFrame = fakeFrame("MiniMapMailFrame")
 _G.MiniMapMailFrame:SetParent(_G.MinimapCluster.IndicatorFrame)
 _G.MinimapCluster.IndicatorFrame.MailFrame = _G.MiniMapMailFrame
+_G.MiniMapMailBorder = fakeFrame("MiniMapMailBorder")
 _G.MiniMapTrackingFrame = fakeFrame("MiniMapTrackingFrame")
 _G.MiniMapTrackingFrame:SetParent(_G.MinimapCluster.Tracking)
 _G.HybridMinimap = {
@@ -420,8 +421,9 @@ assert(#box.points == fadePoints,
   "a later Minimap move does not re-anchor the holder")
 local drop = box.shadowUILortiShadow
 assert(drop and not drop.hidden, "the square minimap keeps the Lorti drop")
-assert(drop.points[1][1] == "TOPLEFT" and drop.points[1][4] == -4,
-  "the Lorti drop extends 4px past the holder")
+assert(drop.points[1][1] == "TOPLEFT" and drop.points[1][4] == -20,
+  "the Lorti drop extends 20px past the map")
+assert(drop.textures[1].w == 22, "the drop slices are thick enough to read")
 assert(drop.mouse == false, "the Lorti drop does not take mouse clicks")
 assert(drop.textures and drop.textures[1].crop[1] == 0.5078125,
   "the drop uses the Lorti outer_shadow corner")
@@ -451,6 +453,7 @@ assert(_G.MiniMapTrackingFrame.parent == _G.MinimapCluster.Tracking,
   "tracking stays on the cluster header")
 assert(_G.MiniMapMailIcon.r == 1 and _G.MiniMapMailIcon.g == 1 and _G.MiniMapMailIcon.b == 1,
   "mail glyph is not painted Darken black")
+assert(_G.MiniMapMailBorder.hidden, "the mail border stays hidden so the envelope has no box")
 assert(_G.MiniMapTrackingIcon.r == 1 and _G.MiniMapTrackingIcon.g == 1 and _G.MiniMapTrackingIcon.b == 1,
   "tracking glyph is not painted Darken black")
 assert(not _G.MiniMapMailFrame.hidden, "mail host stays able to Show")
@@ -674,6 +677,7 @@ assert(map.mask == "Textures\\MinimapMask", "circular mask returns when ShadowUI
 assert(_G.HybridMinimap.CircleMask.texture == "Textures\\MinimapMask",
   "HybridMinimap circular mask returns when ShadowUI minimap is off")
 assert(not _G.MinimapBorder.hidden, "round silver ring returns when ShadowUI minimap is off")
+assert(not _G.MiniMapMailBorder.hidden, "the mail border returns with the Blizzard map")
 assert(not _G.MinimapCompassTexture.hidden, "compass ring returns when ShadowUI minimap is off")
 assert(not _G.MinimapCluster.DielFrame.hidden, "DielFrame returns when ShadowUI minimap is off")
 assert(not _G.MinimapZoomOut.hidden, "zoom buttons stay when ShadowUI minimap is off")

@@ -80,7 +80,6 @@ local BLACK_NAMES = {
   "MirrorTimer3Border",
   "MinimapBorder",
   "MinimapBorderTop",
-  "MiniMapMailBorder",
   "MiniMapTrackingBorder",
 }
 
