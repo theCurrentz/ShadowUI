@@ -6,26 +6,21 @@
            does not have that method. After the drag, the bar is a child of
            the Target Frame again. Focus and the player cast bar stay put.
   Deps: ShadowUI:GetSettings(); optional ShadowUI:RelativeScreenAnchor()
-  Public: ShadowUI:ApplyEnemyCastBar(), ShadowUI:ToggleEnemyCastBar(),
-          ShadowUI:LockEnemyCastBar(), ShadowUI:ClearEnemyCastBar(),
-          ShadowUI:SaveEnemyCastBar()
-  Notes: TargetSpellBarMixin:AdjustPosition and Target_Spellbar_AdjustPosition
-         run again on aura and target changes. A saved place skips that
-         anchor. The replace is installed only while the account owns the
-         bar. Target of Target calls AdjustPosition before it compares a
-         secret health max, so an idle replace taints that compare.
-         SetParent waits until combat ends. Fetched pitfall page
-         https://wowforeverguides.com/addons/pitfalls (build 69913 notes;
-         no cast-bar API there). Fetched UnitFrame.lua and TargetFrame.lua
-         (forever): UnitFrameHealthBar_Update line 814, TargetOfTargetMixin
-         :Update line 913.
+  Public: ShadowUI:ApplyEnemyCastBar(), ShadowUI:KeepEnemyCastBar(),
+          ShadowUI:ToggleEnemyCastBar(), ShadowUI:LockEnemyCastBar(),
+          ShadowUI:ClearEnemyCastBar(), ShadowUI:SaveEnemyCastBar()
+  Notes: Target of Target calls AdjustPosition, then compares a secret
+         health max (forever UnitFrame.lua:814, TargetFrame.lua:918).
+         A replaced AdjustPosition taints that compare. Blizzard
+         AdjustPosition stays in place. A later frame puts the saved
+         anchor back. SetParent waits until combat ends. Fetched
+         https://wowforeverguides.com/addons/pitfalls (no cast-bar API
+         there) and https://warcraft.wiki.gg/wiki/Secret_Values.
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
-local originals = {}
-local hookedFor = {}
-local replaced = {}
+local keeper
 
 local function enemyBar()
   local bar = _G.TargetFrameSpellBar
@@ -68,69 +63,9 @@ function Addon:EnemyCastBarOwns(frame)
   return self:EnemyCastBarSpec() ~= nil
 end
 
-local function remember(owner, key)
-  local orig = owner and owner[key]
-  if type(orig) ~= "function" then
-    return
-  end
-  if hookedFor[orig] then
-    owner[key] = hookedFor[orig]
-    replaced[#replaced + 1] = { owner, key }
-    return
-  end
-  if originals[orig] and originals[orig] ~= orig then
-    return
-  end
-  local function hooked(self, ...)
-    if Addon:EnemyCastBarOwns(self) then
-      Addon:ApplyEnemyCastBar(self)
-      return
-    end
-    return orig(self, ...)
-  end
-  originals[hooked] = orig
-  hookedFor[orig] = hooked
-  owner[key] = hooked
-  replaced[#replaced + 1] = { owner, key }
-end
-
-local function restoreAdjust()
-  for i = #replaced, 1, -1 do
-    local row = replaced[i]
-    local owner, key = row[1], row[2]
-    local current = owner[key]
-    local orig = current and originals[current]
-    if type(orig) == "function" then
-      owner[key] = orig
-    end
-  end
-  replaced = {}
-end
-
-function Addon:WatchEnemyCastBar()
-  if _G.TargetSpellBarMixin then
-    remember(_G.TargetSpellBarMixin, "AdjustPosition")
-  end
-  if type(_G.Target_Spellbar_AdjustPosition) == "function" then
-    remember(_G, "Target_Spellbar_AdjustPosition")
-  end
-  local bar = enemyBar()
-  if bar and type(bar.AdjustPosition) == "function" then
-    remember(bar, "AdjustPosition")
-  end
-end
-
 local function blizzardAdjust(frame)
-  local current = frame.AdjustPosition
-  local orig = current and originals[current]
-  if type(orig) == "function" and orig ~= current then
-    orig(frame)
-    return
-  end
-  local globalHook = _G.Target_Spellbar_AdjustPosition
-  orig = globalHook and originals[globalHook]
-  if type(orig) == "function" and orig ~= globalHook then
-    orig(frame)
+  if frame and frame.AdjustPosition then
+    frame:AdjustPosition()
   end
 end
 
@@ -176,6 +111,50 @@ local function park(frame, spec)
   anchor(frame, spec, true)
 end
 
+-- Blizzard AdjustPosition runs during Target of Target update, before
+-- the secret health compare. Do not replace it. Put the saved place
+-- back on a later frame.
+function Addon:KeepEnemyCastBar()
+  if self._enemyCastUnlocked then
+    return
+  end
+  local spec = self:EnemyCastBarSpec()
+  local frame = enemyBar()
+  if not spec or not frame then
+    if keeper and keeper.SetScript then
+      keeper:SetScript("OnUpdate", nil)
+    end
+    return
+  end
+  park(frame, spec)
+end
+
+local function startKeeper()
+  if not CreateFrame then
+    Addon:KeepEnemyCastBar()
+    return
+  end
+  if not keeper then
+    keeper = CreateFrame("Frame", "ShadowUIEnemyCastKeeper")
+  end
+  if not keeper.SetScript then
+    Addon:KeepEnemyCastBar()
+    return
+  end
+  if keeper.GetScript and keeper:GetScript("OnUpdate") then
+    return
+  end
+  keeper:SetScript("OnUpdate", function()
+    Addon:KeepEnemyCastBar()
+  end)
+end
+
+local function stopKeeper()
+  if keeper and keeper.SetScript then
+    keeper:SetScript("OnUpdate", nil)
+  end
+end
+
 local function parentCanAdjust(frame)
   local parent = frame.GetParent and frame:GetParent()
   return parent and type(parent.ShouldAnchorSpellBarToAuraContainer) == "function"
@@ -186,35 +165,29 @@ local function guardShow(frame)
     return
   end
   frame._shadowUIShowGuard = true
-  local orig = frame:GetScript("OnShow")
+  frame._shadowUIShowOrig = frame:GetScript("OnShow")
   frame:SetScript("OnShow", function(self)
     if Addon._enemyCastUnlocked or not parentCanAdjust(self) then
       return
     end
+    local orig = self._shadowUIShowOrig
     if orig then
-      orig(self)
-    end
-    local spec = Addon:EnemyCastBarSpec()
-    if spec and Addon:EnemyCastBarOwns(self) then
-      anchor(self, spec, true)
+      if type(securecallfunction) == "function" then
+        securecallfunction(orig, self)
+      else
+        orig(self)
+      end
     end
   end)
 end
 
-local function watchShow(frame)
-  if frame._shadowUIShowHook or not hooksecurefunc or not frame.Show then
+local function restoreShow(frame)
+  if not frame or not frame._shadowUIShowGuard or not frame.SetScript then
     return
   end
-  frame._shadowUIShowHook = true
-  hooksecurefunc(frame, "Show", function(self)
-    if Addon._enemyCastUnlocked then
-      return
-    end
-    local spec = Addon:EnemyCastBarSpec()
-    if spec and Addon:EnemyCastBarOwns(self) then
-      park(self, spec)
-    end
-  end)
+  frame:SetScript("OnShow", frame._shadowUIShowOrig)
+  frame._shadowUIShowGuard = nil
+  frame._shadowUIShowOrig = nil
 end
 
 local function paintPreview(frame)
@@ -339,7 +312,6 @@ end
 local function present(frame)
   holdShow(frame)
   guardShow(frame)
-  watchShow(frame)
   detach(frame)
   local spec = Addon:EnemyCastBarSpec()
   anchor(frame, spec or PREVIEW, spec ~= nil)
@@ -377,6 +349,7 @@ local function clearPreview(frame)
     pcall(frame.StopMovingOrSizing, frame)
   end
   restorePreview(frame)
+  restoreShow(frame)
   restoreParent(frame)
   if not Addon:EnemyCastBarSpec() then
     blizzardAdjust(frame)
@@ -409,29 +382,28 @@ function Addon:ApplyEnemyCastBar(frame)
     frame = frame or enemyBar()
     local spec = Addon:EnemyCastBarSpec()
     local owns = Addon._enemyCastUnlocked or spec
-    if owns then
-      Addon:WatchEnemyCastBar()
-    end
     if not frame then
       if not owns then
-        restoreAdjust()
+        stopKeeper()
       end
       return
     end
     if owns then
-      watchShow(frame)
-      if spec then
+      if spec and not Addon._enemyCastUnlocked then
         park(frame, spec)
+        startKeeper()
+      else
+        stopKeeper()
       end
       if Addon._enemyCastUnlocked then
         present(frame)
       end
       return
     end
+    stopKeeper()
     if frame._shadowUIEnemyParked then
       release(frame)
     end
-    restoreAdjust()
   end)
   self._enemyCastApplying = nil
   if not ok then
@@ -504,8 +476,8 @@ function Addon:ClearEnemyCastBar()
   self._enemyCastUnlocked = nil
   local frame = enemyBar()
   clearPreview(frame)
+  stopKeeper()
   if frame and frame._shadowUIEnemyParked then
     release(frame)
   end
-  restoreAdjust()
 end

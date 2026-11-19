@@ -124,12 +124,16 @@ assert(parked.parent == _G.TargetFrame, "a saved place keeps the Target Frame as
 assert(parked.points[1][1] == "CENTER", "a saved place anchors the target spell bar")
 assert(parked.points[1][2] == _G.UIParent, "the anchor is UIParent")
 assert(parked.points[1][4] == 12 and parked.points[1][5] == 34, "the saved offsets apply")
-assert(parked.adjusted == 0, "a saved place skips Blizzard AdjustPosition")
-assert(_G.TargetSpellBarMixin.AdjustPosition ~= blizzAdjust,
-  "a saved place hooks AdjustPosition")
+assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
+  "a saved place leaves Blizzard AdjustPosition in place")
 
+parked.points = {}
 _G.TargetSpellBarMixin.AdjustPosition(parked)
-assert(parked.adjusted == 0, "later Blizzard adjust keeps the saved place")
+assert(parked.adjusted == 1, "Blizzard AdjustPosition still runs with a saved place")
+Addon:KeepEnemyCastBar()
+assert(parked.points[#parked.points][1] == "CENTER", "the next frame puts the saved place back")
+assert(parked.points[#parked.points][4] == 12 and parked.points[#parked.points][5] == 34,
+  "the saved offsets return after Blizzard adjust")
 _G.TargetSpellBarMixin.AdjustPosition(boss)
 assert(boss.adjusted == 2, "a boss spell bar still adjusts after the target is parked")
 
@@ -149,11 +153,11 @@ Addon.pendingApplyAll = nil
 Addon:ClearEnemyCastBar()
 assert(settings.enemyCastBar == nil, "Use Blizzard place clears the account place")
 assert(parked.parent == _G.TargetFrame, "Use Blizzard place parents the bar to the Target Frame")
-assert(parked.adjusted == 1, "Use Blizzard place runs Blizzard AdjustPosition")
+assert(parked.adjusted == 2, "Use Blizzard place runs Blizzard AdjustPosition")
 assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
-  "Use Blizzard place restores AdjustPosition")
+  "Use Blizzard place leaves AdjustPosition in place")
 assert(_G.TargetFrameSpellBar.AdjustPosition == blizzAdjust,
-  "Use Blizzard place restores the spell bar method")
+  "Use Blizzard place leaves the spell bar method in place")
 
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == true, "Move enemy cast bar unlocks a drag")

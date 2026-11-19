@@ -293,7 +293,7 @@ end
 
 -- Target of Target calls AdjustPosition, then UnitFrame_Update.
 -- UnitFrameHealthBar_Update then compares UnitHealthMax (forever UnitFrame.lua:814).
--- A saved enemy cast bar replaces AdjustPosition, so that compare is tainted.
+-- The enemy cast bar does not replace AdjustPosition. A hook there taints this compare.
 -- CompactUnitFrame_OnUpdate calls CompactUnitFrame_UpdateHealPrediction.
 -- That function compares secret health (forever CompactUnitFrame.lua:1225).
 -- The same OnUpdate calls CompactUnitFrame_UpdateHealth, which compares a secret color.
