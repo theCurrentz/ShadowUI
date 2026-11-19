@@ -1,14 +1,15 @@
 --[[
   Purpose: Anchor the Blizzard target spell bar when the account has a place.
            The drag plate is its own frame on UIParent, in the middle, above
-           the other UI, so it shows with no target.            A drop saves that place
-           and hides the plate. The spell bar stays a child of the Target Frame.
+           the other UI, so it shows with no target. A drop saves the center
+           of that plate and hides it. The spell bar uses that same center.
+           The spell bar stays a child of the Target Frame.
            While a place is saved, OnShow is cleared and TargetFrame.spellbar
            is unset, so a cast and Target of Target do not move it back.
            AdjustPosition itself stays in place. It calls
            ShouldAnchorSpellBarToAuraContainer on the parent
            (forever TargetFrame.lua:831). UIParent has no such method.
-  Deps: ShadowUI:GetSettings(); optional ShadowUI:RelativeScreenAnchor()
+  Deps: ShadowUI:GetSettings()
   Public: ShadowUI:ApplyEnemyCastBar(), ShadowUI:KeepEnemyCastBar(),
           ShadowUI:ToggleEnemyCastBar(), ShadowUI:LockEnemyCastBar(),
           ShadowUI:ClearEnemyCastBar(), ShadowUI:SaveEnemyCastBar()
@@ -20,8 +21,6 @@
          https://wowforeverguides.com/addons/pitfalls (no cast-bar API
          there), https://warcraft.wiki.gg/wiki/Secret_Values, and
          https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_UnitFrame/Mainline/TargetFrame.lua.
-         GetEffectiveScale is SecretReturnsForAspect Scale
-         (SimpleRegionAPIDocumentation.lua). A secret scale is not used.
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
@@ -87,33 +86,12 @@ local function restoreParent(frame)
   end
 end
 
--- SetPoint offsets are in the frame's effective scale. The plate is measured
--- in UIParent's scale. A Target Frame scale other than that scale would
--- draw the same numbers in the wrong place.
-local function plainScale(frame)
-  if not frame or not frame.GetEffectiveScale then
-    return nil
-  end
-  local scale = frame:GetEffectiveScale()
-  if secret(scale) or type(scale) ~= "number" or scale == 0 then
-    return nil
-  end
-  return scale
-end
-
 local function anchor(frame, spec, markParked)
-  local x, y = spec.x, spec.y
-  local ui = plainScale(_G.UIParent)
-  local mine = plainScale(frame)
-  if ui and mine then
-    x = x * ui / mine
-    y = y * ui / mine
-  end
   if frame.ClearAllPoints then
     frame:ClearAllPoints()
   end
   if frame.SetPoint then
-    frame:SetPoint(spec.point, _G.UIParent, spec.relativePoint or spec.point, x, y)
+    frame:SetPoint(spec.point, _G.UIParent, spec.relativePoint or spec.point, spec.x, spec.y)
   end
   if markParked ~= false then
     frame._shadowUIEnemyParked = true
@@ -329,8 +307,9 @@ local function mover()
   end
   frame = CreateFrame("Frame", "ShadowUIEnemyCastBarMover", _G.UIParent)
   frame:SetFrameStrata("HIGH")
-  frame:EnableMouse(true)
-  frame:RegisterForDrag("LeftButton")
+  -- The plate receives the drag. A child that also takes the mouse makes
+  -- StartMoving jump, so the saved place is not where the plate was.
+  frame:EnableMouse(false)
   frame:SetScript("OnDragStart", function()
     local host = dragHost()
     if not host or inCombat() or not host.StartMoving then
@@ -487,30 +466,7 @@ function Addon:ApplyEnemyCastBar(frame)
 end
 
 function Addon:SaveEnemyCastBar(frame)
-  if not frame then
-    return false
-  end
-  -- StopMoving writes this anchor immediately. GetLeft can still be the
-  -- previous rect until the next layout, which saved the wrong place.
-  -- Fetched https://warcraft.wiki.gg/wiki/API_ScriptRegion_GetPoint
-  -- (ConstSecretAccessor, SecretWhenAnchoringSecret, AllowedWhenUntainted).
-  if frame.GetPoint then
-    local ok, point, relative, relativePoint, x, y = pcall(frame.GetPoint, frame, 1)
-    if ok and type(point) == "string" and (not relative or relative == _G.UIParent)
-        and type(x) == "number" and type(y) == "number"
-        and not secret(x) and not secret(y) then
-      local store = self:GetSettings()
-      store.enemyCastBar = {
-        point = point,
-        relativePoint = type(relativePoint) == "string" and relativePoint or point,
-        x = x,
-        y = y,
-      }
-      store.settingsMigrated = true
-      return true
-    end
-  end
-  if not frame.GetLeft or not frame.GetBottom then
+  if not frame or not frame.GetLeft or not frame.GetBottom then
     return false
   end
   local left, bottom = frame:GetLeft(), frame:GetBottom()
@@ -519,19 +475,22 @@ function Addon:SaveEnemyCastBar(frame)
   end
   local width = frame.GetWidth and frame:GetWidth() or 0
   local height = frame.GetHeight and frame:GetHeight() or 0
-  if secret(width) or secret(height) then
+  if secret(width) or secret(height) or type(width) ~= "number" or type(height) ~= "number" then
     return false
   end
-  local screenW = _G.UIParent and _G.UIParent.GetWidth and _G.UIParent:GetWidth()
-  local screenH = _G.UIParent and _G.UIParent.GetHeight and _G.UIParent:GetHeight()
-  local point, x, y = "BOTTOMLEFT", left, bottom
-  if self.RelativeScreenAnchor then
-    point, x, y = self:RelativeScreenAnchor(left, bottom, width, height, screenW, screenH)
+  local screenW = _G.UIParent and _G.UIParent.GetWidth and _G.UIParent:GetWidth() or 0
+  local screenH = _G.UIParent and _G.UIParent.GetHeight and _G.UIParent:GetHeight() or 0
+  if secret(screenW) or secret(screenH) or type(screenW) ~= "number" or type(screenH) ~= "number" then
+    return false
   end
+  -- The cast bar is a different size from the plate. Save the plate center
+  -- so the bar sits in the middle of where the plate was dropped.
+  local x = left + width / 2 - screenW / 2
+  local y = bottom + height / 2 - screenH / 2
   local store = self:GetSettings()
   store.enemyCastBar = {
-    point = point,
-    relativePoint = point,
+    point = "CENTER",
+    relativePoint = "CENTER",
     x = x,
     y = y,
   }
@@ -539,24 +498,37 @@ function Addon:SaveEnemyCastBar(frame)
   return true
 end
 
+local function finishLock(preview)
+  local saved = false
+  if preview then
+    saved = Addon:SaveEnemyCastBar(preview) and true or false
+  end
+  Addon._enemyCastLocking = nil
+  Addon._enemyCastUnlocked = nil
+  clearPreview(enemyBar())
+  Addon:ApplyEnemyCastBar()
+  if saved then
+    Addon:Print("Enemy cast bar saved.")
+  end
+end
+
 function Addon:LockEnemyCastBar()
-  if not self._enemyCastUnlocked then
+  if not self._enemyCastUnlocked or self._enemyCastLocking then
     return
   end
+  self._enemyCastLocking = true
   local preview = _G.ShadowUIEnemyCastBarPreview
   if preview and preview.StopMovingOrSizing then
     pcall(preview.StopMovingOrSizing, preview)
   end
-  local saved = false
-  if preview then
-    saved = self:SaveEnemyCastBar(preview) and true or false
+  -- GetLeft is still the pre-drop rect until the next layout.
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0, function()
+      finishLock(preview)
+    end)
+    return
   end
-  self._enemyCastUnlocked = nil
-  clearPreview(enemyBar())
-  self:ApplyEnemyCastBar()
-  if saved then
-    self:Print("Enemy cast bar saved.")
-  end
+  finishLock(preview)
 end
 
 function Addon:ToggleEnemyCastBar()

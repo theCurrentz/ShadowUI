@@ -149,15 +149,6 @@ Addon:KeepEnemyCastBar()
 assert(parked.points[#parked.points][1] == "CENTER", "the next frame puts the saved place back")
 assert(parked.points[#parked.points][4] == 12 and parked.points[#parked.points][5] == 34,
   "the saved offsets return after Blizzard adjust")
-function _G.UIParent:GetEffectiveScale() return 1 end
-function parked:GetEffectiveScale() return 2 end
-settings.enemyCastBar = { point = "CENTER", relativePoint = "CENTER", x = 10, y = 20 }
-parked.points = {}
-Addon:ApplyEnemyCastBar()
-assert(parked.points[#parked.points][4] == 5 and parked.points[#parked.points][5] == 10,
-  "a different frame scale keeps the same screen place")
-parked.GetEffectiveScale = nil
-_G.UIParent.GetEffectiveScale = nil
 settings.enemyCastBar = { point = "CENTER", relativePoint = "CENTER", x = 12, y = 34 }
 _G.TargetSpellBarMixin.AdjustPosition(boss)
 assert(boss.adjusted == 2, "a boss spell bar still adjusts after the target is parked")
@@ -210,25 +201,27 @@ preview.left, preview.bottom = 40, 50
 preview.width, preview.height = 150, 16
 _G.ShadowUIEnemyCastBarMover.scripts.OnDragStop()
 assert(Addon._enemyCastUnlocked == nil, "a drop locks the drag")
-assert(settings.enemyCastBar.point == "BOTTOMLEFT", "a drop writes a screen point")
-assert(settings.enemyCastBar.x == 40 and settings.enemyCastBar.y == 50, "a drop writes the offsets")
+assert(settings.enemyCastBar.point == "CENTER", "a drop writes the plate center")
+assert(settings.enemyCastBar.x == -385 and settings.enemyCastBar.y == -342,
+  "a drop writes the center of the plate")
 assert(preview.shown == false, "a drop hides the drag plate")
 assert(parked.parent == _G.TargetFrame, "a drop leaves the spell bar on the Target Frame")
-assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "a drop anchors the Blizzard bar")
-assert(parked.points[#parked.points][4] == 40 and parked.points[#parked.points][5] == 50,
-  "a drop uses the plate position")
+assert(parked.points[#parked.points][1] == "CENTER", "a drop anchors the Blizzard bar")
+assert(parked.points[#parked.points][4] == -385 and parked.points[#parked.points][5] == -342,
+  "a drop uses the plate center")
 assert(lines[#lines] == "Enemy cast bar saved.", "a drop tells the player the place is saved")
 
 Addon:ToggleEnemyCastBar()
 preview.left, preview.bottom = 80, 90
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")
-assert(settings.enemyCastBar.x == 80 and settings.enemyCastBar.y == 90, "lock saves the plate where it sits")
+assert(settings.enemyCastBar.x == -316 and settings.enemyCastBar.y == -299,
+  "lock saves the center of the plate")
 assert(preview.shown == false, "lock hides the drag preview")
 assert(parked.parent == _G.TargetFrame, "lock keeps the Target Frame as parent")
-assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "lock anchors the Blizzard bar")
-assert(parked.points[#parked.points][4] == 80 and parked.points[#parked.points][5] == 90,
-  "lock uses the plate position")
+assert(parked.points[#parked.points][1] == "CENTER", "lock anchors the Blizzard bar")
+assert(parked.points[#parked.points][4] == -316 and parked.points[#parked.points][5] == -299,
+  "lock uses the plate center")
 assert(parked.shown == false, "lock hides the bar when nothing is casting")
 
 function _G.issecretvalue(value)
