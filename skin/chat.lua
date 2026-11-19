@@ -6,6 +6,7 @@
            Blizzard Chat / Edit Mode. /shadowui Chat sets fill darkness,
            gradient, font, size, outline, input fill, and input edge.
            The fill stops at the window top so the tab row stays above it.
+           The Social button sits in that row, immediately left of General.
   Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
   Public: ShadowUI:SkinChat()
 ]]
@@ -153,6 +154,11 @@ local SELECTION_BOTTOM = -32
 -- Chat tab left and right art hangs 2px past the button. The window can sit
 -- on the screen edge, so the dock starts 4px in and those caps stay visible.
 local TAB_SIDE = 4
+-- QuickJoinToastButton is the Social button (friends icon and online count).
+-- Blizzard anchors it to the left button column, above the window. That column
+-- is what insets the frame. Park the button on the tab row instead.
+local SOCIAL_SIZE = 32
+local SOCIAL_GAP = 2
 local FADE_FILE = "Interface\\AddOns\\ShadowUI\\media\\chat_fade"
 
 local function hideBackground(background)
@@ -244,6 +250,30 @@ local function watchSelection(chat)
   end)
 end
 
+local function socialButton()
+  return _G.QuickJoinToastButton
+end
+
+local function socialShown(button)
+  return button and (not button.IsShown or button:IsShown())
+end
+
+local function socialWidth(button)
+  local width = button.GetWidth and button:GetWidth()
+  if type(width) ~= "number" or width <= 0 then
+    return SOCIAL_SIZE
+  end
+  return width
+end
+
+local function tabLeftInset()
+  local button = socialButton()
+  if not socialShown(button) then
+    return TAB_SIDE
+  end
+  return TAB_SIDE + socialWidth(button) + SOCIAL_GAP
+end
+
 local function placeTabs(chat)
   local dock = _G.GENERAL_CHAT_DOCK
   if not dock or not dock.SetPoint then
@@ -259,8 +289,57 @@ local function placeTabs(chat)
   if dock.ClearAllPoints then
     dock:ClearAllPoints()
   end
-  dock:SetPoint("BOTTOMLEFT", bg, "TOPLEFT", TAB_SIDE, 0)
+  dock:SetPoint("BOTTOMLEFT", bg, "TOPLEFT", tabLeftInset(), 0)
   dock:SetPoint("BOTTOMRIGHT", bg, "TOPRIGHT", -TAB_SIDE, 0)
+end
+
+local function placeSocial(chat)
+  local button = socialButton()
+  local tab = _G.ChatFrame1Tab
+  local dock = _G.GENERAL_CHAT_DOCK
+  local anchor = tab or dock
+  if not button or not anchor or not button.SetPoint or not socialShown(button) then
+    return
+  end
+  if dock and dock.primary and dock.primary ~= chat then
+    return
+  end
+  if InCombatLockdown and InCombatLockdown() and button.IsProtected and button:IsProtected() then
+    return
+  end
+  button._shadowUIPlacing = true
+  if button.ClearAllPoints then
+    button:ClearAllPoints()
+  end
+  button:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMLEFT", -SOCIAL_GAP, 0)
+  button._shadowUIPlacing = nil
+end
+
+local function watchSocial(chat)
+  placeSocial(chat)
+  local button = socialButton()
+  if not button or button._shadowUISocial or not hooksecurefunc then
+    return
+  end
+  button._shadowUISocial = true
+  if button.SetPoint then
+    hooksecurefunc(button, "SetPoint", function(self)
+      if self._shadowUIPlacing then
+        return
+      end
+      placeSocial(chat)
+      placeTabs(chat)
+    end)
+  end
+  if button.HookScript then
+    button:HookScript("OnShow", function()
+      placeTabs(chat)
+      placeSocial(chat)
+    end)
+    button:HookScript("OnHide", function()
+      placeTabs(chat)
+    end)
+  end
 end
 
 local function watchDock(chat)
@@ -302,6 +381,7 @@ local function flushOuter(chat)
     hideChrome(_G[name .. "ButtonFrame"])
   end
   watchDock(chat)
+  watchSocial(chat)
 end
 
 local function padInner(chat)

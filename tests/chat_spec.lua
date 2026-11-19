@@ -204,6 +204,42 @@ end
 function _G.GENERAL_CHAT_DOCK:SetPoint(point, relative, relativePoint, x, y)
   self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
 end
+_G.ChatFrame1Tab = { name = "ChatFrame1Tab" }
+_G.QuickJoinToastButton = {
+  name = "QuickJoinToastButton",
+  shown = true,
+  width = 32,
+  points = {},
+  scripts = {},
+}
+function _G.QuickJoinToastButton:GetWidth()
+  return self.width
+end
+function _G.QuickJoinToastButton:IsShown()
+  return self.shown
+end
+function _G.QuickJoinToastButton:ClearAllPoints()
+  self.points = {}
+end
+function _G.QuickJoinToastButton:SetPoint(point, relative, relativePoint, x, y)
+  self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
+end
+function _G.QuickJoinToastButton:HookScript(event, fn)
+  self.scripts[event] = self.scripts[event] or {}
+  self.scripts[event][#self.scripts[event] + 1] = fn
+end
+function _G.QuickJoinToastButton:Show()
+  self.shown = true
+  for _, fn in ipairs(self.scripts.OnShow or {}) do
+    fn(self)
+  end
+end
+function _G.QuickJoinToastButton:Hide()
+  self.shown = false
+  for _, fn in ipairs(self.scripts.OnHide or {}) do
+    fn(self)
+  end
+end
 function _G.FCFDock_SetPrimary(dock, chat)
   dock.primary = chat
   dock:ClearAllPoints()
@@ -316,14 +352,30 @@ assert(host.points[1][1] == "TOPLEFT" and host.points[1][4] == -12 and host.poin
   "fade host keeps the side pad and stops at the window top")
 local dock = _G.GENERAL_CHAT_DOCK
 assert(dock.points[1][1] == "BOTTOMLEFT" and dock.points[1][2] == fill
-  and dock.points[1][4] == 4 and dock.points[1][5] == 0,
-  "chat tabs sit 4px in from the left of the window")
+  and dock.points[1][4] == 38 and dock.points[1][5] == 0,
+  "chat tabs start to the right of the Social button")
 assert(dock.points[2][1] == "BOTTOMRIGHT" and dock.points[2][4] == -4
   and dock.points[2][5] == 0,
   "chat tabs sit 4px in from the right of the window")
+local social = _G.QuickJoinToastButton
+assert(social.points[#social.points][1] == "BOTTOMRIGHT"
+  and social.points[#social.points][2] == _G.ChatFrame1Tab
+  and social.points[#social.points][4] == -2
+  and social.points[#social.points][5] == 0,
+  "Social button sits immediately left of the General tab")
+social:SetPoint("BOTTOMLEFT", chat.buttonFrame, "TOPLEFT", 0, 27)
+assert(social.points[#social.points][1] == "BOTTOMRIGHT"
+  and social.points[#social.points][2] == _G.ChatFrame1Tab,
+  "a later Social anchor stays on the General tab")
 _G.FCFDock_SetPrimary(dock, chat)
-assert(dock.points[1][4] == 4 and dock.points[2][4] == -4,
-  "a later dock anchor keeps the tab row inside the window")
+assert(dock.points[1][4] == 38 and dock.points[2][4] == -4,
+  "a later dock anchor keeps the Social button in the tab row")
+social:Hide()
+assert(dock.points[1][4] == 4, "hiding the Social button returns the tab row to 4px")
+social:Show()
+assert(dock.points[1][4] == 38
+  and social.points[#social.points][2] == _G.ChatFrame1Tab,
+  "showing the Social button parks it left of General again")
 assert(host.points[2][1] == "BOTTOMRIGHT" and host.points[2][2] == edit
   and host.points[2][4] == 12 and host.points[2][5] == -12,
   "fade host extends 12px past the chat input")

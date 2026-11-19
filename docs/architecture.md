@@ -217,7 +217,8 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   fill, the client font at size 16, the client outline, input fill 0.7, and input
   Outer Edge 0.55. Atkinson Hyperlegible Next ships in `media/` for the readable
   face. Its line box matches the em so WoW does not stretch the letters. Links, tabs, and message fade stay. The fill stops at the
-  window top so the tab row stays above it, 4px in from each side.
+  window top so the tab row stays above it, 4px in from each side. The Social
+  button sits in that row, immediately left of General.
 - **Details charts are parked.** Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art
   and hides `TargetFrameBackground` / `FocusFrameBackground`. Classic `CheckClassification`
   sizes that well to 25px from y=-26, which covers only the top half of the 12px
