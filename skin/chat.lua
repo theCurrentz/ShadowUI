@@ -25,10 +25,19 @@ local EDIT_ART = {
 }
 -- Blizzard Edit Mode draws Chat with ~35px extra bounds. Positive left / bottom
 -- lets that empty box hang off-screen so the text can sit on the left edge.
+-- A later SetClampRectInsets from Edit Mode must not apply. That call uses the
+-- selection box, and the engine slides the window inward before a hook can
+-- restore these insets.
 local CLAMP_LEFT = 35
 local CLAMP_RIGHT = -35
 local CLAMP_TOP = -38
 local CLAMP_BOTTOM = 50
+-- Edit Mode's selection box is (-32, 60) / (25, -32): button column, tabs,
+-- scrollbar, edit box. The button column and scrollbar stay hidden, so those
+-- side insets would hold the window off the screen edge. Keep the tab and
+-- edit-box room.
+local SELECTION_TOP = 60
+local SELECTION_BOTTOM = -32
 local FADE_FILE = "Interface\\AddOns\\ShadowUI\\media\\chat_fade"
 
 local function hideBackground(background)
@@ -81,14 +90,41 @@ local function applyClamp(chat)
 end
 
 local function watchClamp(chat)
-  if chat._shadowUIClampHook or not hooksecurefunc or not chat.SetClampRectInsets then
+  if chat._shadowUIClampHook or not chat.SetClampRectInsets then
     return
   end
   chat._shadowUIClampHook = true
-  hooksecurefunc(chat, "SetClampRectInsets", function(self)
+  local original = chat.SetClampRectInsets
+  function chat:SetClampRectInsets()
     if self._shadowUIClamp then
-      return
+      return original(self, CLAMP_LEFT, CLAMP_RIGHT, CLAMP_TOP, CLAMP_BOTTOM)
     end
+    applyClamp(self)
+  end
+end
+
+local function alignSelection(chat)
+  local selection = chat.Selection
+  if not selection or not selection.SetPoint then
+    return
+  end
+  if selection.ClearAllPoints then
+    selection:ClearAllPoints()
+  end
+  selection:SetPoint("TOPLEFT", chat, "TOPLEFT", 0, SELECTION_TOP)
+  selection:SetPoint("BOTTOMRIGHT", chat, "BOTTOMRIGHT", 0, SELECTION_BOTTOM)
+end
+
+local function watchSelection(chat)
+  alignSelection(chat)
+  -- The method is copied onto the frame. Hook that copy. A mixin-table
+  -- hook does not see the call.
+  if chat._shadowUISelection or not hooksecurefunc or not chat.AnchorSelectionFrame then
+    return
+  end
+  chat._shadowUISelection = true
+  hooksecurefunc(chat, "AnchorSelectionFrame", function(self)
+    alignSelection(self)
     applyClamp(self)
   end)
 end
@@ -99,6 +135,7 @@ local function flushOuter(chat)
   end
   applyClamp(chat)
   watchClamp(chat)
+  watchSelection(chat)
   if chat.SetHitRectInsets then
     chat:SetHitRectInsets(0, 0, 0, 0)
   end

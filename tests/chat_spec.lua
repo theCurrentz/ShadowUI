@@ -173,6 +173,18 @@ local function fakeChrome()
 end
 
 _G.ChatFrame1 = fakeChat("ChatFrame1")
+_G.ChatFrame1.Selection = {
+  points = {},
+}
+function _G.ChatFrame1.Selection:ClearAllPoints()
+  self.points = {}
+end
+function _G.ChatFrame1.Selection:SetPoint(point, relative, relativePoint, x, y)
+  self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
+end
+function _G.ChatFrame1:AnchorSelectionFrame()
+  self:SetClampRectInsets(-32, 25, 60, -32)
+end
 _G.ChatFrame1.ScrollBar = fakeChrome()
 _G.ChatFrame1.ScrollToBottomButton = fakeChrome()
 _G.ChatFrame1.resizeButton = fakeChrome()
@@ -301,6 +313,20 @@ assert(chat.clamped == true, "chat stays clamped to the screen")
 assert(chat.clampInsets[1] == 35 and chat.clampInsets[2] == -35
   and chat.clampInsets[3] == -38 and chat.clampInsets[4] == 50,
   "chat clamp lets the Edit Mode box hang off the left edge")
+assert(chat.Selection.points[1][1] == "TOPLEFT" and chat.Selection.points[1][4] == 0
+  and chat.Selection.points[1][5] == 60,
+  "Edit Mode selection matches the window on the left")
+assert(chat.Selection.points[2][1] == "BOTTOMRIGHT" and chat.Selection.points[2][4] == 0
+  and chat.Selection.points[2][5] == -32,
+  "Edit Mode selection matches the window on the right")
+chat:SetClampRectInsets(-32, 25, 60, -32)
+assert(chat.clampInsets[1] == 35 and chat.clampInsets[4] == 50,
+  "Edit Mode selection clamp must not push the window off the left edge")
+chat:AnchorSelectionFrame()
+assert(chat.Selection.points[#chat.Selection.points - 1][4] == 0,
+  "Edit Mode re-anchor keeps the selection on the window edge")
+assert(chat.clampInsets[1] == 35 and chat.clampInsets[4] == 50,
+  "Edit Mode re-anchor must not restore the button-column clamp")
 assert(chat.hitInsets[1] == 0 and chat.hitInsets[2] == 0
   and chat.hitInsets[3] == 0 and chat.hitInsets[4] == 0,
   "chat hit insets match the visible fill")

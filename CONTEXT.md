@@ -118,7 +118,7 @@ _Avoid_: parking extra bag slots, hiding BagsBar, one backpack button
 The Blizzard reputation meter, parked at the top of the screen. The Experience bar stays with Blizzard in place. The fill, notches, Status Text, and rested XP stay Blizzard. ShadowUI gives that bar an Outer Edge. Not a Bar.
 
 **Chat**:
-The General chat window. ShadowUI parks its place and fills it black. Size stays with Blizzard Chat and Blizzard Edit Mode. ShadowUI does not set or snap Chat size. It is not a Bar and is not in Layout.
+The General chat window. ShadowUI parks its place and fills it black. Size stays with Blizzard Chat and Blizzard Edit Mode. ShadowUI does not set or snap Chat size. The Edit Mode selection box matches the window on the left and the right. The hidden button column and scrollbar do not inset that box, so the window can sit on the screen edge. It is not a Bar and is not in Layout.
 
 **Details Window**:
 A Details! damage chart or threat chart. ShadowUI parks those two charts when Details! is loaded. They are not Bars and are not in Layout.
