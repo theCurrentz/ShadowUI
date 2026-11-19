@@ -160,6 +160,12 @@ assert(parked.parent == _G.TargetFrame, "a saved place keeps the Target Frame as
 assert(parked.points[1][1] == "CENTER", "a saved place anchors the target spell bar")
 assert(parked.points[1][2] == _G.UIParent, "the anchor is UIParent")
 assert(parked.points[1][4] == 12 and parked.points[1][5] == 34, "the saved offsets apply")
+parked.points = {}
+parked:SetPoint("TOPLEFT", _G.TargetFrame, "BOTTOMLEFT", 43, 5)
+assert(parked.points[#parked.points][1] == "CENTER", "a later SetPoint keeps the saved place")
+assert(parked.points[#parked.points][2] == _G.UIParent, "a later SetPoint stays on UIParent")
+assert(parked.points[#parked.points][4] == 12 and parked.points[#parked.points][5] == 34,
+  "a later SetPoint does not keep the Target Frame offset")
 assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
   "a saved place leaves Blizzard AdjustPosition in place")
 

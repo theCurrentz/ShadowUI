@@ -6,7 +6,9 @@
            The spell bar stays a child of the Target Frame.
            While a place is saved, OnShow is cleared, TargetFrame.spellbar
            is unset, and the target-change event is not registered, so a
-           cast does not move the bar back under the target.
+           cast does not move the bar back under the target. A later
+           SetPoint on that bar, including BetterBlizzFrames, is put
+           back on the saved place.
            AdjustPosition itself stays in place. It calls
            ShouldAnchorSpellBarToAuraContainer on the parent
            (forever TargetFrame.lua:831). UIParent has no such method.
@@ -156,13 +158,42 @@ local function releasePlace(frame)
 end
 
 local function park(frame, spec)
+  if Addon._enemyCastParking then
+    return
+  end
   if inCombat() and frame.IsProtected and frame:IsProtected() then
     Addon.pendingApplyAll = true
     return
   end
+  Addon._enemyCastParking = true
   restoreParent(frame)
   anchor(frame, spec, true)
   holdPlace(frame)
+  Addon._enemyCastParking = nil
+end
+
+-- BetterBlizzFrames hooks SetPoint on the target spell bar and parks it
+-- under the Target Frame (forever auras.lua CB.Anchor). Put the saved
+-- place back after that write. Do not wrap AdjustPosition.
+local function watchBar(frame)
+  if not frame or frame._shadowUICastWatch or not hooksecurefunc then
+    return
+  end
+  frame._shadowUICastWatch = true
+  local function repark()
+    if Addon._enemyCastParking or Addon._enemyCastUnlocked then
+      return
+    end
+    local spec = Addon:EnemyCastBarSpec()
+    if not spec then
+      return
+    end
+    park(frame, spec)
+  end
+  hooksecurefunc(frame, "SetPoint", repark)
+  if frame.SetPointsOffset then
+    hooksecurefunc(frame, "SetPointsOffset", repark)
+  end
 end
 
 -- Blizzard AdjustPosition runs during Target of Target update, before
@@ -452,6 +483,9 @@ function Addon:ApplyEnemyCastBar(frame)
     frame = frame or enemyBar()
     local spec = Addon:EnemyCastBarSpec()
     local owns = Addon._enemyCastUnlocked or spec
+    if frame then
+      watchBar(frame)
+    end
     if not frame then
       if Addon._enemyCastUnlocked then
         present(nil)
