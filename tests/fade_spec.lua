@@ -165,7 +165,7 @@ end
 function _G.BagsBar:GetChildren()
   return bagButton
 end
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return { useShadowUIMenu = true, microFadeIdle = 0.5 }
 end
 Addon:ApplyMicroFade()
@@ -226,7 +226,7 @@ local fadeChar = {
     micro = true,
   },
 }
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return fadeChar
 end
 Addon:SetFadeMouseOver(bar1, false)

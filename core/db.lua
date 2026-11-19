@@ -1,27 +1,26 @@
 --[[
-  Purpose: AceDB schema for the Account Profile and Character state.
+  Purpose: AceDB schema for the Account Profile and account settings.
   Deps: AceDB-3.0, ShadowUI addon table
-  Public: ShadowUI:SetupDB(), ShadowUI:GetDB(), ShadowUI:GetCharDB()
+  Public: ShadowUI:SetupDB(), ShadowUI:GetDB(), ShadowUI:GetSettings(),
+          ShadowUI:GetCharDB()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
-local ACCOUNT_DEFAULTS = {
-  profile = {
-    layout = {},
-    keybinds = {},
-    actions = {},
-    base = {
-      layout = {},
-      keybinds = {},
-    },
-    classes = {},
-  },
+local SETTING_KEYS = {
+  "useShadowUIMenu",
+  "useOneBag",
+  "useShadowUIMinimap",
+  "darkness",
+  "microFadeIdle",
+  "fadeIdle",
+  "fadeDelay",
+  "fades",
+  "minimapIcons",
 }
 
-local CHAR_DEFAULTS = {
-  profile = {
-    hardLockActionSlots = false,
+local ACCOUNT_DEFAULTS = {
+  global = {
     useShadowUIMenu = true,
     useOneBag = true,
     useShadowUIMinimap = true,
@@ -35,6 +34,22 @@ local CHAR_DEFAULTS = {
     },
     minimapIcons = {},
   },
+  profile = {
+    layout = {},
+    keybinds = {},
+    actions = {},
+    base = {
+      layout = {},
+      keybinds = {},
+    },
+    classes = {},
+  },
+}
+
+-- Character SavedVariables stay so a one-time copy can read them.
+-- New keys are not written here.
+local CHAR_DEFAULTS = {
+  profile = {},
 }
 
 local LEGACY_BAR_RELATIVES = {
@@ -122,18 +137,95 @@ local function clearAccountAnchors(account)
   clearLegacyBarAnchors(account.layout)
 end
 
+local function copySetting(self, value)
+  if type(value) ~= "table" then
+    return value
+  end
+  if self.DeepCopy then
+    return self:DeepCopy(value)
+  end
+  local out = {}
+  for key, child in pairs(value) do
+    out[key] = copySetting(self, child)
+  end
+  return out
+end
+
+-- Read the character file before AceDB fills defaults into it.
+local function snapshotCharSettings(self)
+  local saved = _G.ShadowUICharDB
+  if type(saved) ~= "table" or type(saved.profiles) ~= "table" then
+    return nil
+  end
+  local profileName
+  if type(saved.profileKeys) == "table" then
+    local _, picked = next(saved.profileKeys)
+    if type(picked) == "string" then
+      profileName = picked
+    end
+  end
+  local profile = profileName and saved.profiles[profileName] or nil
+  if type(profile) ~= "table" then
+    profile = saved.profiles.Default
+  end
+  if type(profile) ~= "table" then
+    return nil
+  end
+  local snap = {}
+  local any = false
+  for _, key in ipairs(SETTING_KEYS) do
+    if profile[key] ~= nil then
+      snap[key] = copySetting(self, profile[key])
+      any = true
+    end
+  end
+  if not any then
+    return nil
+  end
+  return snap
+end
+
+function Addon:MigrateCharSettings()
+  local settings = self:GetSettings()
+  if type(settings) ~= "table" or settings.settingsMigrated then
+    return
+  end
+  local snap = self._charSettingsSnap
+  if type(snap) ~= "table" then
+    return
+  end
+  for _, key in ipairs(SETTING_KEYS) do
+    if snap[key] ~= nil then
+      settings[key] = snap[key]
+    end
+  end
+  settings.settingsMigrated = true
+end
+
 function Addon:SetupDB()
+  -- Snapshot first. AceDB:New writes defaults into the character table.
+  self._charSettingsSnap = snapshotCharSettings(self)
   self.db = LibStub("AceDB-3.0"):New("ShadowUIDB", ACCOUNT_DEFAULTS, true)
+  if type(self.db.global) ~= "table" then
+    self.db.global = {}
+  end
   self.chardb = LibStub("AceDB-3.0"):New("ShadowUICharDB", CHAR_DEFAULTS, true)
   -- Blizzard-host Layout was reversed by ADR 0006. Keep non-anchor settings,
   -- but let the next valid park place each ShadowUI Bar.
   clearAccountAnchors(self.db.profile)
   clearLegacyBarAnchors(self.chardb.profile.layout)
   self:MigrateLegacyLayers()
+  self:MigrateCharSettings()
+  -- Hard lock is gone. Drop a saved flag so it cannot block Shift-drag.
+  self.db.global.hardLockActionSlots = nil
 end
 
 function Addon:GetDB()
   return self.db.profile
+end
+
+function Addon:GetSettings()
+  return self.db and self.db.global
 end
 
 function Addon:GetCharDB()

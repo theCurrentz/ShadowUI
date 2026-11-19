@@ -20,10 +20,10 @@ A World of Warcraft class (`WARRIOR`, `MAGE`, and so on).
 _Avoid_: Lua class, spec, Layer named Class
 
 **Account**:
-The Battle.net account. The Profile lives here so every Character uses the same store.
+The Battle.net account. The Profile and `/shadowui` settings live here so every Character uses the same store.
 
 **Character**:
-One toon. It stores Action Slot hard lock and chrome prefs. It does not store Layout overlays.
+One toon. It does not store Layout overlays or `/shadowui` settings.
 _Avoid_: Bartender character profile, AceDB character profile as the only store
 
 **Effective Config**:
@@ -50,7 +50,7 @@ Macros and spells on Action Slots. It lives on the same Profile as Layout and Ke
 _Avoid_: Bartender profile import, injecting macros on login, Decks as a Keybind Layer, `/shadowui deck`
 
 **Action Slot Lock**:
-Buttons stay locked. A click uses the action. Shift-drag (the default pickup modifier) moves a spell or item to another Action Slot and does not use the action. Shift+Alt (Option on Mac) drag inserts the action and Keybind; the drop row shifts right; overflow from the end of that row stays on the cursor. Hard lock in `/shadowui` blocks those moves too.
+Buttons stay locked. A click uses the action. Shift-drag (the default pickup modifier) moves a spell or item to another Action Slot and does not use the action. Shift+Alt (Option on Mac) drag inserts the action and Keybind; the drop row shifts right; overflow from the end of that row stays on the cursor.
 
 **Shift and Prune**:
 An edit that packs Keybinds left and drops gaps with no Keybind. It does not read Action Slots. The pack wraps to the next row of a Bar and continues onto the next Bar. Writes go to the Profile. `/shadowui prune` runs it. Out of combat only.
@@ -81,7 +81,7 @@ _Avoid_: theme, skin pack, user-selectable skin
 _Avoid_: fading by Hide, SetAlpha on a protected ActionButton
 
 **Darken**:
-A chrome lock on Blizzard unit-frame and window art and on the Blizzard action-slot rim. Character `darkness` (default 1) scales the lock. At darkness 1 the rim is 0.05, empty Action Slot art is 0.2 so a drop target still shows, Target Frame Art is 0.14 so original chrome and dragon art still show, and window art is 0.35. The square minimap fade uses the same rim colour at 0.6 alpha in place of the compass ring. The `/shadowui` options pane uses that fill instead of DialogBox parchment. Unit-frame borders keep their outer shadow. Bar wells do not. Portraits stay native. Debuff type colours stay native.
+A chrome lock on Blizzard unit-frame and window art and on the Blizzard action-slot rim. Account `darkness` (default 1) scales the lock. At darkness 1 the rim is 0.05, empty Action Slot art is 0.2 so a drop target still shows, Target Frame Art is 0.14 so original chrome and dragon art still show, and window art is 0.35. The square minimap fade uses the same rim colour at 0.6 alpha in place of the compass ring. The `/shadowui` options pane uses that fill instead of DialogBox parchment. Unit-frame borders keep their outer shadow. Bar wells do not. Portraits stay native. Debuff type colours stay native.
 _Avoid_: Outer Edge, overlay filter
 
 **Outer Edge**:

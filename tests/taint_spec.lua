@@ -167,7 +167,7 @@ function bagsBar:GetRegions()
   return bagsArt
 end
 
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return { useShadowUIMenu = true }
 end
 

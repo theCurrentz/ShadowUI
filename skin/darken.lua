@@ -1,17 +1,17 @@
 --[[
   Purpose: Recolor Blizzard chrome with Lorti vertex colors and keep those colors.
-  Deps: named FrameXML textures, ShadowUI:GetCharDB()
+  Deps: named FrameXML textures, ShadowUI:GetSettings()
   Public: ShadowUI:LockVertex(), ShadowUI:LockBackdropBorder(), ShadowUI:DarkenNamed(),
           ShadowUI:DarkenFrameRegions(), ShadowUI:RefreshDarkenPalette(), ShadowUI:SkinDarken()
   Notes: LockVertex also hooks SetTexture and SetAtlas. Those APIs reset vertex color.
-         Character darkness (default 1) scales the live DARKEN_* tables in place so
+         Account darkness (default 1) scales the live DARKEN_* tables in place so
          existing LockVertex hooks pick up the new values.
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local unpack = unpack or table.unpack
 
--- Shipped Lorti bases at Character darkness 1.
+-- Shipped Lorti bases at account darkness 1.
 local BASE_BLACK = 0.05
 local BASE_GREY = 0.35
 local BASE_BAR = 0.2
@@ -41,7 +41,7 @@ end
 
 function Addon:RefreshDarkenPalette()
   local darkness = 1
-  local char = self.GetCharDB and self:GetCharDB()
+  local char = self.GetSettings and self:GetSettings()
   if char and type(char.darkness) == "number" then
     darkness = char.darkness
   end

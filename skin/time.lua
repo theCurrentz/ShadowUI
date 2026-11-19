@@ -25,7 +25,7 @@ local function native(host, method, ...)
 end
 
 local function useShadowUIMinimap()
-  local get = Addon.GetCharDB
+  local get = Addon.GetSettings
   if not get then
     return true
   end

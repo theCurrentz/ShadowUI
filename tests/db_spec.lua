@@ -45,6 +45,7 @@ local character = {
   },
 }
 
+local accountDb = { profile = account, global = {} }
 _G.LibStub = function(name)
   if name == "AceAddon-3.0" then
     return { GetAddon = function() return Addon end }
@@ -52,12 +53,21 @@ _G.LibStub = function(name)
   if name == "AceDB-3.0" then
     return {
       New = function(_, dbName)
-        local profile = dbName == "ShadowUIDB" and account or character
-        return { profile = profile }
+        if dbName == "ShadowUIDB" then
+          return accountDb
+        end
+        return { profile = character }
       end,
     }
   end
 end
+
+_G.ShadowUICharDB = {
+  profileKeys = { ["Taz Westfall"] = "Default" },
+  profiles = {
+    Default = { microFadeIdle = 0.7, darkness = 0.5 },
+  },
+}
 
 assert(loadfile(root .. "core/db.lua"))()
 assert(loadfile(root .. "core/resolve.lua"))()
@@ -94,5 +104,24 @@ assert(variantLegacy.relativeTo == nil and variantLegacy.fadeIdle == 0.2,
 local charLegacy = character.layout.bar4
 assert(charLegacy.relativeTo == nil and charLegacy.iconShape == "circle",
   "Character legacy anchor is removed without changing shape")
+
+assert(accountDb.global.microFadeIdle == 0.7, "character micro fade copies to the account")
+assert(accountDb.global.darkness == 0.5, "character darkness copies to the account")
+assert(accountDb.global.settingsMigrated == true, "copied settings stay on the account")
+
+accountDb.global.settingsMigrated = nil
+accountDb.global.microFadeIdle = 1
+_G.ShadowUICharDB = { profiles = { Default = {} } }
+Addon._charSettingsSnap = nil
+Addon:MigrateCharSettings()
+assert(accountDb.global.settingsMigrated == nil, "an empty character does not finish migration")
+assert(accountDb.global.microFadeIdle == 1, "an empty character does not replace account settings")
+
+accountDb.global.settingsMigrated = true
+accountDb.global.darkness = 0.2
+_G.ShadowUICharDB = { profiles = { Default = { darkness = 0.9 } } }
+Addon._charSettingsSnap = { darkness = 0.9 }
+Addon:MigrateCharSettings()
+assert(accountDb.global.darkness == 0.2, "a later character does not replace account settings")
 
 print("db_spec OK")

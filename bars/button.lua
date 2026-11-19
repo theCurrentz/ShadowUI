@@ -23,7 +23,6 @@
           ShadowUI:RefreshActionPlacement(), ShadowUI:OnActionBarShowGrid(),
           ShadowUI:OnActionBarHideGrid(), ShadowUI:OnCursorChanged(),
           ShadowUI:LockBarButton(), ShadowUI:ApplyActionSlotLock(),
-          ShadowUI:SetActionSlotHardLock(),
           ShadowUI:PressGlowAlpha(), ShadowUI:PressGlowIsActive(),
           ShadowUI:ActionSlotSpellID(), ShadowUI:OnPressCastEvent(),
           ShadowUI:ShowPressGlow(), ShadowUI:HidePressGlow(),
@@ -889,12 +888,10 @@ function Addon:LockBarButton(button)
   if not pcall(button.RegisterForClicks, button, "AnyDown") then
     button:RegisterForClicks("AnyUp")
   end
-  local char = self.GetCharDB and self:GetCharDB()
-  local hard = char and char.hardLockActionSlots == true
   if button.DisableDragNDrop then
-    button:DisableDragNDrop(hard)
+    button:DisableDragNDrop(false)
   else
-    button:SetAttribute("LABdisableDragNDrop", hard or nil)
+    button:SetAttribute("LABdisableDragNDrop", nil)
   end
 end
 
@@ -908,12 +905,6 @@ function Addon:ApplyActionSlotLock()
       self:LockBarButton(button)
     end
   end
-end
-
-function Addon:SetActionSlotHardLock(locked)
-  local char = self:GetCharDB()
-  char.hardLockActionSlots = locked and true or false
-  self:ApplyActionSlotLock()
 end
 
 function Addon:CreateBarButton(parent, id, actionSlot)

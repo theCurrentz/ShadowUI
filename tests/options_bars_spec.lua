@@ -1,4 +1,4 @@
--- Options panel keeps Character chrome and edit sessions.
+-- Options panel keeps account settings and edit sessions.
 -- Action bars and named Profiles live off this pane.
 -- Action Slot and Micro Cluster icons stay square. Loadouts are gone.
 -- Run: lua tests/options_bars_spec.lua
@@ -36,7 +36,7 @@ end
 local char = {}
 local applied = 0
 
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return char
 end
 function Addon:ApplyAll()
@@ -80,16 +80,16 @@ assert(not registered.args.general.args.showExperienceBar, "options have no Expe
 assert(registered.args.general.args.resetLayer.name == "Reset Profile", "reset clears the Profile")
 
 registered.args.general.args.microFadeIdle.set(nil, 0.3)
-assert(char.microFadeIdle == 0.3, "Micro Cluster fade idle writes Character")
+assert(char.microFadeIdle == 0.3, "Micro Cluster fade idle writes the account")
 assert(applied == 1, "Micro Cluster fade idle applies")
 registered.args.general.args.darkness.set(nil, 0.5)
-assert(char.darkness == 0.5, "Darkness writes Character")
+assert(char.darkness == 0.5, "Darkness writes the account")
 assert(applied == 2, "Darkness applies")
 registered.args.general.args.useShadowUIMinimap.set(nil, false)
-assert(char.useShadowUIMinimap == false, "ShadowUI minimap toggle writes Character")
+assert(char.useShadowUIMinimap == false, "ShadowUI minimap toggle writes the account")
 assert(applied == 3, "ShadowUI minimap toggle applies")
 registered.args.general.args.useOneBag.set(nil, false)
-assert(char.useOneBag == false, "One bag button writes Character")
+assert(char.useOneBag == false, "One bag button writes the account")
 assert(applied == 4, "One bag button applies")
 
 assert(registered.args.fade, "options expose a Fade group")
@@ -108,15 +108,15 @@ assert(registered.args.fade.args.player, "Fade can target the Player Frame")
 assert(registered.args.fade.args.cast, "Fade can target the cast bar")
 assert(registered.args.fade.args.tracker, "Fade can target the objective tracker")
 registered.args.fade.args.bars.set(nil, true)
-assert(char.fades.bars == true, "Action bar fade writes Character")
+assert(char.fades.bars == true, "Action bar fade writes the account")
 assert(applied == 5, "Action bar fade applies")
 registered.args.fade.args.fadeIdle.set(nil, 0.25)
-assert(char.fadeIdle == 0.25, "Fade idle writes Character")
+assert(char.fadeIdle == 0.25, "Fade idle writes the account")
 assert(applied == 6, "Fade idle applies")
 registered.args.fade.args.fadeDelay.set(nil, 1.5)
-assert(char.fadeDelay == 1.5, "Fade delay writes Character")
+assert(char.fadeDelay == 1.5, "Fade delay writes the account")
 assert(applied == 7, "Fade delay applies")
 registered.args.fade.args.chat.set(nil, false)
-assert(char.fades.chat == false, "Chat fade toggle writes Character")
+assert(char.fades.chat == false, "Chat fade toggle writes the account")
 
 print("options_bars_spec OK")

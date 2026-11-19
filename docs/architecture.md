@@ -51,7 +51,7 @@ ShadowUI/
     keybinds.lua                hover-and-press Keybind Edit Mode
     layer.lua                   HUD names the session and closes Edit Mode
   options/
-    config.lua                  AceConfig panel; Character chrome, edit sessions, and resets. Bar place stays with Blizzard.
+    config.lua                  AceConfig panel; account settings, edit sessions, and resets. Bar place stays with Blizzard.
     chrome.lua                  Darken AceConfigDialog host and AceGUI controls; drop DialogBox parchment
   docs/macros/                  Macro Library (catalog.json is source; the addon does not load the sidecar). Version TBC spellbook is spells-tbc.json
 ```
@@ -90,22 +90,25 @@ Shared across characters on the account.
 }
 ```
 
-### Character (`ShadowUICharDB`)
-
-Per-character state. Layout overlays live on the Account Profile.
+`/shadowui` settings live on the account `global` table, not on a Character. The first Character that still has saved settings copies them once. A later Character does not replace them.
 
 ```lua
 {
-  hardLockActionSlots = false, -- true blocks Shift-drag between Action Slots
   useShadowUIMenu = true,      -- false leaves the micro menu and bag bar borders stock
   useOneBag = true,            -- false shows the Blizzard bag bar
   useShadowUIMinimap = true,   -- false restores the default Blizzard map
+  darkness = 1,                -- scales the Darken palette
   microFadeIdle = 1,           -- Micro Bar and Bag Bar idle when their Fade toggle is off
   fadeIdle = 0,                -- idle alpha for a Fade toggle that is on
   fadeDelay = 0,               -- seconds at full alpha before fade to idle
   fades = { chat = true, details = true }, -- other keys default off
+  minimapIcons = {},           -- dragged Minimap Icon angles
 }
 ```
+
+### Character (`ShadowUICharDB`)
+
+No `/shadowui` settings. The file remains so the one-time copy can read an older Character save. Layout overlays live on the Account Profile.
 
 Shipped defaults live in `ShadowUI.Defaults` (populated by `defaults/*.lua`), not in SavedVariables.
 
@@ -224,7 +227,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Layout Edit Mode drags Bars
   and the Stance Bar. If Details! is not loaded, `SkinDetails` does
   nothing.
-- **Blizzard chrome uses Lorti vertex colors.** Character `darkness` (default 1) scales the live
+- **Blizzard chrome uses Lorti vertex colors.** Account `darkness` (default 1) scales the live
   `DARKEN_*` palette via `RefreshDarkenPalette`. At darkness 1, `SkinDarken` sets 0.05 on unit-frame
   art, 0.14 on Target and Focus Frame Art, 0.35 on window art, and 0.2 on leftover bar/XP art, then hooks
   `SetVertexColor`, `SetTexture`, and `SetAtlas` so Blizzard cannot reset the player or target chrome. Portraits
@@ -263,7 +266,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   The minimap stays on the Forever cluster when `useShadowUIMinimap` is on (the default) ([ADR 0015](adr/0015-forever-square-minimap.md)). It uses SexyMap's square mask (`WHITE8X8`) and square icon path. A 16px 0.05 Darken fade at 0.6 alpha plus an Outer Edge replaces the compass ring. Forever `DielFrame` (day/night dial) hides and ignores the mouse so it does not cover the middle of the map. ShadowUI does not SetScript the minimap, does not cover the map face, and does not move quest blobs, Questie pins, or other hooked children. Quest and arch blob rings stay with Blizzard so node hover still works. The mouse wheel is a hook, so Blizzard and addon wheel handlers stay. The map keeps its Blizzard size and place. Cluster header widgets stay: Zone Text, Time (`TimeManagerClockButton`), calendar (`GameTimeFrame`), mail, and tracking. Hover Time Info and a click on Time still open the Blizzard Stopwatch. Forever hover zoom buttons stay. The mouse wheel zooms. After 5 seconds the map zooms out. Nova World Buffs `MinimapLayerFrame` (World Layer) sits on the bottom of the holder so the map mask does not clip it. Hide and EnableMouse on `MinimapCluster` stay off. Known map-edge buttons, including late `LFGMinimapFrame`, ItemRack, LibDBIcon, and names that contain `MinimapButton`, sit on the square path 10px outside the map. The player can drag those buttons. Quest pins, blobs, and `MinimapBackdrop` stay put. `/shadowui` can turn this off so the default Blizzard compass map stays.
 - **LibActionButton stays in the tree and is not loaded.** `CreateBarButton` returns nil. Bar frames are plain Frames. `ApplyBars` skins Blizzard ActionButtons in place and does not Hide or SetAlpha default action hosts. `ApplyAll` pcalls each step and prints the label if one fails, so skins can still run.
 - **Hotkeys are painted from binds.** `FlushPendingKeybinds` merges the live client ACTIONBUTTON / MULTIACTIONBAR / BT4 names with the profile (profile wins by name, by key, and by Action Slot), then writes `shadowUIHotkey` onto each known button. An empty Action Slot hides that Keybind label. A pickup or ACTIONBAR_SHOWGRID shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless a pickup is active; the hover binder shows the key. Priest/class files with empty `keybinds` still pick up Bartender keys from the client. Warrior shipped Keybinds win when they share a key or an Action Slot with a leftover client name.
-- **Options are Character chrome and edit-session entry.** `/shadowui` has no Action bars group and no Profiles group. Bar place stays with Blizzard. General can turn the micro and bag border shadow, One Bag, and the square minimap off. Action Slot icons keep the Blizzard shape. The AceConfigDialog host uses Darken fill and tooltip edge instead of DialogBox parchment. AceGUI controls created in that window use the same Darken. `/shadowui prune` packs Keybinds left. **Edit layout** and **Edit keybinds** stay in General.
+- **Options are account settings and edit-session entry.** `/shadowui` has no Action bars group and no Profiles group. Bar place stays with Blizzard. General can turn the micro and bag border shadow, One Bag, and the square minimap off. Action Slot icons keep the Blizzard shape. The AceConfigDialog host uses Darken fill and tooltip edge instead of DialogBox parchment. AceGUI controls created in that window use the same Darken. `/shadowui prune` packs Keybinds left. **Edit layout** and **Edit keybinds** stay in General.
 
 ## Out of scope
 

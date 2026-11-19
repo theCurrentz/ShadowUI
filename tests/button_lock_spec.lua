@@ -14,7 +14,7 @@ _G.InCombatLockdown = function() return false end
 assert(loadfile(root .. "bars/button.lua"))()
 
 local char = { hardLockActionSlots = false }
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return char
 end
 
@@ -47,11 +47,11 @@ assert(button.attrs.LABdisableDragNDrop == true, "hard lock blocks Shift-drag")
 
 char.hardLockActionSlots = false
 Addon:SetActionSlotHardLock(true)
-assert(char.hardLockActionSlots == true, "option writes character hard lock")
+assert(char.hardLockActionSlots == true, "option writes the account hard lock")
 assert(button.attrs.LABdisableDragNDrop == true, "option apply blocks drag")
 
 local dbSrc = assert(io.open(root .. "core/db.lua", "r")):read("*a")
-assert(dbSrc:find("hardLockActionSlots%s*=%s*false"), "character default is not hard locked")
+assert(dbSrc:find("hardLockActionSlots%s*=%s*false"), "account default is not hard locked")
 
 local buttonSrc = assert(io.open(root .. "bars/button.lua", "r")):read("*a")
 assert(buttonSrc:find("LockBarButton%(button%)"), "create path locks each button")

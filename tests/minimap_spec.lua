@@ -320,7 +320,7 @@ function _G.MiniMapTrackingBorder:SetVertexColor(r, g, b)
 end
 
 local char = { minimapIcons = {} }
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return char
 end
 
@@ -681,7 +681,7 @@ assert(_G.GetMinimapShape() == "SQUARE", "GetMinimapShape reports SQUARE when Sh
 assert(_G.MinimapCluster.DielFrame.hidden, "DielFrame hides again when ShadowUI minimap is on")
 
 local dbSrc = assert(io.open(root .. "core/db.lua", "r")):read("*a")
-assert(dbSrc:find("useShadowUIMinimap%s*=%s*true"), "character default uses the ShadowUI minimap")
+assert(dbSrc:find("useShadowUIMinimap%s*=%s*true"), "account default uses the ShadowUI minimap")
 local configSrc = assert(io.open(root .. "options/config.lua", "r")):read("*a")
 assert(configSrc:find("useShadowUIMinimap"), "/shadowui exposes the minimap toggle")
 

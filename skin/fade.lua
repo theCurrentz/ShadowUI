@@ -1,7 +1,7 @@
 --[[
   Purpose: One OnUpdate FadeDriver for Chat, Bars, the Micro Bar,
            the Bag Bar, Details Windows, and the Fade toggles in /shadowui.
-           Enter is a 0.017s bezier. Leave is 0.4s bezier. Character fadeDelay
+           Enter is a 0.017s bezier. Leave is 0.4s bezier. Account fadeDelay
            holds full alpha after hover, combat, or Edit Mode, then leave runs.
            Chat and Details pass their own delay. The driver is off when every
            host is at rest,
@@ -370,7 +370,7 @@ local function microFadeFrames()
 end
 
 function Addon:ApplyMicroFade()
-  local char = self.GetCharDB and self:GetCharDB()
+  local char = self.GetSettings and self:GetSettings()
   local useMenu = not char or char.useShadowUIMenu ~= false
   local active = {}
   if useMenu then
@@ -487,7 +487,7 @@ local function frameName(frame)
 end
 
 function Addon:FadeEnabled(key, defaultOn)
-  local char = self.GetCharDB and self:GetCharDB()
+  local char = self.GetSettings and self:GetSettings()
   local fades = char and char.fades
   if type(fades) == "table" and fades[key] ~= nil then
     return fades[key] and true or false
@@ -496,7 +496,7 @@ function Addon:FadeEnabled(key, defaultOn)
 end
 
 function Addon:FadeIdleAlpha()
-  local char = self.GetCharDB and self:GetCharDB()
+  local char = self.GetSettings and self:GetSettings()
   local idle = char and char.fadeIdle
   if type(idle) ~= "number" then
     return 0
@@ -505,7 +505,7 @@ function Addon:FadeIdleAlpha()
 end
 
 function Addon:FadeDelay()
-  local char = self.GetCharDB and self:GetCharDB()
+  local char = self.GetSettings and self:GetSettings()
   local delay = char and char.fadeDelay
   if type(delay) ~= "number" or delay < 0 then
     return 0

@@ -147,7 +147,7 @@ Addon:DarkenNamed({ "MissingFrameTexture" }, Addon.DARKEN_BLACK)
 Addon:DarkenFrameRegions(nil, Addon.DARKEN_BLACK)
 
 local char = { darkness = 1 }
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return char
 end
 Addon:RefreshDarkenPalette()

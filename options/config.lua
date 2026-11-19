@@ -1,5 +1,5 @@
 --[[
-  Purpose: AceConfig panel for Character chrome, edit sessions, and resets.
+  Purpose: AceConfig panel for account settings, edit sessions, and resets.
            The same table is a Blizzard Options > AddOns category.
   Deps: AceConfig-3.0, AceConfigDialog-3.0, options/nav.lua, options/scroll.lua
   Public: ShadowUI:RegisterOptions(), ShadowUI:OpenOptions()
@@ -11,18 +11,29 @@ local function fadeOn(key, defaultOn)
   if Addon.FadeEnabled then
     return Addon:FadeEnabled(key, defaultOn)
   end
-  local char = Addon:GetCharDB()
-  local fades = char and char.fades
+  local store = Addon:GetSettings()
+  local fades = store and store.fades
   if type(fades) == "table" and fades[key] ~= nil then
     return fades[key] and true or false
   end
   return defaultOn and true or false
 end
 
+local function settings()
+  return Addon:GetSettings()
+end
+
+local function saveSetting(key, value)
+  local store = settings()
+  store[key] = value
+  store.settingsMigrated = true
+end
+
 local function setFade(key, value)
-  local char = Addon:GetCharDB()
-  char.fades = char.fades or {}
-  char.fades[key] = value and true or false
+  local store = settings()
+  store.fades = store.fades or {}
+  store.fades[key] = value and true or false
+  store.settingsMigrated = true
   Addon:ApplyAll()
 end
 
@@ -63,27 +74,21 @@ local options = {
             return "Version: Forever"
           end, order = 1,
         },
-        hardLockActionSlots = {
-      type = "toggle", name = "Hard lock action slots", order = 15,
-      desc = "Block Shift-drag and Shift+Alt insert between Action Slots. A click still uses the action. Without this, bars stay locked: a click uses the action, Shift-drag moves a spell or item, and Shift+Alt drag inserts.",
-      get = function() return Addon:GetCharDB().hardLockActionSlots == true end,
-      set = function(_, value) Addon:SetActionSlotHardLock(value) end,
-    },
-    useShadowUIMenu = {
+        useShadowUIMenu = {
       type = "toggle", name = "Shadow menu and bag borders", order = 16,
       desc = "On: shadow the borders of the Blizzard micro menu and bag bar. Off: leave those bars as Blizzard draws them.",
-      get = function() return Addon:GetCharDB().useShadowUIMenu ~= false end,
+      get = function() return settings().useShadowUIMenu ~= false end,
       set = function(_, value)
-        Addon:GetCharDB().useShadowUIMenu = value and true or false
+        saveSetting("useShadowUIMenu", value and true or false)
         Addon:ApplyAll()
       end,
     },
     useOneBag = {
       type = "toggle", name = "One bag button", order = 16.02,
       desc = "On: hide the bag bar and show one bag icon in the backpack's place. A click opens every bag. Off: show the Blizzard bag bar.",
-      get = function() return Addon:GetCharDB().useOneBag ~= false end,
+      get = function() return settings().useOneBag ~= false end,
       set = function(_, value)
-        Addon:GetCharDB().useOneBag = value and true or false
+        saveSetting("useOneBag", value and true or false)
         Addon:ApplyAll()
       end,
     },
@@ -92,14 +97,14 @@ local options = {
       desc = "How dark Blizzard chrome is. Higher is darker. 1 is the shipped Lorti look. 0 leaves chrome native white.",
       min = 0, max = 1, step = 0.05,
       get = function()
-        local darkness = Addon:GetCharDB().darkness
+        local darkness = settings().darkness
         if darkness == nil then
           return 1
         end
         return darkness
       end,
       set = function(_, value)
-        Addon:GetCharDB().darkness = value
+        saveSetting("darkness", value)
         if Addon.RefreshDarkenPalette then
           Addon:RefreshDarkenPalette()
         end
@@ -111,23 +116,23 @@ local options = {
       desc = "Idle alpha for the Blizzard micro menu and bag bar. 1 keeps them fully visible.",
       min = 0, max = 1, step = 0.05,
       get = function()
-        local idle = Addon:GetCharDB().microFadeIdle
+        local idle = settings().microFadeIdle
         if idle == nil then
           return 1
         end
         return idle
       end,
       set = function(_, value)
-        Addon:GetCharDB().microFadeIdle = value
+        saveSetting("microFadeIdle", value)
         Addon:ApplyAll()
       end,
     },
     useShadowUIMinimap = {
       type = "toggle", name = "Use ShadowUI minimap", order = 16.2,
       desc = "On: square the Forever minimap and replace the compass with a Darken fade. Off: use the default Blizzard map.",
-      get = function() return Addon:GetCharDB().useShadowUIMinimap ~= false end,
+      get = function() return settings().useShadowUIMinimap ~= false end,
       set = function(_, value)
-        Addon:GetCharDB().useShadowUIMinimap = value and true or false
+        saveSetting("useShadowUIMinimap", value and true or false)
         Addon:ApplyAll()
       end,
     },
@@ -168,14 +173,14 @@ local options = {
           desc = "Idle alpha for a Fade toggle that is on. 0 hides the frame until hover, combat, or Edit Mode. 1 keeps it visible. Chat and Details keep their own idle.",
           min = 0, max = 1, step = 0.05,
           get = function()
-            local idle = Addon:GetCharDB().fadeIdle
+            local idle = settings().fadeIdle
             if idle == nil then
               return 0
             end
             return idle
           end,
           set = function(_, value)
-            Addon:GetCharDB().fadeIdle = value
+            saveSetting("fadeIdle", value)
             Addon:ApplyAll()
           end,
         },
@@ -184,14 +189,14 @@ local options = {
           desc = "Seconds a frame stays fully opaque after the pointer leaves, combat ends, or Edit Mode ends. Then it fades to Fade idle. 0 starts that fade at once. Chat and Details keep their own delay.",
           min = 0, max = 30, step = 0.5,
           get = function()
-            local delay = Addon:GetCharDB().fadeDelay
+            local delay = settings().fadeDelay
             if delay == nil then
               return 0
             end
             return delay
           end,
           set = function(_, value)
-            Addon:GetCharDB().fadeDelay = value
+            saveSetting("fadeDelay", value)
             Addon:ApplyAll()
           end,
         },

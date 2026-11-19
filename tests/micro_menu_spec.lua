@@ -123,7 +123,7 @@ for _, name in ipairs(names) do
 end
 
 local char = { useShadowUIMenu = true }
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return char
 end
 _G.UpdateMicroButtons = function() end

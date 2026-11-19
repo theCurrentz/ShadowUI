@@ -13,7 +13,7 @@ local BAG_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
 local BAG_CROP = 0.08
 
 function Addon:UseOneBag()
-  local get = self.GetCharDB
+  local get = self.GetSettings
   if not get then
     return true
   end
@@ -266,7 +266,7 @@ function Addon:MicroBarFrames()
 end
 
 local function useShadow()
-  local get = Addon.GetCharDB
+  local get = Addon.GetSettings
   if not get then
     return true
   end

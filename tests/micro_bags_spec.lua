@@ -169,7 +169,7 @@ character.width = 28
 character.height = 58
 
 local char = { useShadowUIMenu = true }
-function Addon:GetCharDB()
+function Addon:GetSettings()
   return char
 end
 
@@ -256,8 +256,8 @@ assert(one.shown ~= false, "One Bag shows the bag icon again")
 assert(one.shadowUIOuter.shown == false, "shadow off leaves the bag icon without an Outer Edge")
 
 local dbSrc = assert(io.open(root .. "core/db.lua", "r")):read("*a")
-assert(dbSrc:find("useShadowUIMenu%s*=%s*true"), "character default shadows the menu and bag borders")
-assert(dbSrc:find("useOneBag%s*=%s*true"), "character default uses One Bag")
+assert(dbSrc:find("useShadowUIMenu%s*=%s*true"), "account default shadows the menu and bag borders")
+assert(dbSrc:find("useOneBag%s*=%s*true"), "account default uses One Bag")
 local configSrc = assert(io.open(root .. "options/config.lua", "r")):read("*a")
 assert(configSrc:find("Shadow menu and bag borders"), "/shadowui names the border shadow toggle")
 assert(configSrc:find("One bag button"), "/shadowui names the One Bag toggle")

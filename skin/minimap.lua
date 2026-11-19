@@ -121,7 +121,7 @@ for name in pairs(HEADER) do
 end
 
 local function useShadowUIMinimap()
-  local get = Addon.GetCharDB
+  local get = Addon.GetSettings
   if not get then
     return true
   end
@@ -571,7 +571,7 @@ local function watchMinimap()
 end
 
 local function savedIcons()
-  local get = Addon.GetCharDB
+  local get = Addon.GetSettings
   if not get then
     return {}
   end
@@ -743,6 +743,13 @@ makeMovable = function(frame)
       local name = regionName(frame)
       if name then
         savedIcons()[name] = angle
+        local get = Addon.GetSettings
+        if get then
+          local store = get(Addon)
+          if store then
+            store.settingsMigrated = true
+          end
+        end
       end
       parkIcon(frame, angle)
     end)
