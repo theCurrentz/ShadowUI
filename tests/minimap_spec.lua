@@ -189,6 +189,8 @@ local function fakeFrame(name)
     function tex:SetColorTexture(r, g, b, a)
       self.r, self.g, self.b, self.a = r, g, b, a
     end
+    function tex:SetWidth(width) self.width = width end
+    function tex:SetHeight(height) self.height = height end
     function tex:Hide() self.hidden = true end
     function tex:Show() self.hidden = false end
     frame.backdrop = tex
@@ -365,13 +367,18 @@ local box = _G.ShadowUIMinimapHolder
 local cluster = _G.MinimapCluster
 local map = _G.Minimap
 local container = _G.MinimapContainer
-local fill = box and box.shadowUIBackdrop
+local rim = box and box.shadowUIRim
 assert(box, "Darken fade lives on a holder behind the Forever map")
 assert(_G.GetMinimapShape() == "SQUARE", "GetMinimapShape reports SQUARE for LibDBIcon")
-assert(fill, "minimap keeps a chrome fill")
-assert(fill.r == 0.05 and fill.g == 0.05 and fill.b == 0.05, "minimap chrome is Lorti darkest")
-assert(fill.a == 0.6, "Darken fade is translucent")
-assert(fill.all == box, "fill is the square holder")
+assert(rim and #rim == 4, "Darken fade is a 16px rim")
+assert(rim[1].r == 0.05 and rim[1].g == 0.05 and rim[1].b == 0.05, "minimap chrome is Lorti darkest")
+assert(rim[1].a == 0.6, "Darken fade is translucent")
+for i = 1, #rim do
+  assert(not rim[i].all, "the fade does not cover the map face")
+end
+assert(rim[1].height == 16 and rim[2].height == 16, "top and bottom fade are 16px")
+assert(rim[3].width == 16 and rim[4].width == 16, "side fade is 16px")
+assert(box.level < map:GetFrameLevel(), "fade sits behind the map")
 assert(map.parent == container, "map stays on the Forever cluster")
 assert(map.width == 198 and map.height == 198, "do not resize the Forever map")
 assert(box.parent == container, "Darken fade follows the map host")

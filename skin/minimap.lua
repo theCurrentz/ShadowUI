@@ -1,9 +1,10 @@
 --[[
   Purpose: Square the Forever Blizzard minimap in place. Hide the compass ring
            and the Forever day/night dial (DielFrame), which sits on the map
-           face and blocks pings. A Darken fade square plus Outer Edge sits
-           behind the map. Cluster header widgets stay: Zone Text, Time,
-           calendar, mail, tracking. Map-edge icons sit on the SexyMap square
+           face and blocks pings. A 16px Darken fade rim plus Outer Edge sits
+           behind the map. The rim does not cover the map face. Cluster header
+           widgets stay: Zone Text, Time, calendar, mail, tracking. Map-edge
+           icons sit on the SexyMap square
            path, including late LFG, ItemRack, and LibDBIcon buttons. World
            Layer from Nova World Buffs sits on the bottom of the holder. The
            mouse wheel zooms. After 5 seconds the map zooms out. Left-click
@@ -323,6 +324,36 @@ local function muteBlobRing()
   pcall(Minimap.SetQuestBlobRingAlpha, Minimap, 0)
 end
 
+local function paintStrip(tex, black)
+  if tex and tex.SetColorTexture then
+    tex:SetColorTexture(black[1], black[2], black[3], FILL)
+  end
+end
+
+local function placeRim(box)
+  local rim = box and box.shadowUIRim
+  if not rim then
+    return
+  end
+  local top, bottom, left, right = rim[1], rim[2], rim[3], rim[4]
+  top:ClearAllPoints()
+  top:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
+  top:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
+  top:SetHeight(BUFFER)
+  bottom:ClearAllPoints()
+  bottom:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 0)
+  bottom:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
+  bottom:SetHeight(BUFFER)
+  left:ClearAllPoints()
+  left:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -BUFFER)
+  left:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, BUFFER)
+  left:SetWidth(BUFFER)
+  right:ClearAllPoints()
+  right:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -BUFFER)
+  right:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, BUFFER)
+  right:SetWidth(BUFFER)
+end
+
 local function ensureHolder()
   if holder then
     return holder
@@ -330,23 +361,40 @@ local function ensureHolder()
   holder = CreateFrame("Frame", "ShadowUIMinimapHolder", UIParent)
   holder:SetFrameStrata("BACKGROUND")
   if holder.SetFrameLevel then
-    holder:SetFrameLevel(1)
+    holder:SetFrameLevel(0)
   end
-  -- Fixed strata draws this frame at the cursor until the map has a rect.
-  local fill = holder:CreateTexture(nil, "BACKGROUND", nil, -8)
-  holder.shadowUIBackdrop = fill
-  fill:SetAllPoints(holder)
-  local black = Addon.DARKEN_BLACK or { 0.05, 0.05, 0.05 }
-  fill:SetColorTexture(black[1], black[2], black[3], FILL)
+  -- A full-square fill sits on the map face once this frame is no longer
+  -- locked behind it. Draw only the 16px rim. Do not SetFixedFrameStrata:
+  -- a locked frame draws on the cursor until the map has a rect.
+  local rim = {}
+  for i = 1, 4 do
+    rim[i] = holder:CreateTexture(nil, "BACKGROUND", nil, -8)
+  end
+  holder.shadowUIRim = rim
+  holder.shadowUIBackdrop = rim[1]
   return holder
 end
 
 local function paintHolderFade()
-  if not holder or not holder.shadowUIBackdrop then
+  if not holder or not holder.shadowUIRim then
     return
   end
   local black = Addon.DARKEN_BLACK or { 0.05, 0.05, 0.05 }
-  holder.shadowUIBackdrop:SetColorTexture(black[1], black[2], black[3], FILL)
+  for i = 1, #holder.shadowUIRim do
+    paintStrip(holder.shadowUIRim[i], black)
+  end
+  placeRim(holder)
+end
+
+local function seatBehindMap()
+  if not holder or not holder.SetFrameLevel or not Minimap or not Minimap.GetFrameLevel then
+    return
+  end
+  local level = (Minimap:GetFrameLevel() or 1) - 1
+  if level < 0 then
+    level = 0
+  end
+  holder:SetFrameLevel(level)
 end
 
 keepHolder = function()
@@ -373,6 +421,7 @@ keepHolder = function()
     native(holder, "SetPoint", "CENTER", Minimap, "CENTER")
     holder._shadowUIAnchored = true
   end
+  seatBehindMap()
   placing = false
 end
 
