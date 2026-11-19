@@ -1,9 +1,9 @@
 --[[
   Purpose: On Forever, skin Blizzard ActionButtons in place. Do not create
            LibActionButton Bars. Do not SetPoint, Hide, or EnableMouse on
-           those hosts. Chrome is a blackened slot rim, dimmed empty-slot
-           art, and an Outer Edge. The ability icon and its IconMask stay
-           at Blizzard size.
+           those hosts. Chrome is a 2px icon mask and a matching 2px Outer
+           Edge. The Blizzard rim is cleared. Empty-slot art stays dimmed.
+           The ability icon stays at Blizzard size.
            Cooldowns, glows, Flash, equipped Border, and spell alerts stay native.
            Empty slots follow Blizzard show state so Outer Edge does not stay.
            Do not write keys on those hosts or replace Blizzard action-button

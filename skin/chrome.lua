@@ -10,9 +10,9 @@
          outer_shadow.tga is white RGB. PaintOuterChrome tints it black. BackdropTemplate
          ApplyBackdrop resets that tint to white. A secret frame size skips
          SetupTextureCoordinates so loot cannot divide that width. Circle,
-         diamond, and roundrect Outer Edge use matching drop textures instead
-         of the 9-slice. Roundrect is a 2:1 ring so a meter well does not
-         stretch square corner quads.
+         diamond, roundrect, and slot Outer Edge use matching drop textures
+         instead of the 9-slice. Roundrect is a 2:1 ring so a meter well does
+         not stretch square corner quads. Slot is the 2px action-icon stroke.
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")

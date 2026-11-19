@@ -1,9 +1,10 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
-           Skin Forever Blizzard ActionButtons lightly: the icon, IconMask, cooldowns,
-           hover and checked glows, Flash, equipped Border, and spell alerts stay
-           native. Only the slot rim is blackened and the empty-slot art dimmed,
-           under an Outer Edge.
+           Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
+           glows, Flash, equipped Border, and spell alerts stay native. The ability
+           icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask, and
+           a 2px Outer Edge follows that same corner. The Blizzard rim stays clear
+           so its deeper corner does not sit on the icon. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -60,6 +61,12 @@ local HOTKEY_FLAGS = "THICKOUTLINE"
 local COUNT_SIZE = 15
 local COUNT_OFFSET_X = -3
 local COUNT_OFFSET_Y = 3
+-- mask_slot.tga is 160px with an 8px corner. outer_slot.tga adds that same
+-- 8px as a stroke (outer radius 16 on a 176px canvas). On a 40px button both
+-- are 2px, and the stroke sits just outside the icon.
+local SLOT_RADIUS = 2
+local SLOT_REF = 40
+local MASK_WRAP = "CLAMPTOBLACKADDITIVE"
 local MOUSE_BUTTONS = {
   "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5",
 }
@@ -647,9 +654,41 @@ local function showEmptyActionSlot()
   return Addon:ShouldShowEmptyActionSlots()
 end
 
+-- GetWidth is SecretWhenAnchoringSecret. A secret width skips the scale
+-- and keeps the 2px pad that matches a 40px button.
+local function slotPad(button)
+  local width = button.GetWidth and button:GetWidth()
+  if issecretvalue and issecretvalue(width) then
+    return SLOT_RADIUS
+  end
+  if type(width) ~= "number" or width <= 0 then
+    return SLOT_RADIUS
+  end
+  return width / SLOT_REF * SLOT_RADIUS
+end
+
+local function placeSlotEdge(button, outer)
+  if not outer or not outer.SetPoint then
+    return
+  end
+  local pad = slotPad(button)
+  if outer.ClearAllPoints then
+    outer:ClearAllPoints()
+  end
+  outer:SetPoint("TOPLEFT", button, "TOPLEFT", -pad, pad)
+  outer:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", pad, -pad)
+end
+
 local function paintOuterEdge(button)
-  local outer = Addon:ApplyOuterChrome(button, "square")
+  local shape = "square"
+  if isDefaultActionButton(button) then
+    shape = "slot"
+  end
+  local outer = Addon:ApplyOuterChrome(button, shape)
   placeActionOuter(button, outer)
+  if shape == "slot" then
+    placeSlotEdge(button, outer)
+  end
   if outer and outer.Show then
     outer:Show()
   end
@@ -783,26 +822,117 @@ local function hideMacroName(button)
   end
 end
 
--- Only the rim and the empty-slot art. The icon, IconMask, glows, Flash,
--- Border, and spell alerts carry Blizzard feedback and stay native.
--- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
+-- Empty-slot art only. The Blizzard rim is a deeper rounded frame. Clearing
+-- it lets the 2px Outer Edge be the only border on the icon.
 local function darkenDefaultArt(button)
   if not Addon.LockVertex then
     return
   end
-  local rim, well = Addon.DARKEN_BLACK, Addon.DARKEN_BAR
-  local name = buttonName(button)
-  Addon:LockVertex(button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()), rim)
-  Addon:LockVertex(button.PushedTexture or (button.GetPushedTexture and button:GetPushedTexture()), rim)
+  local well = Addon.DARKEN_BAR
   Addon:LockVertex(button.SlotArt, well)
   Addon:LockVertex(button.SlotBackground, well)
+end
+
+local function clearRoundedRim(region)
+  if not region or not region.SetVertexColor then
+    return
+  end
+  region:SetVertexColor(0, 0, 0, 0)
+  if region._shadowUIClearRim or not hooksecurefunc then
+    return
+  end
+  region._shadowUIClearRim = true
+  local function keep(self)
+    if self._shadowUIPainting then
+      return
+    end
+    self._shadowUIPainting = true
+    self:SetVertexColor(0, 0, 0, 0)
+    self._shadowUIPainting = nil
+  end
+  hooksecurefunc(region, "SetVertexColor", function(self, nr, ng, nb, na)
+    if self._shadowUIPainting or (nr == 0 and ng == 0 and nb == 0 and na == 0) then
+      return
+    end
+    keep(self)
+  end)
+  if region.SetTexture then
+    hooksecurefunc(region, "SetTexture", keep)
+  end
+  if region.SetAtlas then
+    hooksecurefunc(region, "SetAtlas", keep)
+  end
+end
+
+local function clearDefaultRim(button)
+  local name = buttonName(button)
+  clearRoundedRim(button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()))
+  clearRoundedRim(button.PushedTexture or (button.GetPushedTexture and button:GetPushedTexture()))
   local floating = button.FloatingBG
   if not floating and name then
     floating = _G[name .. "FloatingBG"]
   end
-  Addon:LockVertex(floating, rim)
+  clearRoundedRim(floating)
   if name then
-    Addon:LockVertex(_G[name .. "NormalTexture2"], rim)
+    clearRoundedRim(_G[name .. "NormalTexture2"])
+  end
+end
+
+local function defaultIcon(button)
+  local icon = button.icon or button.Icon
+  if icon then
+    return icon
+  end
+  local name = buttonName(button)
+  if name then
+    return _G[name .. "Icon"]
+  end
+  return nil
+end
+
+local function applySlotMask(button)
+  local icon = defaultIcon(button)
+  if not icon then
+    return
+  end
+  if button.IconMask and icon.RemoveMaskTexture then
+    pcall(icon.RemoveMaskTexture, icon, button.IconMask)
+  end
+  local file = Addon.SlotMaskFile and Addon:SlotMaskFile()
+  if not file then
+    return
+  end
+  local mask = button.shadowUISlotMask
+  if not mask and button.CreateMaskTexture then
+    mask = button:CreateMaskTexture()
+    button.shadowUISlotMask = mask
+  end
+  if mask then
+    if mask.SetTexture then
+      mask:SetTexture(file, MASK_WRAP, MASK_WRAP)
+    end
+    if mask.SetAllPoints then
+      mask:SetAllPoints(icon)
+    end
+    if mask.Show then
+      mask:Show()
+    end
+    if icon.AddMaskTexture then
+      if icon.RemoveMaskTexture then
+        pcall(icon.RemoveMaskTexture, icon, mask)
+      end
+      icon:AddMaskTexture(mask)
+    end
+  elseif icon.SetMask then
+    icon:SetMask(file)
+  end
+  if hooksecurefunc and icon.AddMaskTexture and not button.shadowUISlotHook then
+    button.shadowUISlotHook = true
+    hooksecurefunc(icon, "AddMaskTexture", function(self, added)
+      if added and added == button.IconMask and self.RemoveMaskTexture then
+        pcall(self.RemoveMaskTexture, self, button.IconMask)
+      end
+    end)
   end
 end
 
@@ -811,6 +941,8 @@ end
 local function skinDefaultButton(button)
   Addon:PaintEmptySlotVisibility(button)
   darkenDefaultArt(button)
+  clearDefaultRim(button)
+  applySlotMask(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)
   local count = button.Count

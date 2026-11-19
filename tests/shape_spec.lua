@@ -163,6 +163,10 @@ assert(Addon:OuterEdgeFile("diamond"):find("outer_shadow_diamond", 1, true),
   "diamond Outer Edge uses the diamond drop")
 assert(Addon:OuterEdgeFile("roundrect"):find("outer_shadow_roundrect", 1, true),
   "roundrect Outer Edge uses the rounded 9-slice drop")
+assert(Addon:SlotMaskFile():find("mask_slot", 1, true),
+  "action icons use the 2px slot mask")
+assert(Addon:OuterEdgeFile("slot"):find("outer_slot", 1, true),
+  "action Outer Edge uses the matching slot stroke")
 
 local bar1 = { iconShape = "circle", name = "ShadowUIBar1" }
 local bar2 = { iconShape = "diamond", name = "ShadowUIBar2" }
@@ -281,8 +285,8 @@ function stance:GetName() return "StanceButton1" end
 function stance:IsShown() return true end
 stance.icon.GetTexture = function() return "Interface\\Icons\\Ability_Warrior_OffensiveStance" end
 Addon:SkinStanceButton(stance)
-assert(stance.shadowUIOuterShape == "square" or stance.shadowUIOuterShape == nil,
-  "Stance buttons stay square")
+assert(stance.shadowUIOuterShape == "slot",
+  "Stance buttons use the shared slot corner")
 assert(stance.shadowUIShape == nil or stance.shadowUIShape == "square",
   "Stance buttons do not take Bar iconShape")
 
@@ -334,6 +338,8 @@ local media = {
   "media/outer_shadow_circle.tga",
   "media/outer_shadow_diamond.tga",
   "media/outer_shadow_roundrect.tga",
+  "media/mask_slot.tga",
+  "media/outer_slot.tga",
 }
 for _, path in ipairs(media) do
   local f = io.open(root .. path, "rb")
@@ -355,5 +361,15 @@ assert(tgaAlpha("media/mask_roundrect_square_left.tga", 0, 0) == 255,
   "Player meter mask keeps the portrait-facing left corner square")
 assert(tgaAlpha("media/mask_roundrect_square_left.tga", 127, 0) < 255,
   "Player meter mask rounds the outside right corner")
+local slotW, slotH = tgaSize("media/mask_slot.tga")
+assert(slotW == 160 and slotH == 160, "slot mask is square")
+assert(tgaAlpha("media/mask_slot.tga", 0, 0) == 0, "slot mask cuts the corner")
+assert(tgaAlpha("media/mask_slot.tga", 80, 0) == 255, "slot mask keeps the flat edge")
+assert(tgaAlpha("media/mask_slot.tga", 8, 0) == 255, "slot mask corner ends at 8px")
+local edgeW, edgeH = tgaSize("media/outer_slot.tga")
+assert(edgeW == 176 and edgeH == 176, "slot border includes the 8px stroke")
+assert(tgaAlpha("media/outer_slot.tga", 0, 0) == 0, "slot border corner is open")
+assert(tgaAlpha("media/outer_slot.tga", 88, 88) == 0, "slot border center stays hollow")
+assert(tgaAlpha("media/outer_slot.tga", 88, 4) == 255, "slot border stroke is solid")
 
 print("shape_spec OK")

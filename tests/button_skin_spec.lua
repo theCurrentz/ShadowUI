@@ -2,9 +2,9 @@
 -- hover/press colour overlay, a GCD clock swipe, a 4px Lorti outer edge, and a
 -- press overlay that snaps off on up and stays through a player cast.
 -- The icon must not fill the whole button or the chrome is covered.
--- A Blizzard ActionButton keeps its native icon, IconMask, hover, checked,
--- Flash, and equipped Border. Only the slot rim and slot art are blackened.
--- It gets the same Outer Edge.
+-- A Blizzard ActionButton keeps its native icon size, hover, checked,
+-- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
+-- mask, the Blizzard rim is cleared, and the Outer Edge uses that same corner.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
 -- Keybind Edit Mode hides slot Keybind labels unless a pickup is active.
@@ -53,13 +53,38 @@ _G.CreateFrame = function(_, _, parent, template)
   function frame:ApplyBackdrop()
     self.border = { 1, 1, 1, 1 }
   end
+  function frame:CreateTexture()
+    local tex = { points = {}, r = 1, g = 1, b = 1, a = 1, shown = true }
+    function tex:SetTexture(path)
+      self.texture = path
+      self.file = path
+    end
+    function tex:SetAllPoints(owner) self.all = owner end
+    function tex:SetVertexColor(r, g, b, a)
+      self.r, self.g, self.b = r, g, b
+      if a ~= nil then
+        self.a = a
+      end
+    end
+    function tex:Show() self.shown = true end
+    function tex:Hide() self.shown = false end
+    return tex
+  end
   return frame
 end
 
 local function fakeTex()
   local tex = { points = {}, r = 1, g = 1, b = 1, shown = true }
   function tex:SetTexture(path) self.texture = path end
-  function tex:RemoveMaskTexture(mask) self.removedMask = mask end
+  function tex:RemoveMaskTexture(mask)
+    self.removedMasks = self.removedMasks or {}
+    self.removedMasks[#self.removedMasks + 1] = mask
+    self.removedMask = mask
+  end
+  function tex:AddMaskTexture(mask)
+    self.masks = self.masks or {}
+    self.masks[#self.masks + 1] = mask
+  end
   function tex:SetAlpha(a) self.a = a end
   function tex:Hide() self.hidden = true self.shown = false end
   function tex:Show() self.hidden = false self.shown = true end
@@ -73,7 +98,7 @@ local function fakeTex()
   end
   function tex:SetVertexColor(r, g, b, a)
     self.r, self.g, self.b = r, g, b
-    if a then
+    if a ~= nil then
       self.a = a
     end
   end
@@ -203,6 +228,7 @@ local barHost = { name = "ShadowUIBar1" }
 function button:GetParent() return barHost end
 
 assert(loadfile(root .. "core/keybinds.lua"))()
+assert(loadfile(root .. "skin/shape.lua"))()
 assert(loadfile(root .. "skin/chrome.lua"))()
 assert(loadfile(root .. "skin/darken.lua"))()
 assert(loadfile(root .. "bars/button.lua"))()
@@ -559,6 +585,12 @@ end
 function blizz:CreateTexture()
   return fakeTex()
 end
+function blizz:CreateMaskTexture()
+  return fakeTex()
+end
+function blizz:GetWidth()
+  return 40
+end
 local iconMask = fakeTex()
 function iconMask:Hide()
   error("Hide is protected")
@@ -584,12 +616,31 @@ end
 assert(#blizz.icon.points == 0 and not blizz.icon.all,
   "a Blizzard icon keeps its native size")
 assert(blizz.icon.crop == nil, "a Blizzard icon keeps its native TexCoord (no crop zoom)")
-assert(blizz.icon.removedMask == nil, "a Blizzard icon keeps its IconMask")
-assert(isTinted(blizz.NormalTexture, 0.05), "the Blizzard slot rim is blackened, not stripped")
-assert(isTinted(blizz.PushedTexture, 0.05), "the Blizzard pressed rim is blackened, not stripped")
-assert(isTinted(blizz.FloatingBG, 0.05), "FloatingBG is blackened like DarkMode Forever")
-assert(isTinted(_G.ActionButton1NormalTexture2, 0.05),
-  "NormalTexture2 is blackened like DarkMode Forever")
+local droppedIconMask = false
+for _, mask in ipairs(blizz.icon.removedMasks or {}) do
+  if mask == iconMask then
+    droppedIconMask = true
+  end
+end
+assert(droppedIconMask, "a Blizzard icon drops the rounded IconMask")
+assert(blizz.shadowUISlotMask and blizz.shadowUISlotMask.texture:find("mask_slot", 1, true),
+  "a Blizzard icon uses the 2px slot mask")
+assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowUISlotMask,
+  "the slot mask is applied to the icon")
+local function isCleared(tex)
+  return tex.shown ~= false and tex.texture == nil and tex.a == 0
+    and tex.r == 0 and tex.g == 0 and tex.b == 0
+end
+assert(isCleared(blizz.NormalTexture), "the Blizzard rounded rim is cleared")
+assert(isCleared(blizz.PushedTexture), "the Blizzard pressed rim is cleared")
+assert(isCleared(blizz.FloatingBG), "FloatingBG is cleared with the rounded rim")
+assert(isCleared(_G.ActionButton1NormalTexture2),
+  "NormalTexture2 is cleared with the rounded rim")
+local blizzOuter = blizz.shadowUIOuter
+assert(blizzOuter.shadowUIDrop and blizzOuter.shadowUIDrop.file:find("outer_slot", 1, true),
+  "the Blizzard Outer Edge uses the shared slot corner")
+assert(blizzOuter.points[#blizzOuter.points - 1][4] == -2,
+  "the Blizzard Outer Edge sits 2px outside a 40px icon")
 -- Lighter than the rim so an empty drop target still reads as a slot.
 assert(isTinted(blizz.SlotArt, 0.2), "Blizzard empty-slot art is dimmed")
 assert(isTinted(blizz.SlotBackground, 0.2), "the Blizzard slot background is dimmed")
@@ -597,7 +648,7 @@ assert(isNative(blizz.HighlightTexture), "the Blizzard hover glow stays native")
 assert(isNative(blizz.CheckedTexture), "the Blizzard checked glow stays native")
 assert(isNative(blizz.Flash), "the Blizzard attack Flash stays native")
 assert(isNative(blizz.Border), "the Blizzard equipped Border stays native")
-assert(blizz.shadowUIChrome == nil, "the blackened rim replaces the Darken fill")
+assert(blizz.shadowUIChrome == nil, "the shared Outer Edge replaces the Darken fill")
 
 blizz.icon.shown = false
 Addon:SkinBarButton(blizz)

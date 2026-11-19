@@ -7,25 +7,32 @@
            the glow so a 4px inset stays a circle or diamond. A drawable
            CreateTexture overlay is not a mask.
   Deps: ShadowUI addon table; media/mask_diamond.tga; media/mask_roundrect.tga;
+        media/mask_slot.tga; media/outer_slot.tga;
         media/outer_shadow_roundrect.tga (2:1 drop); Blizzard TempPortraitAlphaMask
   Public: ShadowUI:IconMaskFile(), ShadowUI:RoundRectMaskFile(),
-          ShadowUI:OuterEdgeFile(), ShadowUI:ApplyIconShape()
+          ShadowUI:SlotMaskFile(), ShadowUI:OuterEdgeFile(), ShadowUI:ApplyIconShape()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local CIRCLE_MASK = "Interface\\CharacterFrame\\TempPortraitAlphaMask"
 local DIAMOND_MASK = "Interface\\AddOns\\ShadowUI\\media\\mask_diamond"
 local ROUND_MASK = "Interface\\AddOns\\ShadowUI\\media\\mask_roundrect"
+local SLOT_MASK = "Interface\\AddOns\\ShadowUI\\media\\mask_slot"
 local MASK_WRAP = "CLAMPTOBLACKADDITIVE"
 local OUTER = {
   square = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow",
   circle = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow_circle",
   diamond = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow_diamond",
   roundrect = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow_roundrect",
+  slot = "Interface\\AddOns\\ShadowUI\\media\\outer_slot",
 }
 
 function Addon:RoundRectMaskFile()
   return ROUND_MASK
+end
+
+function Addon:SlotMaskFile()
+  return SLOT_MASK
 end
 
 function Addon:IconMaskFile(shape)

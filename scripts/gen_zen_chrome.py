@@ -139,6 +139,45 @@ def mask_roundrect() -> tuple[bytes, int, int]:
     return bytes(buf), width, height
 
 
+def mask_slot() -> tuple[bytes, int, int]:
+    # 8px on 160 is 2px on a 40px action icon. outer_slot uses the same radius.
+    size = 160
+    radius = 8.0
+    buf = bytearray(size * size * 4)
+    for y in range(size):
+        for x in range(size):
+            dx = min(x + 0.5, size - (x + 0.5))
+            dy = min(y + 0.5, size - (y + 0.5))
+            if dx >= radius or dy >= radius:
+                alpha = 255
+            else:
+                dist = math.hypot(radius - dx, radius - dy)
+                alpha = int(max(0, min(255, round(255 * (radius + 0.5 - dist)))))
+            index = (y * size + x) * 4
+            buf[index : index + 4] = bytes((255, 255, 255, alpha))
+    return bytes(buf), size, size
+
+
+def outer_slot() -> tuple[bytes, int, int]:
+    # 176 = 160 icon + 8px stroke on each side. Inner radius 8, outer radius 16,
+    # so the stroke is concentric with mask_slot. On a 40px button the pad is 2px.
+    size = 176
+    cx = cy = (size - 1) / 2.0
+    buf = bytearray(size * size * 4)
+    for y in range(size):
+        for x in range(size):
+            dx = x - cx
+            dy = y - cy
+            inner = sdf_roundrect(dx, dy, 160, 160, 8)
+            outer = sdf_roundrect(dx, dy, 176, 176, 16)
+            inside_outer = max(0.0, min(1.0, 0.5 - outer))
+            outside_inner = max(0.0, min(1.0, inner + 0.5))
+            alpha = int(round(255 * inside_outer * outside_inner))
+            index = (y * size + x) * 4
+            buf[index : index + 4] = bytes((0, 0, 0, alpha))
+    return bytes(buf), size, size
+
+
 def mask_roundrect_square_left() -> tuple[bytes, int, int]:
     """Square left edge and 2px right corners for the Player Unit Meter Stack."""
     width, height = 128, 64
@@ -172,6 +211,10 @@ def main() -> None:
     write_tga(os.path.join(ROOT, "mask_roundrect.tga"), width, height, pixels)
     pixels, width, height = mask_roundrect_square_left()
     write_tga(os.path.join(ROOT, "mask_roundrect_square_left.tga"), width, height, pixels)
+    pixels, width, height = mask_slot()
+    write_tga(os.path.join(ROOT, "mask_slot.tga"), width, height, pixels)
+    pixels, width, height = outer_slot()
+    write_tga(os.path.join(ROOT, "outer_slot.tga"), width, height, pixels)
     pixels, width, height = outer_shadow("circle")
     write_tga(os.path.join(ROOT, "outer_shadow_circle.tga"), width, height, pixels)
     pixels, width, height = outer_shadow("diamond")

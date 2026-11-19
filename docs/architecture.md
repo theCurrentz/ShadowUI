@@ -20,7 +20,7 @@ ShadowUI/
     catalog.lua                 generated Warrior deck macro bodies
     classes/*.lua               sparse class deltas (mage firstSlot, Warrior stance layout, keys, and deck)
   bars/
-    button.lua                  Blizzard ActionButton chrome (blackened rim, Outer Edge, native icon and effects); empty Action Slots stay hidden except during Keybind Edit Mode or an Action Slot pickup; a pickup shows every Keybind
+    button.lua                  Blizzard ActionButton chrome (2px shared corner, Outer Edge, native icon size and effects); empty Action Slots stay hidden except during Keybind Edit Mode or an Action Slot pickup; a pickup shows every Keybind
     grid.lua                    snap a Bar size to columns and rows that fill the slot count
     bar.lua                     unused LAB bar frames (CreateBarButton returns nil)
     slotshift.lua               Shift and Prune packs Keybinds left; does not read Action Slots
@@ -245,10 +245,11 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Player, Target, and Focus Frame Art use a border-shadow atlas (`media/frameart`). The border
   keeps its outer shadow. The inner shadow on the health and mana wells is gone, including
   elite, rare, rare-elite, minus, and no-level art.
-  Blizzard action buttons (including pet, stance, and override) keep the native icon and IconMask.
+  Blizzard action buttons (including pet, stance, and override) keep the native icon size.
+  A 2px mask (`media/mask_slot.tga`) replaces the Blizzard IconMask. The Blizzard rim is cleared.
   Cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts stay native.
-  `LockVertex` tints the slot and pressed rim (0.05) and the empty-slot art (0.2).
-  Action buttons that have a spell or item get a 4px black Outer Edge (`media/outer_shadow.tga`).
+  `LockVertex` tints empty-slot art (0.2).
+  Action buttons that have a spell or item get a 2px black Outer Edge (`media/outer_slot.tga`) on that same corner.
   Player buff and debuff icons use a 0.07 zoom and hide their border. They do not get a
   Darken ring or an Outer Edge. Target Frame, Target of Target, Focus, and party auras stay Blizzard.
   An Action Slot with no spell, macro, or item stays hidden, including its Keybind label.
