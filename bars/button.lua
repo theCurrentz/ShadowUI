@@ -1,8 +1,9 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
-           Skin Forever Blizzard ActionButtons lightly: the ability icon fills the
-           button and uses a 0.07 zoom so the art is a full square. The rounded
-           IconMask is removed and is not replaced. Cooldowns, hover and checked
+           Skin Forever Blizzard ActionButtons lightly: the ability icon uses a
+           0.07 zoom so the art is a full square, and it sits 4px inside the
+           button so it stays inside the outer shadow. The rounded IconMask
+           is removed and is not replaced. Cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native.
            Only the slot rim is blackened and the empty-slot art dimmed, under an Outer Edge.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
@@ -784,12 +785,28 @@ local function hideMacroName(button)
   end
 end
 
--- Only the rim and the empty-slot art. The ability icon fills the button.
--- A 0.07 zoom crops the art to a full square. The rounded IconMask is
--- removed. Do not SetTexture that mask: a white 8x8 mask clips the icon
--- down to a speck. Glows, Flash, Border, and spell alerts stay native.
+-- Only the rim and the empty-slot art. The ability icon uses a 0.07 zoom
+-- so the art is a full square, and it sits 4px inside the button so it
+-- stays inside the outer shadow. The rounded IconMask is removed. Do not
+-- SetTexture that mask: a white 8x8 mask clips the icon down to a speck.
+-- Glows, Flash, Border, and spell alerts stay native.
 -- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
 -- Extra Action stays a circle.
+local ICON_INSET = 4
+
+local function placeZoomIcon(icon, button)
+  if icon.ClearAllPoints then
+    icon:ClearAllPoints()
+  end
+  if icon.SetPoint then
+    icon:SetPoint("TOPLEFT", button, "TOPLEFT", ICON_INSET, -ICON_INSET)
+    icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -ICON_INSET, ICON_INSET)
+  end
+  if icon.SetTexCoord then
+    icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+  end
+end
+
 local function zoomSquareIcon(button)
   local name = buttonName(button)
   if name and name:find("^ExtraActionButton") then
@@ -809,12 +826,7 @@ local function zoomSquareIcon(button)
   if mask and icon.RemoveMaskTexture then
     icon:RemoveMaskTexture(mask)
   end
-  if icon.SetAllPoints then
-    icon:SetAllPoints(button)
-  end
-  if icon.SetTexCoord then
-    icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
-  end
+  placeZoomIcon(icon, button)
   if icon._shadowUIZoom or not hooksecurefunc or not icon.SetTexture then
     return
   end
@@ -823,9 +835,7 @@ local function zoomSquareIcon(button)
     if mask and self.RemoveMaskTexture then
       self:RemoveMaskTexture(mask)
     end
-    if self.SetTexCoord then
-      self:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
-    end
+    placeZoomIcon(self, button)
   end)
 end
 local function darkenDefaultArt(button)

@@ -2,7 +2,7 @@
 -- hover/press colour overlay, a GCD clock swipe, a 4px Lorti outer edge, and a
 -- press overlay that snaps off on up and stays through a player cast.
 -- The icon must not fill the whole button or the chrome is covered.
--- A Blizzard ActionButton fills the button with a 0.07 zoom so the ability
+-- A Blizzard ActionButton uses a 0.07 zoom and sits 4px inside the outer shadow so the ability
 -- art is a full square. The rounded IconMask is removed. Hover, checked,
 -- Flash, and equipped Border. Only the slot rim and slot art are blackened.
 -- It gets the same Outer Edge.
@@ -584,7 +584,11 @@ local function isTinted(tex, level)
 end
 assert(blizz.icon.removedMask == iconMask, "the rounded IconMask is removed")
 assert(iconMask.texture == nil, "the IconMask keeps its size; a new texture would shrink the icon")
-assert(blizz.icon.all == blizz, "the ability icon fills the button")
+assert(blizz.icon.all == nil, "the ability icon does not use the full button")
+assert(blizz.icon.points[1][1] == "TOPLEFT" and blizz.icon.points[1][4] == 4,
+  "the ability icon sits 4px inside the outer shadow")
+assert(blizz.icon.points[2][1] == "BOTTOMRIGHT" and blizz.icon.points[2][4] == -4,
+  "the ability icon stops 4px before the far shadow")
 assert(blizz.icon.crop and math.abs(blizz.icon.crop[1] - 0.07) < 0.001
   and math.abs(blizz.icon.crop[2] - 0.93) < 0.001,
   "the ability icon uses a 0.07 zoom")
