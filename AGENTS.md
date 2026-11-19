@@ -23,3 +23,7 @@ Fetch live Forever addon rules, Battle.net Game Data API docs, and ForeverDB doc
 ### Secret values
 
 Look up any secret value protected by the Blizzard API before addon Lua uses it. NEVER taint. See `.cursor/skills/secret-values/SKILL.md`.
+
+### WoW UI inspect
+
+Screenshot the live World of Warcraft client with Computer Use. Never click, type, or otherwise interact with the game. Ask the user to type `/reload`. See `.cursor/skills/wow-ui-inspect/SKILL.md`.
