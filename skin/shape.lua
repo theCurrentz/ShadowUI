@@ -26,6 +26,8 @@ local OUTER = {
   roundrect = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow_roundrect",
   slot = "Interface\\AddOns\\ShadowUI\\media\\outer_slot",
 }
+-- DarkMode default.blp: full button rim that covers UI-HUD-ActionBar-IconFrame.
+local ACTION_BORDER = "Interface\\AddOns\\ShadowUI\\media\\action_border"
 
 function Addon:RoundRectMaskFile()
   return ROUND_MASK
@@ -47,6 +49,10 @@ end
 
 function Addon:OuterEdgeFile(shape)
   return OUTER[shape] or OUTER.square
+end
+
+function Addon:ActionBorderFile()
+  return ACTION_BORDER
 end
 
 local function collectRegions(button)

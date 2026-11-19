@@ -1,6 +1,6 @@
 -- Blizzard Stance Bar buttons get the same chrome as Blizzard ActionButtons:
--- native icon size, a 2px shared corner, suppressed silver IconFrame, outer_slot
--- black border, and a matching Lorti Outer Edge.
+-- native icon size, a 2px shared corner, buried black IconFrame, action_border
+-- cover, and a matching Lorti Outer Edge.
 -- Unused shapeshift slots stay empty. ShadowUI does not draw a second Stance Bar.
 -- Run: lua tests/stance_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -86,7 +86,10 @@ local function fakeTex()
     return self.texture
   end
   function tex:SetAlpha(a) self.a = a end
-  function tex:SetDrawLayer() end
+  function tex:SetDrawLayer(layer, sub)
+    self.layer = layer
+    self.subLevel = sub
+  end
   function tex:SetVertexColor(r, g, b, a)
     self.r, self.g, self.b = r, g, b
     if a ~= nil then
@@ -257,20 +260,20 @@ end
 assert(dropped, "a stance icon drops the rounded IconMask")
 assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_slot", 1, true),
   "a stance icon uses the 2px slot mask")
-assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
-  "stance ClearNormalTexture drops the silver IconFrame")
+assert(battle.NormalTexture.r == 0 and battle.NormalTexture.layer == "BACKGROUND",
+  "stance IconFrame is buried black under the icon")
 local slotBorder = battle.shadowUISlotBorder
-assert(slotBorder and slotBorder.texture and slotBorder.texture:find("outer_slot", 1, true),
-  "stance black border is an outer_slot OVERLAY")
+assert(slotBorder and slotBorder.texture and slotBorder.texture:find("action_border", 1, true),
+  "stance black border is the DarkMode action_border OVERLAY")
 assert(slotBorder.r == 0 and slotBorder.g == 0 and slotBorder.b == 0,
   "stance rim is solid black")
-assert(slotBorder.points[1] and slotBorder.points[1][4] == -2,
-  "stance rim pads 2px outside the button")
+assert(slotBorder.points[1] and slotBorder.points[1][4] == -3,
+  "stance rim pads 3px to cover IconFrame")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
-assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
+assert(battle.NormalTexture.r == 0 and battle.NormalTexture.layer == "BACKGROUND",
   "SetNormalAtlas cannot restore the silver IconFrame")
-assert(battle.shadowUISlotBorder.texture:find("outer_slot", 1, true),
-  "stance outer_slot border stays after SetNormalAtlas")
+assert(battle.shadowUISlotBorder.texture:find("action_border", 1, true),
+  "stance action_border stays after SetNormalAtlas")
 assert(battle.shadowUIChrome == nil, "the shared Outer Edge replaces the Darken fill")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps an Outer Edge")
@@ -304,9 +307,9 @@ function _G.StanceBar:SetClipsChildren()
 end
 Addon:SkinStanceBar()
 assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
-assert(listed.NormalTexture.a == 0 and listed.NormalTexture.hidden == true,
-  "1.15 StanceBar.actionButtons clear the silver rim")
-assert(listed.shadowUISlotBorder and listed.shadowUISlotBorder.texture:find("outer_slot", 1, true),
-  "1.15 StanceBar.actionButtons get the outer_slot border")
+assert(listed.NormalTexture.r == 0 and listed.NormalTexture.layer == "BACKGROUND",
+  "1.15 StanceBar.actionButtons bury the silver rim")
+assert(listed.shadowUISlotBorder and listed.shadowUISlotBorder.texture:find("action_border", 1, true),
+  "1.15 StanceBar.actionButtons get the action_border cover")
 
 print("stance_spec OK")

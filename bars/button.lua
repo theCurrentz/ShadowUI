@@ -3,10 +3,9 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           The silver IconFrame is cleared with ClearNormalTexture (Forever keeps
-           drawing that atlas through SetAlpha/SetTexture). A concentric outer_slot
-           OVERLAY is the solid black border. The Outer Edge is the 4px Lorti drop
-           shadow. Empty-slot art is dimmed.
+           The silver IconFrame stays under the icon (BACKGROUND) and locked black.
+           A DarkMode action_border OVERLAY covers that atlas. The Outer Edge is the
+           4px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -40,9 +39,10 @@ local LAB = LibStub("LibActionButton-1.0", true)
 local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
--- outer_slot stroke is 2px on a 40px face. IconFrame XML is 46x45 on a 45x45
--- button; a 2px pad covers that overhang without reading a secret GetWidth.
-local SLOT_PAD = 2
+-- IconFrame XML is 46x45 on a 45x45 button. DarkMode covers with a 1.1 border;
+-- a 3px pad is that cover without reading a secret GetWidth.
+local COVER_PAD = 3
+local RIM_BLACK = { 0, 0, 0 }
 -- Colour overlay only. Do not inset the icon: a push-in can stick after
 -- AnyDown clicks, and it is a weak press cue. Snap off on up. A cast keeps
 -- the overlay until STOP.
@@ -674,21 +674,19 @@ local function paintSlotBorder(button, visible)
   if not button or not isDefaultActionButton(button) then
     return
   end
-  local file = Addon.OuterEdgeFile and Addon:OuterEdgeFile("slot")
-  if not file then
-    return
-  end
+  -- DarkMode default.blp covers IconFrame. outer_slot is too thin and sat outside.
+  local file = (Addon.ActionBorderFile and Addon:ActionBorderFile())
+    or "Interface\\AddOns\\ShadowUI\\media\\action_border"
   local border = button.shadowUISlotBorder
   if not border and button.CreateTexture then
-    -- OVERLAY above the IconFrame layer. Sublevel under HotKey/Count text.
-    border = button:CreateTexture(nil, "OVERLAY", nil, 5)
+    border = button:CreateTexture(nil, "OVERLAY", nil, 7)
     button.shadowUISlotBorder = border
   end
   if not border then
     return
   end
   if border.SetDrawLayer then
-    border:SetDrawLayer("OVERLAY", 5)
+    border:SetDrawLayer("OVERLAY", 7)
   end
   if border.SetTexture then
     border:SetTexture(file)
@@ -699,6 +697,9 @@ local function paintSlotBorder(button, visible)
   if border.SetVertexColor then
     border:SetVertexColor(0, 0, 0, 1)
   end
+  if border.SetBlendMode then
+    border:SetBlendMode("BLEND")
+  end
   if border.SetAlpha then
     border:SetAlpha(1)
   end
@@ -707,8 +708,8 @@ local function paintSlotBorder(button, visible)
     border:ClearAllPoints()
   end
   if border.SetPoint then
-    border:SetPoint("TOPLEFT", button, "TOPLEFT", -SLOT_PAD, SLOT_PAD)
-    border:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", SLOT_PAD, -SLOT_PAD)
+    border:SetPoint("TOPLEFT", button, "TOPLEFT", -COVER_PAD, COVER_PAD)
+    border:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", COVER_PAD, -COVER_PAD)
   end
   if visible then
     if border.Show then
@@ -885,10 +886,9 @@ local function darkenDefaultArt(button)
 end
 
 -- Forever ships NormalTexture as atlas UI-HUD-ActionBar-IconFrame (46x45 on a
--- 45x45 button). Shared UpdateButtonArt is empty, so that atlas stays.
--- SetAlpha / SetTexture / SetAtlas("") do not stop Forever drawing it.
--- ClearNormalTexture (Baganator / BBF) drops the button state texture; then
--- outer_slot is a CreateTexture OVERLAY so the corner matches mask_slot.
+-- 45x45 button). ClearNormalTexture / SetAlpha do not stop that atlas.
+-- DarkMode keeps it, darkens it, and covers with default.blp at ~1.1x.
+-- Put IconFrame under the icon, lock it black, cover with action_border.
 local function hideRimRegion(region)
   if not region then
     return
@@ -898,12 +898,6 @@ local function hideRimRegion(region)
       return
     end
     self._shadowUIRimPainting = true
-    if self.SetAtlas then
-      pcall(self.SetAtlas, self, "")
-    end
-    if self.SetTexture then
-      pcall(self.SetTexture, self, "")
-    end
     if self.SetAlpha then
       pcall(self.SetAlpha, self, 0)
     end
@@ -917,11 +911,8 @@ local function hideRimRegion(region)
     return
   end
   region._shadowUIRimHidden = true
-  if region.SetAtlas then
-    hooksecurefunc(region, "SetAtlas", keep)
-  end
-  if region.SetTexture then
-    hooksecurefunc(region, "SetTexture", keep)
+  if region.Show then
+    hooksecurefunc(region, "Show", keep)
   end
   if region.SetAlpha then
     hooksecurefunc(region, "SetAlpha", function(self, alpha)
@@ -931,35 +922,80 @@ local function hideRimRegion(region)
       keep(self)
     end)
   end
-  if region.Show then
-    hooksecurefunc(region, "Show", keep)
+end
+
+local function buryIconFrame(region)
+  if not region then
+    return
+  end
+  local function apply(self)
+    if not self or self._shadowUIRimPainting then
+      return
+    end
+    self._shadowUIRimPainting = true
+    -- Under the icon so rounded mask corners show black, not silver bevel.
+    if self.SetDrawLayer then
+      pcall(self.SetDrawLayer, self, "BACKGROUND", -8)
+    end
+    if self.SetVertexColor then
+      pcall(self.SetVertexColor, self, RIM_BLACK[1], RIM_BLACK[2], RIM_BLACK[3], 1)
+    end
+    if self.SetAlpha then
+      pcall(self.SetAlpha, self, 1)
+    end
+    if self.Show then
+      pcall(self.Show, self)
+    end
+    self._shadowUIRimPainting = nil
+  end
+  apply(region)
+  if Addon.LockVertex then
+    Addon:LockVertex(region, RIM_BLACK)
+  end
+  if region._shadowUIRimBuried or not hooksecurefunc then
+    return
+  end
+  region._shadowUIRimBuried = true
+  if region.SetDrawLayer then
+    hooksecurefunc(region, "SetDrawLayer", function(self, layer)
+      if self._shadowUIRimPainting then
+        return
+      end
+      if layer == "BACKGROUND" then
+        return
+      end
+      apply(self)
+    end)
+  end
+  if region.SetAtlas then
+    hooksecurefunc(region, "SetAtlas", apply)
+  end
+  if region.SetVertexColor then
+    hooksecurefunc(region, "SetVertexColor", function(self, r, g, b)
+      if self._shadowUIRimPainting then
+        return
+      end
+      if r == 0 and g == 0 and b == 0 then
+        return
+      end
+      apply(self)
+    end)
   end
 end
 
-local function clearDefaultRim(button)
+local function skinDefaultRim(button)
   if not button or button._shadowUIPaintingRim then
     return
   end
   button._shadowUIPaintingRim = true
-  -- ClearNormalTexture drops the XML atlas. SetNormalTexture("") can leave it.
-  if button.ClearNormalTexture then
-    pcall(button.ClearNormalTexture, button)
-  elseif button.SetNormalTexture then
-    pcall(button.SetNormalTexture, button, "")
-  end
-  if button.ClearPushedTexture then
-    pcall(button.ClearPushedTexture, button)
-  elseif button.SetPushedTexture then
-    pcall(button.SetPushedTexture, button, "")
-  end
   local name = buttonName(button)
   local normal = (button.GetNormalTexture and button:GetNormalTexture()) or button.NormalTexture
   if not normal and name then
     normal = _G[name .. "NormalTexture"]
   end
   local pushed = (button.GetPushedTexture and button:GetPushedTexture()) or button.PushedTexture
-  hideRimRegion(normal)
-  hideRimRegion(pushed)
+  buryIconFrame(normal)
+  buryIconFrame(pushed)
   local floating = button.FloatingBG
   if not floating and name then
     floating = _G[name .. "FloatingBG"]
@@ -968,7 +1004,6 @@ local function clearDefaultRim(button)
   if name then
     hideRimRegion(_G[name .. "NormalTexture2"])
   end
-  -- Border lives on a CreateTexture OVERLAY, not on NormalTexture.
   local showBorder = true
   if button.IsShown and not button:IsShown() then
     showBorder = false
@@ -988,7 +1023,7 @@ local function clearDefaultRim(button)
   end
   button.shadowUIRimHook = true
   local function again()
-    clearDefaultRim(button)
+    skinDefaultRim(button)
   end
   if button.SetNormalAtlas then
     hooksecurefunc(button, "SetNormalAtlas", again)
@@ -1012,7 +1047,7 @@ local function clearDefaultRim(button)
   Addon._iconFrameArtHook = true
   hooksecurefunc(mixin, "UpdateButtonArt", function(self)
     if self and isDefaultActionButton(self) then
-      clearDefaultRim(self)
+      skinDefaultRim(self)
     end
   end)
 end
@@ -1068,7 +1103,7 @@ end
 local function skinDefaultButton(button)
   Addon:PaintEmptySlotVisibility(button)
   darkenDefaultArt(button)
-  clearDefaultRim(button)
+  skinDefaultRim(button)
   applySlotMask(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)
