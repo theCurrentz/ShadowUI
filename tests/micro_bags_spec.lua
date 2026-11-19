@@ -215,17 +215,20 @@ assert(not center.hidden and center.alpha == 1, "bag bar center art stays")
 assert(not border.hidden and border.alpha == 1, "bag bar border art stays")
 assert(center.vertex == nil, "bag bar center is not darkened")
 
-local outer = one.shadowUILortiShadow
-assert(outer and outer.shown ~= false, "the bag icon gets a sliced drop")
-assert(outer.points[1][4] == -4, "bag icon drop extends 4px")
-assert(bag.shadowUILortiShadow == nil, "backpack does not get its own drop")
-assert(_G.CharacterBag0Slot.shadowUILortiShadow == nil, "bag slots do not get a drop")
+local outer = one.shadowUIOuter
+assert(outer and outer.shown ~= false, "the bag icon gets an Outer Edge")
+assert(outer.template == "BackdropTemplate", "bag icon Outer Edge uses BackdropTemplate")
+assert(outer.backdrop.edgeFile:find("outer_shadow", 1, true),
+  "bag icon Outer Edge uses the Lorti shadow texture")
+assert(outer.points[1][4] == -4, "bag icon Outer Edge extends 4px")
+assert(bag.shadowUIOuter == nil, "backpack does not get its own Outer Edge")
+assert(_G.CharacterBag0Slot.shadowUIOuter == nil, "bag slots do not get an Outer Edge")
 
 assert(character.parent == menu, "micro buttons stay on MicroMenu")
 assert(menu.parent == container, "MicroMenu stays on MicroMenuContainer")
-assert(character.shadowUILortiShadow == nil, "micro buttons do not get a drop")
-assert(container.shadowUILortiShadow and container.shadowUILortiShadow.shown ~= false,
-  "micro bar border gets a sliced drop")
+assert(character.shadowUIOuter == nil, "micro buttons do not get an Outer Edge")
+assert(container.shadowUIOuter and container.shadowUIOuter.shown ~= false,
+  "micro bar border gets an Outer Edge")
 assert(not menuCenter.hidden, "micro bar center art stays")
 assert(_G.ShadowUIMicroCluster == nil, "ShadowUI does not build a Micro Cluster")
 assert(_G.ShadowUIMicroExtraPark == nil, "ShadowUI does not park extra buttons")
@@ -234,14 +237,15 @@ char.useOneBag = false
 Addon:SkinMicroAndBags()
 assert(bags.shown, "One Bag off shows BagsBar")
 assert(one.shown == false, "One Bag off hides the bag icon")
-local barOuter = bags.shadowUILortiShadow
-assert(barOuter and barOuter.shown ~= false, "bag bar border gets a sliced drop")
+local barOuter = bags.shadowUIOuter
+assert(barOuter and barOuter.shown ~= false, "bag bar border gets an Outer Edge")
+assert(barOuter.template == "BackdropTemplate", "bag bar Outer Edge uses BackdropTemplate")
 assert(bag.parent == bags, "One Bag off leaves the backpack on BagsBar")
 
 char.useShadowUIMenu = false
 Addon:SkinMicroAndBags()
-assert(bags.shadowUILortiShadow.shown == false, "border shadow hides when the toggle is off")
-assert(container.shadowUILortiShadow.shown == false, "micro border shadow hides when the toggle is off")
+assert(bags.shadowUIOuter.shown == false, "border shadow hides when the toggle is off")
+assert(container.shadowUIOuter.shown == false, "micro border shadow hides when the toggle is off")
 assert(bag.parent == bags, "toggle off leaves the backpack on BagsBar")
 assert(bags.shown, "shadow off keeps the Blizzard bag bar when One Bag is off")
 
@@ -249,7 +253,7 @@ char.useOneBag = true
 Addon:SkinMicroAndBags()
 assert(bags.shown == false, "One Bag hides BagsBar again")
 assert(one.shown ~= false, "One Bag shows the bag icon again")
-assert(one.shadowUILortiShadow.shown == false, "shadow off leaves the bag icon without a drop")
+assert(one.shadowUIOuter.shown == false, "shadow off leaves the bag icon without an Outer Edge")
 
 local dbSrc = assert(io.open(root .. "core/db.lua", "r")):read("*a")
 assert(dbSrc:find("useShadowUIMenu%s*=%s*true"), "account default shadows the menu and bag borders")

@@ -116,22 +116,4 @@ function Addon:SkinWindowFrames()
     self:DarkenFrameRegions(_G[name], grey)
   end
   skinClock()
-  if self.DropNamed then
-    local names = {
-      "CharacterFrame",
-      "SpellBookFrame",
-      "MerchantFrame",
-      "BankFrame",
-      "LootFrame",
-      "StopwatchFrame",
-      "GameTooltip",
-      "MirrorTimer1",
-      "MirrorTimer2",
-      "MirrorTimer3",
-    }
-    for i = 1, 13 do
-      names[#names + 1] = "ContainerFrame" .. i
-    end
-    self:DropNamed(names)
-  end
 end

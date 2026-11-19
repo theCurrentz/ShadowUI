@@ -3,7 +3,7 @@
            buttons. The minimap ItemRack icon stays on the square map. After
            ItemRack docks the set menu to that icon, keep the menu on UIParent
            so the square map does not clip it.
-  Deps: ShadowUI:ApplyLortiShadow(); optional ItemRack
+  Deps: ShadowUI:ApplyOuterChrome(); optional ItemRack
   Public: ShadowUI:SkinItemRackButton(), ShadowUI:SkinItemRack()
 ]]
 
@@ -79,8 +79,8 @@ function Addon:SkinItemRackButton(button)
     chrome:SetColorTexture(black[1], black[2], black[3], 1)
     chrome:Show()
   end
-  self:ApplyLortiShadow(button, 4, 5)
-  local outer = button.shadowUILortiShadow
+  self:ApplyOuterChrome(button)
+  local outer = button.shadowUIOuter
   if outer and outer.EnableMouse then
     outer:EnableMouse(false)
   end

@@ -589,8 +589,11 @@ local function skinEditBox(chat)
       fill:Show()
     end
   end
-  if Addon.ApplyLortiShadow then
-    Addon:ApplyLortiShadow(edit, 4, 5, nil, chatStyle("chatEditEdge", EDIT_SHADOW))
+  if Addon.ApplyOuterChrome then
+    local outer = Addon:ApplyOuterChrome(edit, "square")
+    if outer and outer.SetBackdropBorderColor then
+      outer:SetBackdropBorderColor(0, 0, 0, chatStyle("chatEditEdge", EDIT_SHADOW))
+    end
   end
   return edit
 end
@@ -821,9 +824,6 @@ end
 function Addon:SkinChat()
   for i = 1, NUM_CHAT_WINDOWS or 10 do
     hideBackground(_G["ChatFrame" .. i .. "Background"])
-    if self.ApplyLortiShadow then
-      self:ApplyLortiShadow(_G["ChatFrame" .. i], 4, 5)
-    end
   end
 
   local chat = _G.ChatFrame1

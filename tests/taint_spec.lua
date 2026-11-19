@@ -181,7 +181,7 @@ assert(_G.HelpMicroButton.parent == _G.UIParent, "Help stays on its Blizzard par
 assert(_G.StoreMicroButton.layoutIndex == 1, "Store keeps layoutIndex")
 assert(bagsBar.shown, "MicroButtonAndBagsBar stays shown")
 assert(#bagsBar.points == 0, "MicroButtonAndBagsBar is not moved")
-assert(bagsBar.shadowUILortiShadow and bagsBar.shadowUILortiShadow.shown ~= false,
-  "the combined bar border gets a sliced drop")
+assert(bagsBar.shadowUIOuter and bagsBar.shadowUIOuter.shown ~= false,
+  "the combined bar border gets an Outer Edge")
 
 print("taint_spec OK")

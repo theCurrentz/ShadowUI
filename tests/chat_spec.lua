@@ -405,10 +405,10 @@ assert(edit.points[1][1] == "TOPLEFT" and edit.points[1][2] == chat
   "chat input sits under the message frame")
 assert(edit.shadowUIFill.r == 0 and edit.shadowUIFill.a == 0.7,
   "chat input fill is 70% transparent black")
-assert(edit.shadowUILortiShadow and edit.shadowUILortiShadow.shadowUIPieces[1].file:find("outer_shadow", 1, true),
-  "chat input uses the sliced drop")
-assert(math.abs(edit.shadowUILortiShadow.shadowUIPieces[1].a - 0.55) < 0.001,
-  "chat input drop is a faded edge")
+assert(edit.shadowUIOuter.backdrop.edgeFile:find("outer_shadow", 1, true),
+  "chat input uses the Lorti Outer Edge")
+assert(math.abs(edit.shadowUIOuter.border[4] - 0.55) < 0.001,
+  "chat input Outer Edge is a faded drop")
 assert(_G.ChatFrame1EditBoxLeft.shown == false, "Blizzard chat input left art stays hidden")
 assert(_G.ChatFrame1EditBoxMid.shown == false, "Blizzard chat input mid art stays hidden")
 assert(_G.ChatFrame1EditBoxRight.shown == false, "Blizzard chat input right art stays hidden")
@@ -580,7 +580,7 @@ assert(math.abs(fade.vertexA - (0.25 / 0.75)) < 0.001,
 assert(math.abs(chat.shadowUIFlat.vertexA - 0.25) < 0.001,
   "a lower gradient adds a flat wash")
 assert(math.abs(edit.shadowUIFill.a - 0.3) < 0.001, "input fill follows the Chat setting")
-assert(math.abs(edit.shadowUILortiShadow.shadowUIPieces[1].a - 0.2) < 0.001, "input edge follows the Chat setting")
+assert(math.abs(edit.shadowUIOuter.border[4] - 0.2) < 0.001, "input edge follows the Chat setting")
 chatSettings.chatGradient = 0
 chatSettings.chatDarkness = 1
 Addon:SkinChat()

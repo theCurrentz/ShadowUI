@@ -329,28 +329,6 @@ function Addon:SkinUnitFrames()
   self:SkinRaidFrames()
   restoreBlizzardTot(_G.TargetFrame)
   self:WatchBlizzardUnitEdit()
-  if self.DropNamed then
-    local names = {
-      "PlayerFrame",
-      "TargetFrame",
-      "FocusFrame",
-      "PetFrame",
-      "TargetFrameToT",
-      "FocusFrameToT",
-      "PartyFrame",
-      "CompactPartyFrame",
-      "PlayerCastingBarFrame",
-      "CastingBarFrame",
-      "TargetFrameSpellBar",
-      "FocusFrameSpellBar",
-      "CompactRaidFrameContainer",
-      "CompactRaidFrameManager",
-    }
-    for i = 1, 5 do
-      names[#names + 1] = "PartyMemberFrame" .. i
-    end
-    self:DropNamed(names)
-  end
 end
 
 wrapFocusTot()

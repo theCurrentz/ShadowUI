@@ -146,19 +146,19 @@ assert(_G.LegacyMicroButton.parent == menu, "Legacy stays on MicroMenu")
 assert(not _G.CharacterMicroButton.Flash.hidden and _G.CharacterMicroButton.Flash.alpha == 1,
   "Flash highlight stays Blizzard")
 assert(not tray.hidden and tray.alpha == 1, "micro bar tray art stays")
-assert(container.shadowUILortiShadow and container.shadowUILortiShadow.shown ~= false,
-  "micro bar border gets a sliced drop")
-assert(menu.shadowUILortiShadow == nil, "the drop sits on the bar, not each button row")
-assert(_G.CharacterMicroButton.shadowUILortiShadow == nil, "micro buttons do not get a drop")
+assert(container.shadowUIOuter and container.shadowUIOuter.shown ~= false,
+  "micro bar border gets an Outer Edge")
+assert(menu.shadowUIOuter == nil, "Outer Edge sits on the bar, not each button row")
+assert(_G.CharacterMicroButton.shadowUIOuter == nil, "micro buttons do not get an Outer Edge")
 assert(container.Selection:GetLeft() == 4, "Edit Mode Selection stays measurable")
 
 _G.UpdateMicroButtons()
 assert(_G.HelpMicroButton.parent == menu, "UpdateMicroButtons leaves Help on MicroMenu")
-assert(container.shadowUILortiShadow.shown ~= false, "UpdateMicroButtons keeps the border shadow")
+assert(container.shadowUIOuter.shown ~= false, "UpdateMicroButtons keeps the border shadow")
 
 char.useShadowUIMenu = false
 Addon:SkinMicroAndBags()
-assert(container.shadowUILortiShadow.shown == false, "toggle off hides the border shadow")
+assert(container.shadowUIOuter.shown == false, "toggle off hides the border shadow")
 assert(menu.parent == container, "toggle off leaves MicroMenu on its container")
 
 print("micro_menu_spec OK")

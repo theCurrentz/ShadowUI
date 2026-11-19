@@ -116,12 +116,15 @@ assert(worn.NormalTexture.hidden or worn.NormalTexture.a == 0,
   "ItemRack silver slot art stays hidden")
 assert(worn.IconBorder.hidden or worn.IconBorder.a == 0,
   "ItemRack icon border stays hidden")
-local drop = worn.shadowUILortiShadow
-assert(drop and drop.points[1][4] == -4, "ItemRack button keeps a 4px sliced drop")
-assert(menu.shadowUILortiShadow, "ItemRack menu buttons keep a sliced drop")
+local outer = worn.shadowUIOuter
+assert(outer, "ItemRack button keeps a Lorti Outer Edge")
+assert(outer.backdrop.edgeFile:find("outer_shadow", 1, true),
+  "Outer Edge uses the Lorti shadow texture")
+assert(outer.points[1][4] == -4, "Outer Edge extends 4px")
+assert(menu.shadowUIOuter, "ItemRack menu buttons keep a Lorti Outer Edge")
 assert(menuIcon.points[1][2] == 2, "ItemRack menu icon insets 2px")
-assert(not minimap.shadowUILortiShadow,
-  "minimap ItemRack icon does not get a second drop")
+assert(not minimap.shadowUIOuter,
+  "minimap ItemRack icon does not get a second Outer Edge")
 _G.ItemRack.DockWindows("TOPRIGHT", minimap)
 assert(menuFrame.parent == _G.UIParent,
   "ItemRack set menu leaves the square minimap after dock")
@@ -129,6 +132,6 @@ assert(menuFrame.strata == "HIGH", "ItemRack set menu stays HIGH over the map")
 
 local late = fakeButton("ItemRackMenu2")
 _G.ItemRack.CreateMenuButton(2, "12345")
-assert(late.shadowUILortiShadow, "late ItemRack menu buttons get a sliced drop")
+assert(late.shadowUIOuter, "late ItemRack menu buttons get Outer Edge")
 
 print("itemrack_spec OK")

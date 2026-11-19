@@ -3,7 +3,7 @@
            One Bag hides BagsBar and shows one bag icon on the backpack.
            A click opens every bag. Do not Hide, SetAlpha, or HookScript
            the protected bag buttons. Do not move MicroButtonAndBagsBar.
-  Deps: ShadowUI:ApplyLortiShadow()
+  Deps: ShadowUI:ApplyOuterChrome()
   Public: ShadowUI:UseOneBag(), ShadowUI:ApplyOneBag(),
           ShadowUI:MicroBarFrames(), ShadowUI:SkinMicroAndBags()
 ]]
@@ -275,14 +275,8 @@ local function useShadow()
 end
 
 local function hideOuter(host)
-  if not host then
-    return
-  end
-  if host.shadowUIOuter and host.shadowUIOuter.Hide then
+  if host and host.shadowUIOuter and host.shadowUIOuter.Hide then
     host.shadowUIOuter:Hide()
-  end
-  if host.shadowUILortiShadow and host.shadowUILortiShadow.Hide then
-    host.shadowUILortiShadow:Hide()
   end
 end
 
@@ -297,8 +291,8 @@ function Addon:SkinMicroAndBags()
     end
   else
     for _, frame in ipairs(frames) do
-      if self.ApplyLortiShadow then
-        self:ApplyLortiShadow(frame, 4, 5)
+      if self.ApplyOuterChrome then
+        self:ApplyOuterChrome(frame, "square")
       end
     end
   end

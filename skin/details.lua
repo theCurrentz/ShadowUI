@@ -248,11 +248,6 @@ function Addon:SkinDetails()
     return
   end
   self._skinDetailsBusy = true
-  local function drop(frame)
-    if frame and self.ApplyLortiShadow then
-      self:ApplyLortiShadow(frame, 4, 5)
-    end
-  end
   local details = _G.Details
   local parkedDamage, parkedThreat
   if details and details.GetInstance then
@@ -262,22 +257,18 @@ function Addon:SkinDetails()
         if not parkedThreat and isThreat(inst) then
           park(inst, THREAT)
           parkedThreat = true
-          drop(hostFrame(inst, inst.baseframe))
         elseif not parkedDamage and not isThreat(inst) then
           park(inst, DAMAGE)
           parkedDamage = true
-          drop(hostFrame(inst, inst.baseframe))
         end
       end
     end
   end
   if not parkedDamage then
     park(_G.DetailsBaseFrame1, DAMAGE)
-    drop(_G.DetailsBaseFrame1)
   end
   if not parkedThreat then
     park(_G.DetailsBaseFrame3, THREAT)
-    drop(_G.DetailsBaseFrame3)
   end
   watchLateDetails()
   self._skinDetailsBusy = false
