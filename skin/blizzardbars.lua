@@ -1,9 +1,9 @@
 --[[
   Purpose: On Forever, skin Blizzard ActionButtons in place. Do not create
            LibActionButton Bars. Do not SetPoint, Hide, or EnableMouse on
-           those hosts.            Chrome is a 2px icon mask, a 2px black rim with corner caps, and a
-           6px Lorti drop shadow. The corner caps cover the light gap at the
-           rounded icon corners.
+           those hosts.            Chrome is a 2px icon mask, a 4px black rim with 8px corner caps, and a
+           6px Lorti drop shadow. The rim covers the Blizzard frame. The caps
+           cover the light gap at the rounded icon corners.
            Empty-slot art stays dimmed.
            The ability icon stays at Blizzard size.
            Cooldowns, glows, Flash, equipped Border, and spell alerts stay native.

@@ -3,9 +3,9 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           A child frame above the button paints a 2px black rim. Corner caps
-           cover the mask gap so the IconFrame does not show as a light dot.
-           The Outer Edge is a stronger 6px Lorti drop shadow. Empty-slot art is dimmed.
+           A child frame above the button paints a 4px black rim over the IconFrame.
+           Corner caps reach 8px so the rounded mask does not leave a light dot.
+           The Outer Edge is a 6px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -39,11 +39,12 @@ local LAB = LibStub("LibActionButton-1.0", true)
 local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
--- The icon mask rounds the corners. A square rim leaves a 1px light dot there.
--- Side edges stay 2px. Corner caps reach 5px in so they cover that gap.
--- Action slots use a 6px Lorti drop, darker than the shared 4px edge.
-local RIM_THICK = 2
-local RIM_CORNER = 5
+-- The IconFrame bevel sits about 4px in from the slot edge. A 2px rim
+-- leaves that frame visible. Side edges cover 4px. Corner caps reach 8px
+-- so the rounded mask does not leave a light dot. Action slots use a 6px
+-- Lorti drop, darker than the shared 4px edge.
+local RIM_THICK = 4
+local RIM_CORNER = 8
 local RIM_OUTSET = 0
 local ACTION_SHADOW_PAD = 6
 local ACTION_SHADOW = {
