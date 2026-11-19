@@ -50,7 +50,7 @@ Obey the hub until a newer fetch replaces it:
 3. Each file starts `local addonName, ns = ...`. Read SavedVariables inside `ADDON_LOADED` for this addon.
 4. Spell and item lookups use `C_Spell` and `C_Item`. Both can return nil until the record is cached. Request the load and wait for the result event.
 5. Do not register `COMBAT_LOG_EVENT_UNFILTERED`. Do not call `CombatLogGetCurrentEventInfo`.
-6. Guard secret values with `issecretvalue` before compare, branch, or print. Pass health into a StatusBar. Pass secret cooldown start and duration into `SetCooldown`. `pcall` does not make a protected call safe.
+6. Look up secret values before use, and never taint the Blizzard path that compares them. Follow `.cursor/skills/secret-values/SKILL.md`. Guard with `issecretvalue` before compare, branch, or print. Pass health into a StatusBar. Pass secret cooldown start and duration into `SetCooldown`. `pcall` does not make a protected call safe.
 7. Do not pick a Classic path from `WOW_PROJECT_ID` alone. Probe `select(4, GetBuildInfo())` and the API you need. The retained probe on build 70338 recorded `WOW_PROJECT_CAMELOT` as 18.
 8. Do not write secure attributes onto Blizzard unit frames. Check `InCombatLockdown()` before you show, hide, or move a protected frame.
 9. If the fetched pages do not show a function, say it is unconfirmed and show a capability probe. Do not invent a `C_` function.
