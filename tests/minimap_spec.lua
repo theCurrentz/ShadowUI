@@ -1,7 +1,8 @@
 -- Forever square minimap chrome skins the Blizzard cluster in place. The map
 -- uses SexyMap's square mask. A 16px Darken fade plus Outer Edge replaces the
 -- compass ring. Forever DielFrame hides and ignores the mouse so the middle
--- of the map still receives hover. ShadowUI does not hook Minimap clicks.
+-- of the map still receives hover. ShadowUI does not SetScript the minimap.
+-- Questie pins and quest blobs stay where their owner put them.
 -- Cluster header widgets (Zone Text, Time,
 -- calendar, mail, tracking) stay put. Map-edge icons, including late LFG and
 -- LibDBIcon buttons, sit on the square path. World Layer from Nova World Buffs
@@ -368,11 +369,13 @@ assert(loadfile(root .. "skin/minimap.lua"))()
 assert(loadfile(root .. "skin/time.lua"))()
 local rawSetScript = _G.Minimap.SetScript
 function _G.Minimap:SetScript(event, fn)
-  if event == "OnClick" then
-    error("Minimap:SetScript(): Cannot assign script handler for 'onclick'")
+  if event == "OnClick" or event == "OnMouseWheel" then
+    error("Minimap:SetScript(): Cannot assign script handler for '" .. event .. "'")
   end
   return rawSetScript(self, event, fn)
 end
+local priorWheel = function() end
+_G.Minimap.OnMouseWheel = priorWheel
 Addon:SkinMinimap()
 
 local box = _G.ShadowUIMinimapHolder
@@ -544,6 +547,29 @@ local lateRackPark = lateRack.points[#lateRack.points]
 assert(lateRackPark and lateRackPark[1] == "CENTER" and lateRackPark[2] == map,
   "LibDBIcon ItemRack sits on the square path after IconCreated")
 
+-- Questie pins, quest blobs, and the backdrop stay where their owner put them.
+local questie = fakeFrame("QuestieFrame1")
+questie:SetParent(map)
+questie:SetPoint("CENTER", map, "CENTER", 12, -8)
+local blob = fakeFrame("MinimapQuestBlob")
+blob:SetParent(map)
+blob:SetPoint("CENTER", map, "CENTER", 3, 4)
+_G.MinimapBackdrop:SetParent(map)
+_G.MinimapBackdrop:SetPoint("CENTER", map, "CENTER", 0, 0)
+Addon:SkinMinimap()
+local questiePark = questie.points[#questie.points]
+assert(questiePark and questiePark[4] == 12 and questiePark[5] == -8,
+  "Questie pins stay on the map face")
+assert(not questie.drag, "Questie pins are not dragged as edge buttons")
+local blobPark = blob.points[#blob.points]
+assert(blobPark and blobPark[4] == 3 and blobPark[5] == 4,
+  "quest blobs stay with Blizzard")
+assert(not blob.mouse, "quest blobs do not get ShadowUI mouse")
+local backdropPark = _G.MinimapBackdrop.points[#_G.MinimapBackdrop.points]
+assert(backdropPark and backdropPark[4] == 0 and backdropPark[5] == 0,
+  "MinimapBackdrop stays behind the map")
+assert(not _G.MinimapBackdrop.drag, "MinimapBackdrop is not an edge button")
+
 -- Coordinates under the map stay put. Do not park FontStrings as edge icons.
 local coords = fakeFontString("MinimapCoordinates")
 coords:SetParent(map)
@@ -577,7 +603,8 @@ assert(trackBtn.propagateClicks and trackBtn.propagateMotion,
   "tracking clicks pass through to the tracking host")
 
 assert(map.mouseWheel == true, "mouse wheel zooms the square map")
-assert(map.OnMouseWheel, "mouse wheel is wired")
+assert(map.OnMouseWheel == priorWheel, "minimap wheel script stays with its owner")
+assert(map.hook_OnMouseWheel, "zoom hooks the wheel and leaves Blizzard handlers")
 local zoomOutTimer
 for i = 1, #timers do
   if timers[i].delay == 5 then
@@ -591,7 +618,7 @@ assert(map.zoom == 0, "auto zoom-out returns to the default zoom")
 _G.MinimapZoomOut.OnClick = function(self)
   self.clicked = true
 end
-map:OnMouseWheel(-1)
+map.hook_OnMouseWheel(map, -1)
 assert(_G.MinimapZoomOut.clicked, "mouse wheel uses the Blizzard zoom-out click")
 
 -- Forever day/night dial sits on the map face and eats hover in the middle.

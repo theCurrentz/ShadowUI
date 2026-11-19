@@ -7,12 +7,15 @@
            icons sit on the SexyMap square path, including late LFG, ItemRack,
            and LibDBIcon buttons. World Layer from Nova World Buffs sits on
            the bottom of the holder. The mouse wheel zooms. After 5 seconds
-           the map zooms out. Nothing of ours sits on the map face, so node
-           and blob hover stay with Blizzard. The day/night dial stays hidden
-           and ignores the mouse so it cannot cover the middle. The player can drag every
-           map-edge icon. The fade anchors once. A later Minimap SetPoint must
-           not move it: Forever Edit Mode
-           treats SetPoint as a drag and would stick the square to the cursor.
+           the map zooms out. Nothing of ours sits on the map face. Blizzard
+           blobs, pings, and clicks stay on Minimap. Questie pins and every
+           other hooked child stay where their addon put them. ShadowUI does
+           not SetScript the minimap, and it does not move a child just because
+           its name contains Minimap. The day/night dial stays hidden and
+           ignores the mouse so it cannot cover the middle. The player can drag
+           a known map-edge button. The fade anchors once. A later Minimap
+           SetPoint must not move it: Forever Edit Mode treats SetPoint as a
+           drag and would stick the square to the cursor.
   Deps: ShadowUI:LockVertex(), ShadowUI:ApplyOuterChrome(),
         ShadowUI:SkinTime()
   Public: ShadowUI:SkinMinimap()
@@ -107,6 +110,8 @@ local IGNORE = {
   MinimapZoomIn = true,
   MinimapZoomOut = true,
   HybridMinimap = true,
+  MinimapBackdrop = true,
+  QuestieFrameGroup = true,
 }
 for i = 1, #HIDE do
   IGNORE[HIDE[i]] = true
@@ -475,8 +480,9 @@ local function watchZoom()
   if Minimap.EnableMouseWheel then
     Minimap:EnableMouseWheel(true)
   end
-  if Minimap.SetScript then
-    Minimap:SetScript("OnMouseWheel", onMouseWheel)
+  -- SetScript replaces Blizzard and addon handlers. HookScript keeps them.
+  if Minimap.HookScript then
+    Minimap:HookScript("OnMouseWheel", onMouseWheel)
   end
   local function hookZoom(button)
     if not button then
@@ -531,26 +537,14 @@ local function restoreMouse(frame)
   end
 end
 
-local function eachChild(frame, fn)
-  if not frame or not frame.GetChildren then
-    return
-  end
-  local children = { frame:GetChildren() }
-  for i = 1, #children do
-    fn(children[i])
-  end
-end
-
 local function hideDielFrame()
   local diel = MinimapCluster and MinimapCluster.DielFrame
   hideStay(diel)
   ignoreMouse(diel)
-  eachChild(diel, ignoreMouse)
 end
 
 local function restoreDielFrame()
   local diel = MinimapCluster and MinimapCluster.DielFrame
-  eachChild(diel, restoreMouse)
   restoreMouse(diel)
   restoreStay(diel)
 end
@@ -568,10 +562,11 @@ local function watchMinimap()
       applyMask()
     end
   end)
-  hooksecurefunc(Minimap, "SetParent", keepHolder)
-  hooksecurefunc(Minimap, "SetPoint", keepHolder)
+  -- Do not hook Minimap SetPoint or SetParent. That runs inside Blizzard
+  -- layout and taints quest blobs and addon pins. The fade is anchored once.
   if Minimap.HookScript then
     Minimap:HookScript("OnShow", applyMask)
+    Minimap:HookScript("OnSizeChanged", keepHolder)
   end
 end
 
@@ -628,9 +623,25 @@ local function headerParent(parent)
   return false
 end
 
+local function isMapFace(name)
+  if name:find("Questie", 1, true) or name:find("Quest", 1, true) then
+    return true
+  end
+  if name:find("Blob", 1, true) or name:find("POI", 1, true) then
+    return true
+  end
+  if name:find("Waypoint", 1, true) or name:find("Gather", 1, true) then
+    return true
+  end
+  if name:find("Pin", 1, true) or name:find("HereBeDragons", 1, true) then
+    return true
+  end
+  return false
+end
+
 local function isEdgeIcon(frame)
   local name = regionName(frame)
-  if not name or IGNORE[name] then
+  if not name or IGNORE[name] or isMapFace(name) then
     return false
   end
   local kind = frame.objectType or (frame.GetObjectType and frame:GetObjectType())
@@ -647,7 +658,7 @@ local function isEdgeIcon(frame)
     return true
   end
   local parent = frame.GetParent and frame:GetParent()
-  if headerParent(parent) and not EDGE[name] then
+  if headerParent(parent) then
     return false
   end
   if name:find("LibDBIcon", 1, true) then
@@ -661,17 +672,12 @@ local function isEdgeIcon(frame)
     end
     return true
   end
+  -- Addon edge buttons use this name. Blizzard quest and blob frames do not.
   if name:find("MinimapButton", 1, true) then
     return true
   end
   if name:find("QueueStatus", 1, true) then
     return true
-  end
-  if parent == Minimap or parent == _G.MinimapBackdrop
-      or parent == _G.MinimapContainer then
-    if name:find("MiniMap", 1, true) or name:find("Minimap", 1, true) then
-      return true
-    end
   end
   return false
 end

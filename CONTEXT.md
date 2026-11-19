@@ -101,10 +101,10 @@ The Blizzard timer that Time opens (`StopwatchFrame`). ShadowUI Darkens it. It d
 _Avoid_: ShadowUIStopwatch
 
 **Minimap Zoom**:
-The mouse wheel zooms the square minimap. After 5 seconds the map zooms out. Forever hover zoom buttons stay. Blizzard still handles clicks, pings, and node hover on the map face. ShadowUI does not put a frame over that face and does not mute quest or arch blob rings. Forever `DielFrame` (day/night dial) stays hidden and ignores the mouse so it does not cover the middle of the map.
+The mouse wheel zooms the square minimap. After 5 seconds the map zooms out. Forever hover zoom buttons stay. Blizzard still handles clicks, pings, quest blobs, and node hover on the map face. Questie pins and other hooked children stay where their addon put them. ShadowUI does not put a frame over that face, does not SetScript the minimap, and does not mute quest or arch blob rings. Forever `DielFrame` (day/night dial) stays hidden and ignores the mouse so it does not cover the middle of the map.
 
 **Minimap Icon**:
-A button on the square minimap edge. The player can drag it. Buttons sit on SexyMap's square path, 10px outside the map so the mask does not clip them. Map-edge buttons that parent to `Minimap`, `MinimapContainer`, or `MinimapBackdrop` park here, including dungeon finder, ItemRack, and LibDBIcon. Cluster header widgets stay: Zone Text, Time, calendar, mail, and tracking. The ItemRack minimap button does not get a second Outer Edge. ItemRack's set menu stays on UIParent so the square map does not clip it.
+A known button on the square minimap edge. The player can drag it. LibDBIcon, ItemRack, dungeon finder, and buttons whose name contains `MinimapButton` sit on SexyMap's square path, 10px outside the map so the mask does not clip them. Quest pins, blobs, and `MinimapBackdrop` stay put. Cluster header widgets stay: Zone Text, Time, calendar, mail, and tracking. The ItemRack minimap button does not get a second Outer Edge. ItemRack's set menu stays on UIParent so the square map does not clip it.
 
 **Micro Bar**:
 The Blizzard micro menu. Place, buttons, tray art, and Flash stay with Blizzard. Shop, Customer Support, Achievement, Professions, and Legacy stay where Blizzard put them. ShadowUI adds an Outer Edge on the bar border. `/shadowui` can turn that shadow off.
