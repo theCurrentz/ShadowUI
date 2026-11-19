@@ -120,7 +120,6 @@ function Addon:OnActionBarHideGrid() end
 function Addon:OnCursorChanged() end
 function Addon:ShowBarsForActionPlacement() end
 function Addon:LockBarButton(button) end
-function Addon:SetActionSlotHardLock(locked) end
 function Addon:ApplyKeybinds(cfg) end
 function Addon:ShiftAndPruneBars(groupName) end
 function Addon:InsertBarSlot() end

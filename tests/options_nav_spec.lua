@@ -45,7 +45,6 @@ function Addon:GetProfile()
 end
 function Addon:ToggleEditMode() end
 function Addon:ToggleKeybindMode() end
-function Addon:SetActionSlotHardLock() end
 function Addon:ResolveEffective()
   return { layout = {} }
 end
@@ -85,19 +84,19 @@ assert(Addon:GetOptionsSearch() == "minimap", "Search stores a trimmed lowercase
 assert(notified == "ShadowUI", "Search refresh notifies AceConfig")
 assert(registered.args.general.hidden() ~= true, "minimap query keeps General")
 
-registered.args.search.set(nil, "Hard lock")
-assert(registered.args.general.hidden() ~= true, "Hard lock query keeps General")
-assert(registered.args.general.args.hardLockActionSlots.hidden() ~= true,
-  "Hard lock query keeps that control")
+registered.args.search.set(nil, "Darkness")
+assert(registered.args.general.hidden() ~= true, "Darkness query keeps General")
+assert(registered.args.general.args.darkness.hidden() ~= true,
+  "Darkness query keeps that control")
 assert(registered.args.general.args.editLayout.hidden() == true,
-  "Hard lock query hides Edit layout")
+  "Darkness query hides Edit layout")
 
 registered.args.search.set(nil, "Edit layout")
 assert(registered.args.general.hidden() ~= true, "Edit layout query keeps General")
 assert(registered.args.general.args.editLayout.hidden() ~= true,
   "Edit layout query keeps that control")
-assert(registered.args.general.args.hardLockActionSlots.hidden() == true,
-  "Edit layout query hides Hard lock")
+assert(registered.args.general.args.darkness.hidden() == true,
+  "Edit layout query hides Darkness")
 
 registered.args.search.set(nil, "")
 assert(registered.args.general.hidden() ~= true, "clearing Search shows General again")

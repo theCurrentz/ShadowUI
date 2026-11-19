@@ -122,7 +122,6 @@ Minimal per-character state only:
   activeVariant = "Arms",   -- nil → talent auto-bind or shipped "Default"
   editLayer = "variant",    -- "base" | "class" | "variant"
   variantManual = true,     -- true after manual `/shadowui variant`; cleared by `variant clear`
-  hardLockActionSlots = false, -- true blocks Shift-drag between Action Slots
   useShadowUIMenu = true,      -- false leaves the micro menu and bag bar borders stock
 }
 ```
@@ -147,7 +146,7 @@ Minimal per-character state only:
 
 ### Visual button rules
 
-- Action Slot Lock: click uses the action. Shift-drag moves a spell or item and does not use the action. `/shadowui` hard lock blocks that move. A pickup shows every standard Bar and empty Action Slot as a drop target, including each Keybind label.
+- Action Slot Lock: click uses the action. Shift-drag moves a spell or item and does not use the action. A pickup shows every standard Bar and empty Action Slot as a drop target, including each Keybind label.
 - Native Blizzard ability icons (no zoom, Blizzard icon mask kept) with a Lorti-dark rim (0.05, 0.05, 0.05) and a 4px black outer edge; every Blizzard effect stays fully visible
 - No margin between buttons (button frames abut; icons do not)
 - Bar backdrop: none. An Action Slot with no spell, macro, or item stays hidden, including its Keybind label, except during Keybind Edit Mode or a pickup (slots and Keybind labels both show).

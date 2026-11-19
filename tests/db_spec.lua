@@ -45,7 +45,7 @@ local character = {
   },
 }
 
-local accountDb = { profile = account, global = {} }
+local accountDb = { profile = account, global = { hardLockActionSlots = true } }
 _G.LibStub = function(name)
   if name == "AceAddon-3.0" then
     return { GetAddon = function() return Addon end }
@@ -65,7 +65,7 @@ end
 _G.ShadowUICharDB = {
   profileKeys = { ["Taz Westfall"] = "Default" },
   profiles = {
-    Default = { microFadeIdle = 0.7, darkness = 0.5 },
+    Default = { microFadeIdle = 0.7, darkness = 0.5, hardLockActionSlots = true },
   },
 }
 
@@ -107,6 +107,7 @@ assert(charLegacy.relativeTo == nil and charLegacy.iconShape == "circle",
 
 assert(accountDb.global.microFadeIdle == 0.7, "character micro fade copies to the account")
 assert(accountDb.global.darkness == 0.5, "character darkness copies to the account")
+assert(accountDb.global.hardLockActionSlots == nil, "hard lock is not an account setting")
 assert(accountDb.global.settingsMigrated == true, "copied settings stay on the account")
 
 accountDb.global.settingsMigrated = nil

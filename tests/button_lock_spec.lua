@@ -1,5 +1,5 @@
 -- Action buttons stay locked. Click uses the Action Slot. Shift-drag
--- (PICKUPACTION) moves a spell or item. Hard lock blocks that move.
+-- (PICKUPACTION) moves a spell or item.
 -- Run: lua tests/button_lock_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -12,11 +12,6 @@ end
 _G.InCombatLockdown = function() return false end
 
 assert(loadfile(root .. "bars/button.lua"))()
-
-local char = { hardLockActionSlots = false }
-function Addon:GetSettings()
-  return char
-end
 
 local function fakeButton()
   local button = { attrs = {}, clicks = {} }
@@ -39,29 +34,27 @@ assert(button.attrs.useOnKeyDown == true, "Keybind fires the action on key down"
 assert(button.clicks[1] == "AnyDown", "mouse click fires the action on down")
 assert(not button.attrs.LABdisableDragNDrop, "Shift-drag still moves a spell or item")
 
-char.hardLockActionSlots = true
+button.attrs.LABdisableDragNDrop = true
 Addon.bars = { bar1 = { buttons = { button } } }
 Addon:ApplyActionSlotLock()
-assert(button.attrs.buttonlock == true, "hard lock still uses the action on click")
-assert(button.attrs.LABdisableDragNDrop == true, "hard lock blocks Shift-drag")
-
-char.hardLockActionSlots = false
-Addon:SetActionSlotHardLock(true)
-assert(char.hardLockActionSlots == true, "option writes the account hard lock")
-assert(button.attrs.LABdisableDragNDrop == true, "option apply blocks drag")
+assert(button.attrs.buttonlock == true, "Action Slot lock still uses the action on click")
+assert(not button.attrs.LABdisableDragNDrop, "a saved hard lock does not block Shift-drag")
 
 local dbSrc = assert(io.open(root .. "core/db.lua", "r")):read("*a")
-assert(dbSrc:find("hardLockActionSlots%s*=%s*false"), "account default is not hard locked")
+assert(not dbSrc:find("hardLockActionSlots%s*=%s*false"), "account defaults have no hard lock")
+assert(dbSrc:find("hardLockActionSlots = nil"), "setup drops a saved hard lock")
 
 local buttonSrc = assert(io.open(root .. "bars/button.lua", "r")):read("*a")
 assert(buttonSrc:find("LockBarButton%(button%)"), "create path locks each button")
 assert(buttonSrc:find('SetAttribute%("buttonlock"'), "LAB buttonlock blocks drag without PICKUPACTION")
 assert(buttonSrc:find('SetAttribute%("useOnKeyDown"'), "LAB useOnKeyDown fires the action on key down")
 assert(buttonSrc:find("RegisterForClicks"), "create lock registers click down")
+assert(not buttonSrc:find("hardLockActionSlots"), "button lock does not read a hard lock")
+assert(not buttonSrc:find("SetActionSlotHardLock"), "button lock has no hard lock setter")
 
 local configSrc = assert(io.open(root .. "options/config.lua", "r")):read("*a")
-assert(configSrc:find("hardLockActionSlots"), "/shadowui exposes hard lock")
-assert(configSrc:find("SetActionSlotHardLock"), "options toggle applies lock")
+assert(not configSrc:find("hardLockActionSlots"), "/shadowui has no hard lock")
+assert(not configSrc:find("SetActionSlotHardLock"), "options do not apply a hard lock")
 assert(configSrc:find("ToggleEditMode"), "/shadowui can open Layout Edit Mode")
 assert(configSrc:find("ToggleKeybindMode"), "/shadowui can open Keybind Edit Mode")
 

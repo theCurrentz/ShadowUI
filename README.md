@@ -19,9 +19,9 @@ Terms: [CONTEXT.md](CONTEXT.md). Module layout and resolve rules: [docs/architec
 
 ## Options
 
-Open with `/shadowui` or `/sui`. The pane uses Darken fill (0.05) and grey edge instead of the stock WoW DialogBox look. The panel covers Action Slot hard lock, Darkness, Layout Edit Mode, Keybind Edit Mode, micro and bag border shadow, minimap chrome, and resets. Bar place stays with Blizzard. `/shadowui prune` packs Keybinds left.
+Open with `/shadowui` or `/sui`. The pane uses Darken fill (0.05) and grey edge instead of the stock WoW DialogBox look. The panel covers Darkness, Layout Edit Mode, Keybind Edit Mode, micro and bag border shadow, minimap chrome, and resets. Bar place stays with Blizzard. `/shadowui prune` packs Keybinds left.
 
-Action buttons stay locked: a click uses the action. Shift-drag moves a spell or item to another Action Slot and does not use the action. Shift+Alt drag inserts the action and Keybind and shifts that row right. While that pickup is on the cursor, every standard Bar and every empty Action Slot is shown as a drop target, and every Keybind is shown. Enable **Hard lock action slots** to block those moves too. **Shift and Prune** (`/shadowui prune`) packs Keybinds left and drops gaps with no Keybind. Writes go to the Profile.
+Action buttons stay locked: a click uses the action. Shift-drag moves a spell or item to another Action Slot and does not use the action. Shift+Alt drag inserts the action and Keybind and shifts that row right. While that pickup is on the cursor, every standard Bar and every empty Action Slot is shown as a drop target, and every Keybind is shown. **Shift and Prune** (`/shadowui prune`) packs Keybinds left and drops gaps with no Keybind. Writes go to the Profile.
 
 ## Testing
 
@@ -90,7 +90,7 @@ maps Bartender and Blizzard binding names onto ShadowUI action slots.
 `apply_bars_spec` asserts ShadowUI bars are created before Blizzard bars are hidden, that a disabled standard Bar is still created, and that a pickup shows that Bar.
 `special_preview_spec` asserts Layout Edit Mode previews pet and possess for every class and does not create stance, aura, or form bars.
 `button_create_spec` asserts Classic LAB create sets `MasqueSkinned` and pcalls click registration.
-`button_lock_spec` asserts Action Slot Lock: click uses the action, Shift-drag moves, hard lock blocks the move.
+`button_lock_spec` asserts Action Slot Lock: click uses the action, and Shift-drag moves a spell or item.
 `slotshift_spec` asserts Shift and Prune packs Keybinds left across gaps, rows, and Bars, and that Shift+Alt insert shifts a row right.
 `options_bars_spec` asserts `/shadowui` has no Action bars group and no Profiles group. Action Slot icons stay square. General can turn the square minimap off. Loadouts are gone. Fade toggles idle alpha per major frame. Chat and Details stay on. The other toggles stay off until the player turns them on.
 `fade_spec` asserts hover, combat, and Edit Mode raise a host, that Fade delay holds full opacity before the fade to idle, and that a Fade toggle does not SetAlpha an ActionButton or Main Menu Bar art.

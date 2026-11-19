@@ -50,7 +50,6 @@ function Addon:GetPlayerClass()
 end
 function Addon:ToggleEditMode() end
 function Addon:ToggleKeybindMode() end
-function Addon:SetActionSlotHardLock() end
 
 assert(loadfile(root .. "core/resolve.lua"))()
 assert(loadfile(root .. "options/nav.lua"))()
@@ -60,6 +59,7 @@ Addon:OpenOptions()
 assert(blizApp == "ShadowUI" and blizName == "ShadowUI", "opening options does not register a second AddOns category")
 
 assert(registered.args.bars == nil, "options have no Action bars group")
+assert(registered.args.general.args.hardLockActionSlots == nil, "options have no hard lock")
 assert(registered.args.profiles == nil, "options have no Profiles group")
 assert(registered.args.cooldown == nil, "options have no Cooldown manager")
 assert(registered.args.placeDeck == nil, "Place Action Deck is gone")
