@@ -222,6 +222,14 @@ assert(preview.points[#preview.points][4] == 214 and preview.points[#preview.poi
 assert(preview.label == "Enemy cast", "unlock labels the drag preview")
 assert(_G.ShadowUIEnemyCastBarMover and _G.ShadowUIEnemyCastBarMover.shown,
   "unlock shows a drag handle on the preview")
+assert(parked.points[#parked.points][2] == preview, "unlock puts the Blizzard bar on the plate")
+parked.casting = true
+Addon:KeepEnemyCastBar()
+assert(preview.shown == false, "the plate hides while the target is casting")
+assert(parked.shown == true, "the Blizzard bar shows on the plate while casting")
+parked.casting = nil
+Addon:KeepEnemyCastBar()
+assert(preview.shown == true, "the plate returns when the target is not casting")
 function _G.TargetFrame:ShouldAnchorSpellBarToAuraContainer()
   return false
 end

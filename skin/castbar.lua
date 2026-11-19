@@ -1,8 +1,10 @@
 --[[
   Purpose: Anchor the Blizzard target spell bar when the account has a place.
            The drag plate is its own frame on UIParent, above the other UI,
-           so it shows with no target. A drop reads the plate anchor and
-           saves the plate center from that anchor. The spell bar uses it.
+           so it shows with no target. While that plate is open, the spell
+           bar sits on it. A drop saves the plate center. The spell bar
+           uses that center. The plate hides while the target is casting
+           so the Blizzard bar is the one that shows.
            The spell bar stays a child of the Target Frame.
            While a place is saved, OnShow is cleared, TargetFrame.spellbar
            is unset, and the target-change event is not registered, so a
@@ -29,6 +31,7 @@
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
 local keeper
+local showMover, hideMover
 
 local function enemyBar()
   local bar = _G.TargetFrameSpellBar
@@ -172,6 +175,57 @@ local function park(frame, spec)
   Addon._enemyCastParking = nil
 end
 
+local function stickBarToPlate(frame)
+  local preview = _G.ShadowUIEnemyCastBarPreview
+  if not frame or not preview then
+    return
+  end
+  if Addon._enemyCastParking then
+    return
+  end
+  if inCombat() and frame.IsProtected and frame:IsProtected() then
+    Addon.pendingApplyAll = true
+    return
+  end
+  Addon._enemyCastParking = true
+  restoreParent(frame)
+  if frame.ClearAllPoints then
+    frame:ClearAllPoints()
+  end
+  if frame.SetPoint then
+    frame:SetPoint("CENTER", preview, "CENTER")
+  end
+  holdPlace(frame)
+  Addon._enemyCastParking = nil
+end
+
+local function casting(frame)
+  return frame and (frame.casting or frame.channeling or frame.reverseChanneling)
+end
+
+-- The plate is FULLSCREEN_DIALOG. The spell bar is not. Hide the plate
+-- while the target is casting so the Blizzard bar is visible.
+local function syncPlate(frame)
+  local preview = _G.ShadowUIEnemyCastBarPreview
+  if not preview or not Addon._enemyCastUnlocked then
+    return
+  end
+  if casting(frame) then
+    if preview.Hide then
+      preview:Hide()
+    end
+    hideMover()
+    if frame.Show then
+      frame:Show()
+    end
+  else
+    if preview.Show then
+      preview:Show()
+    end
+    showMover(preview)
+  end
+end
+
 -- BetterBlizzFrames hooks SetPoint on the target spell bar and parks it
 -- under the Target Frame (forever auras.lua CB.Anchor). Put the saved
 -- place back after that write. Do not wrap AdjustPosition.
@@ -181,7 +235,12 @@ local function watchBar(frame)
   end
   frame._shadowUICastWatch = true
   local function repark()
-    if Addon._enemyCastParking or Addon._enemyCastUnlocked then
+    if Addon._enemyCastParking then
+      return
+    end
+    if Addon._enemyCastUnlocked then
+      stickBarToPlate(frame)
+      syncPlate(frame)
       return
     end
     local spec = Addon:EnemyCastBarSpec()
@@ -200,11 +259,13 @@ end
 -- the secret health compare. Do not replace it. Put the saved place
 -- back on a later frame.
 function Addon:KeepEnemyCastBar()
+  local frame = enemyBar()
   if self._enemyCastUnlocked then
+    stickBarToPlate(frame)
+    syncPlate(frame)
     return
   end
   local spec = self:EnemyCastBarSpec()
-  local frame = enemyBar()
   if not spec or not frame then
     if keeper and keeper.SetScript then
       keeper:SetScript("OnUpdate", nil)
@@ -378,7 +439,7 @@ local function mover()
   return frame
 end
 
-local function showMover(frame)
+function showMover(frame)
   local handle = mover()
   if not handle then
     return
@@ -393,7 +454,7 @@ local function showMover(frame)
   handle:Show()
 end
 
-local function hideMover()
+function hideMover()
   local handle = _G.ShadowUIEnemyCastBarMover
   if not handle then
     return
@@ -426,6 +487,10 @@ local function present(frame)
     preview:Raise()
   end
   showMover(preview)
+  if frame then
+    stickBarToPlate(frame)
+    syncPlate(frame)
+  end
 end
 
 local function hidePreview()
@@ -495,14 +560,14 @@ function Addon:ApplyEnemyCastBar(frame)
       return
     end
     if owns then
-      if spec and not Addon._enemyCastUnlocked then
+      if Addon._enemyCastUnlocked then
+        present(frame)
+        startKeeper()
+      elseif spec then
         park(frame, spec)
         startKeeper()
       else
         stopKeeper()
-      end
-      if Addon._enemyCastUnlocked then
-        present(frame)
       end
       return
     end
