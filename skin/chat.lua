@@ -6,15 +6,16 @@
            Blizzard Chat / Edit Mode. /shadowui Chat sets fill darkness,
            gradient, font, size, outline, input fill, and input edge.
            The fill stops at the window top so the tab row stays above it.
-           The Social button sits in that row, immediately left of General.
+           The Social button and the tabs share one row. That row starts
+           on the left edge of the chat frame.
   Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
   Public: ShadowUI:SkinChat()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local FONT_SIZE = 16
--- Line box equals the em. A taller box makes WoW stretch the letters and
--- open the gap between lines.
+-- Line box equals the em, and the outlines are 15% narrower than the
+-- upstream face. WoW otherwise draws this face wide and loose.
 local FONT_FILES = {
   hyperlegible = "Interface\\AddOns\\ShadowUI\\media\\AtkinsonHyperlegibleNext-Regular.ttf",
 }
@@ -151,12 +152,12 @@ local CLAMP_BOTTOM = 50
 -- edit-box room.
 local SELECTION_TOP = 60
 local SELECTION_BOTTOM = -32
--- Chat tab left and right art hangs 2px past the button. The window can sit
--- on the screen edge, so the dock starts 4px in and those caps stay visible.
+-- The right tab cap hangs 2px past the dock. Keep that cap on screen.
+-- The left side of the row lines up with the chat frame.
 local TAB_SIDE = 4
 -- QuickJoinToastButton is the Social button (friends icon and online count).
 -- Blizzard anchors it to the left button column, above the window. That column
--- is what insets the frame. Park the button on the tab row instead.
+-- insets the frame. Park the button on the frame's left edge, then the tabs.
 local SOCIAL_SIZE = 32
 local SOCIAL_GAP = 2
 local FADE_FILE = "Interface\\AddOns\\ShadowUI\\media\\chat_fade"
@@ -269,9 +270,9 @@ end
 local function tabLeftInset()
   local button = socialButton()
   if not socialShown(button) then
-    return TAB_SIDE
+    return 0
   end
-  return TAB_SIDE + socialWidth(button) + SOCIAL_GAP
+  return socialWidth(button) + SOCIAL_GAP
 end
 
 local function placeTabs(chat)
@@ -295,10 +296,9 @@ end
 
 local function placeSocial(chat)
   local button = socialButton()
-  local tab = _G.ChatFrame1Tab
   local dock = _G.GENERAL_CHAT_DOCK
-  local anchor = tab or dock
-  if not button or not anchor or not button.SetPoint or not socialShown(button) then
+  local edge = backgroundOf(chat) or chat
+  if not button or not edge or not button.SetPoint or not socialShown(button) then
     return
   end
   if dock and dock.primary and dock.primary ~= chat then
@@ -311,7 +311,7 @@ local function placeSocial(chat)
   if button.ClearAllPoints then
     button:ClearAllPoints()
   end
-  button:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMLEFT", -SOCIAL_GAP, 0)
+  button:SetPoint("BOTTOMLEFT", edge, "TOPLEFT", 0, 0)
   button._shadowUIPlacing = nil
 end
 

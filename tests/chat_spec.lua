@@ -352,30 +352,32 @@ assert(host.points[1][1] == "TOPLEFT" and host.points[1][4] == -12 and host.poin
   "fade host keeps the side pad and stops at the window top")
 local dock = _G.GENERAL_CHAT_DOCK
 assert(dock.points[1][1] == "BOTTOMLEFT" and dock.points[1][2] == fill
-  and dock.points[1][4] == 38 and dock.points[1][5] == 0,
+  and dock.points[1][4] == 34 and dock.points[1][5] == 0,
   "chat tabs start to the right of the Social button")
 assert(dock.points[2][1] == "BOTTOMRIGHT" and dock.points[2][4] == -4
   and dock.points[2][5] == 0,
   "chat tabs sit 4px in from the right of the window")
 local social = _G.QuickJoinToastButton
-assert(social.points[#social.points][1] == "BOTTOMRIGHT"
-  and social.points[#social.points][2] == _G.ChatFrame1Tab
-  and social.points[#social.points][4] == -2
+assert(social.points[#social.points][1] == "BOTTOMLEFT"
+  and social.points[#social.points][2] == fill
+  and social.points[#social.points][4] == 0
   and social.points[#social.points][5] == 0,
-  "Social button sits immediately left of the General tab")
+  "Social button left edge matches the chat frame")
 social:SetPoint("BOTTOMLEFT", chat.buttonFrame, "TOPLEFT", 0, 27)
-assert(social.points[#social.points][1] == "BOTTOMRIGHT"
-  and social.points[#social.points][2] == _G.ChatFrame1Tab,
-  "a later Social anchor stays on the General tab")
+assert(social.points[#social.points][1] == "BOTTOMLEFT"
+  and social.points[#social.points][2] == fill
+  and social.points[#social.points][4] == 0,
+  "a later Social anchor stays on the chat frame edge")
 _G.FCFDock_SetPrimary(dock, chat)
-assert(dock.points[1][4] == 38 and dock.points[2][4] == -4,
-  "a later dock anchor keeps the Social button in the tab row")
+assert(dock.points[1][4] == 34 and dock.points[2][4] == -4,
+  "a later dock anchor keeps the Social button on the frame edge")
 social:Hide()
-assert(dock.points[1][4] == 4, "hiding the Social button returns the tab row to 4px")
+assert(dock.points[1][4] == 0, "hiding the Social button puts the tabs on the frame edge")
 social:Show()
-assert(dock.points[1][4] == 38
-  and social.points[#social.points][2] == _G.ChatFrame1Tab,
-  "showing the Social button parks it left of General again")
+assert(dock.points[1][4] == 34
+  and social.points[#social.points][2] == fill
+  and social.points[#social.points][4] == 0,
+  "showing the Social button parks it on the chat frame edge")
 assert(host.points[2][1] == "BOTTOMRIGHT" and host.points[2][2] == edit
   and host.points[2][4] == 12 and host.points[2][5] == -12,
   "fade host extends 12px past the chat input")
@@ -603,6 +605,7 @@ local winA = beu16(fontBytes, tables["OS/2"] + 74)
 local winD = beu16(fontBytes, tables["OS/2"] + 76)
 assert(asc - desc + gap == upem, "chat font line box matches the em")
 assert(winA + winD == upem, "chat font Win line box matches the em")
+assert(beu16(fontBytes, tables["hhea"] + 10) == 1126, "chat font is condensed so letters are not wide")
 local license = assert(io.open(root .. "media/AtkinsonHyperlegible-OFL.txt", "r")):read("*a")
 assert(license:find("SIL OPEN FONT LICENSE", 1, true), "Atkinson Hyperlegible keeps its OFL license")
 local fadePath = root .. "media/chat_fade.tga"
