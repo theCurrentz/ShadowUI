@@ -2,7 +2,7 @@
   Purpose: On Forever, skin Blizzard ActionButtons in place. Do not create
            LibActionButton Bars. Do not SetPoint, Hide, or EnableMouse on
            those hosts. Chrome is a 2px icon mask, an outer_slot black border,
-           and the 4px Lorti drop shadow. The silver IconFrame is suppressed.
+           and the 4px Lorti drop shadow. The silver IconFrame is cleared.
            Empty-slot art stays dimmed.
            The ability icon stays at Blizzard size.
            Cooldowns, glows, Flash, equipped Border, and spell alerts stay native.

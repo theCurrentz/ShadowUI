@@ -170,6 +170,22 @@ local function fakeButton(name, shown, texture)
   function button:GetPushedTexture()
     return self.PushedTexture
   end
+  function button:ClearNormalTexture()
+    if self.NormalTexture then
+      self.NormalTexture:SetTexture("")
+      self.NormalTexture:SetAtlas("")
+      self.NormalTexture:SetAlpha(0)
+      self.NormalTexture:Hide()
+    end
+  end
+  function button:ClearPushedTexture()
+    if self.PushedTexture then
+      self.PushedTexture:SetTexture("")
+      self.PushedTexture:SetAtlas("")
+      self.PushedTexture:SetAlpha(0)
+      self.PushedTexture:Hide()
+    end
+  end
   function button:SetNormalTexture(path)
     if self.NormalTexture and self.NormalTexture.SetTexture then
       self.NormalTexture:SetTexture(path)
@@ -241,19 +257,21 @@ end
 assert(dropped, "a stance icon drops the rounded IconMask")
 assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_slot", 1, true),
   "a stance icon uses the 2px slot mask")
-local rim = battle.NormalTexture
-assert(rim.texture and rim.texture:find("outer_slot", 1, true),
-  "stance NormalTexture is outer_slot black border")
-assert(rim.r == 0 and rim.g == 0 and rim.b == 0 and rim.a == 1,
+assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
+  "stance ClearNormalTexture drops the silver IconFrame")
+local slotBorder = battle.shadowUISlotBorder
+assert(slotBorder and slotBorder.texture and slotBorder.texture:find("outer_slot", 1, true),
+  "stance black border is an outer_slot OVERLAY")
+assert(slotBorder.r == 0 and slotBorder.g == 0 and slotBorder.b == 0,
   "stance rim is solid black")
-assert(rim.points[1] and rim.points[1][4] == -2,
+assert(slotBorder.points[1] and slotBorder.points[1][4] == -2,
   "stance rim pads 2px outside the button")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
-assert(battle.NormalTexture.texture and battle.NormalTexture.texture:find("outer_slot", 1, true),
+assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
   "SetNormalAtlas cannot restore the silver IconFrame")
+assert(battle.shadowUISlotBorder.texture:find("outer_slot", 1, true),
+  "stance outer_slot border stays after SetNormalAtlas")
 assert(battle.shadowUIChrome == nil, "the shared Outer Edge replaces the Darken fill")
-assert(battle.shadowUISlotBorder == nil,
-  "stance black border is on NormalTexture, not a second overlay")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps an Outer Edge")
 assert(outer.backdrop and outer.backdrop.edgeFile:find("outer_shadow", 1, true)
@@ -286,7 +304,9 @@ function _G.StanceBar:SetClipsChildren()
 end
 Addon:SkinStanceBar()
 assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
-assert(listed.NormalTexture.texture and listed.NormalTexture.texture:find("outer_slot", 1, true),
-  "1.15 StanceBar.actionButtons get the outer_slot rim")
+assert(listed.NormalTexture.a == 0 and listed.NormalTexture.hidden == true,
+  "1.15 StanceBar.actionButtons clear the silver rim")
+assert(listed.shadowUISlotBorder and listed.shadowUISlotBorder.texture:find("outer_slot", 1, true),
+  "1.15 StanceBar.actionButtons get the outer_slot border")
 
 print("stance_spec OK")
