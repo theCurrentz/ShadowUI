@@ -71,6 +71,15 @@ local function fakeTex()
   end
   function tex:SetTexture(path)
     self.texture = path
+    if path == nil or path == "" then
+      self.atlas = nil
+    end
+  end
+  function tex:SetAtlas(atlas)
+    self.atlas = atlas
+    if atlas == nil or atlas == "" then
+      self.texture = ""
+    end
   end
   function tex:GetTexture()
     return self.texture
@@ -86,6 +95,13 @@ local function fakeTex()
   function tex:SetBlendMode() end
   function tex:Hide() self.hidden = true end
   function tex:Show() self.hidden = false end
+  function tex:SetShown(shown)
+    if shown then
+      self:Show()
+    else
+      self:Hide()
+    end
+  end
   function tex:ClearAllPoints() self.points = {} end
   function tex:SetPoint(point, a, b, c, d)
     self.points = self.points or {}
@@ -120,6 +136,8 @@ local function fakeButton(name, shown, texture)
     PushedTexture = fakeTex(),
     IconMask = fakeTex(),
   }
+  button.NormalTexture.atlas = "UI-HUD-ActionBar-IconFrame"
+  button.PushedTexture.atlas = "UI-HUD-ActionBar-IconFrame-Down"
   local icon = fakeTex()
   icon.texture = texture or "Interface\\Icons\\Ability_Warrior_OffensiveStance"
   function button:GetName() return name end
@@ -141,6 +159,16 @@ local function fakeButton(name, shown, texture)
     error("SetClipsChildren is protected")
   end
   function button:GetParent() return barHost end
+  function button:SetNormalTexture(path)
+    if self.NormalTexture and self.NormalTexture.SetTexture then
+      self.NormalTexture:SetTexture(path)
+    end
+  end
+  function button:SetPushedTexture(path)
+    if self.PushedTexture and self.PushedTexture.SetTexture then
+      self.PushedTexture:SetTexture(path)
+    end
+  end
   _G[name] = button
   _G[name .. "Icon"] = icon
   return button, icon
@@ -184,10 +212,13 @@ assert(dropped, "a stance icon drops the rounded IconMask")
 assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_slot", 1, true),
   "a stance icon uses the 2px slot mask")
 local rim = battle.NormalTexture
-assert(rim.hidden and rim.texture == nil, "the silver stance IconFrame is removed")
-assert(rim.a == 0 and rim.r == 0, "the silver stance IconFrame stays clear")
+assert(rim.hidden and (rim.texture == nil or rim.texture == ""),
+  "the silver stance IconFrame is removed")
+assert((rim.atlas == nil or rim.atlas == "") and rim.a == 0 and rim.r == 0,
+  "the silver stance IconFrame stays clear")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
-assert(battle.NormalTexture.hidden and battle.NormalTexture.a == 0,
+assert(battle.NormalTexture.hidden and battle.NormalTexture.a == 0
+  and (battle.NormalTexture.atlas == nil or battle.NormalTexture.atlas == ""),
   "SetNormalAtlas cannot restore the silver IconFrame")
 assert(battle.chrome == nil, "the shared Outer Edge replaces the Darken fill")
 local outer = battle.shadowUIOuter

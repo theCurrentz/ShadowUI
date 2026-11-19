@@ -18,6 +18,22 @@ _G.LibStub = function()
     RegisterCallback = function() end,
   }
 end
+_G.hooksecurefunc = function(object, method, fn)
+  if type(object) == "string" then
+    local name, hook = object, method
+    local orig = _G[name]
+    _G[name] = function(...)
+      orig(...)
+      hook(...)
+    end
+    return
+  end
+  local orig = object[method]
+  object[method] = function(...)
+    orig(...)
+    fn(...)
+  end
+end
 _G.CreateFrame = function(_, _, parent, template)
   local frame = { points = {}, parent = parent, template = template, shown = true }
   function frame:ClearAllPoints() self.points = {} end
@@ -74,8 +90,19 @@ _G.CreateFrame = function(_, _, parent, template)
 end
 
 local function fakeTex()
-  local tex = { points = {}, r = 1, g = 1, b = 1, shown = true }
-  function tex:SetTexture(path) self.texture = path end
+  local tex = { points = {}, r = 1, g = 1, b = 1, shown = true, atlas = "UI-HUD-ActionBar-IconFrame" }
+  function tex:SetTexture(path)
+    self.texture = path
+    if path == nil or path == "" then
+      self.atlas = nil
+    end
+  end
+  function tex:SetAtlas(atlas)
+    self.atlas = atlas
+    if atlas == nil or atlas == "" then
+      self.texture = ""
+    end
+  end
   function tex:RemoveMaskTexture(mask)
     self.removedMasks = self.removedMasks or {}
     self.removedMasks[#self.removedMasks + 1] = mask
@@ -88,6 +115,13 @@ local function fakeTex()
   function tex:SetAlpha(a) self.a = a end
   function tex:Hide() self.hidden = true self.shown = false end
   function tex:Show() self.hidden = false self.shown = true end
+  function tex:SetShown(shown)
+    if shown then
+      self:Show()
+    else
+      self:Hide()
+    end
+  end
   function tex:IsShown() return self.shown ~= false and not self.hidden end
   function tex:SetScript(name, fn)
     if name == "OnUpdate" then
@@ -591,6 +625,16 @@ end
 function blizz:GetWidth()
   return 40
 end
+function blizz:SetNormalTexture(path)
+  if self.NormalTexture and self.NormalTexture.SetTexture then
+    self.NormalTexture:SetTexture(path)
+  end
+end
+function blizz:SetPushedTexture(path)
+  if self.PushedTexture and self.PushedTexture.SetTexture then
+    self.PushedTexture:SetTexture(path)
+  end
+end
 local iconMask = fakeTex()
 function iconMask:Hide()
   error("Hide is protected")
@@ -628,7 +672,9 @@ assert(blizz.shadowUISlotMask and blizz.shadowUISlotMask.texture:find("mask_slot
 assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowUISlotMask,
   "the slot mask is applied to the icon")
 local function isCleared(tex)
-  return tex.hidden and tex.texture == nil and tex.a == 0
+  local emptyFile = tex.texture == nil or tex.texture == ""
+  local emptyAtlas = tex.atlas == nil or tex.atlas == ""
+  return tex.hidden and emptyFile and emptyAtlas and tex.a == 0
     and tex.r == 0 and tex.g == 0 and tex.b == 0
 end
 assert(isCleared(blizz.NormalTexture), "the silver IconFrame is removed")
@@ -636,6 +682,12 @@ assert(isCleared(blizz.PushedTexture), "the pressed IconFrame is removed")
 assert(isCleared(blizz.FloatingBG), "FloatingBG is removed with the IconFrame")
 assert(isCleared(_G.ActionButton1NormalTexture2),
   "NormalTexture2 is removed with the IconFrame")
+blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
+assert(isCleared(blizz.NormalTexture),
+  "SetAtlas cannot restore the silver IconFrame")
+blizz.NormalTexture:SetShown(true)
+assert(isCleared(blizz.NormalTexture),
+  "SetShown cannot restore the silver IconFrame")
 local blizzOuter = blizz.shadowUIOuter
 assert(blizzOuter.backdrop and blizzOuter.backdrop.edgeFile:find("outer_shadow", 1, true)
   and not blizzOuter.backdrop.edgeFile:find("outer_slot", 1, true),

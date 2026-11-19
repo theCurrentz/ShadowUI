@@ -815,28 +815,35 @@ local function darkenDefaultArt(button)
   well(button.SlotBackground)
 end
 
+-- Forever ships NormalTexture as atlas UI-HUD-ActionBar-IconFrame in XML.
+-- Shared UpdateButtonArt is empty, so that atlas stays. SetTexture(nil) does
+-- not clear an atlas. The Button also shows NormalTexture again after Hide.
+-- Empty the atlas and the file path so nothing draws when the Button shows it.
+local EMPTY_RIM = ""
+
 local function clearRoundedRim(region)
   if not region then
     return
   end
-  -- The button draws UI-HUD-ActionBar-IconFrame on top of the icon. Vertex
-  -- color and alpha do not stop that draw. Clear the texture and hide it.
   local function keep(self)
     if not self or self._shadowUIPainting then
       return
     end
     self._shadowUIPainting = true
-    if self.SetVertexColor then
-      self:SetVertexColor(0, 0, 0, 0)
-    end
-    if self.SetAlpha then
-      self:SetAlpha(0)
+    if self.SetAtlas then
+      pcall(self.SetAtlas, self, EMPTY_RIM)
     end
     if self.SetTexture then
-      self:SetTexture(nil)
+      pcall(self.SetTexture, self, EMPTY_RIM)
+    end
+    if self.SetAlpha then
+      pcall(self.SetAlpha, self, 0)
+    end
+    if self.SetVertexColor then
+      pcall(self.SetVertexColor, self, 0, 0, 0, 0)
     end
     if self.Hide then
-      self:Hide()
+      pcall(self.Hide, self)
     end
     self._shadowUIPainting = nil
   end
@@ -870,12 +877,30 @@ local function clearRoundedRim(region)
       keep(self)
     end)
   end
+  if region.SetShown then
+    hooksecurefunc(region, "SetShown", function(self)
+      keep(self)
+    end)
+  end
 end
 
 local function clearDefaultRim(button)
+  if not button or button._shadowUIPaintingRim then
+    return
+  end
+  button._shadowUIPaintingRim = true
+  -- Button APIs re-bind the NormalTexture. Empty them first, then clear the
+  -- region the Button now uses.
+  if button.SetNormalTexture then
+    pcall(button.SetNormalTexture, button, EMPTY_RIM)
+  end
+  if button.SetPushedTexture then
+    pcall(button.SetPushedTexture, button, EMPTY_RIM)
+  end
   local name = buttonName(button)
-  clearRoundedRim(button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()))
-  clearRoundedRim(button.PushedTexture or (button.GetPushedTexture and button:GetPushedTexture()))
+  -- Prefer Get*Texture after SetNormalTexture: the Button may rebind the region.
+  clearRoundedRim((button.GetNormalTexture and button:GetNormalTexture()) or button.NormalTexture)
+  clearRoundedRim((button.GetPushedTexture and button:GetPushedTexture()) or button.PushedTexture)
   local floating = button.FloatingBG
   if not floating and name then
     floating = _G[name .. "FloatingBG"]
@@ -884,8 +909,8 @@ local function clearDefaultRim(button)
   if name then
     clearRoundedRim(_G[name .. "NormalTexture2"])
   end
-  -- UpdateButtonArt calls SetNormalAtlas and restores the silver IconFrame.
-  -- Clear again after that call returns. Hook the mixin, not the secure host.
+  button._shadowUIPaintingRim = nil
+  -- SetNormalAtlas / SetNormalTexture can restore IconFrame after skin.
   if button.shadowUIRimHook or not hooksecurefunc then
     return
   end
@@ -898,6 +923,12 @@ local function clearDefaultRim(button)
   end
   if button.SetPushedAtlas then
     hooksecurefunc(button, "SetPushedAtlas", again)
+  end
+  if button.SetNormalTexture then
+    hooksecurefunc(button, "SetNormalTexture", again)
+  end
+  if button.SetPushedTexture then
+    hooksecurefunc(button, "SetPushedTexture", again)
   end
   if Addon._iconFrameArtHook then
     return
