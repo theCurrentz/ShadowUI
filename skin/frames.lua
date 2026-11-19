@@ -10,7 +10,7 @@
         media/frameart border-shadow TGAs
   Public: ShadowUI:SkinUnitFrames(), ShadowUI:SkinRaidFrames(),
           ShadowUI:WatchBlizzardUnitEdit(), ShadowUI:OnEditModeLayoutsUpdated(),
-          ShadowUI:GuardCompactFrameSecrets(), ShadowUI:GuardUnitFrameSecrets()
+          ShadowUI:GuardCompactFrameSecrets()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
@@ -291,49 +291,21 @@ function Addon:GuardCompactFrameSecrets()
   end
 end
 
--- Target of Target calls AdjustPosition, then UnitFrame_Update.
--- UnitFrameHealthBar_Update then compares UnitHealthMax (forever UnitFrame.lua:814).
--- The enemy cast bar does not replace AdjustPosition. A hook there taints this compare.
--- CompactUnitFrame_OnUpdate calls CompactUnitFrame_UpdateHealPrediction.
--- That function compares secret health (forever CompactUnitFrame.lua:1225).
--- The same OnUpdate calls CompactUnitFrame_UpdateHealth, which compares a secret color.
--- Fetched https://warcraft.wiki.gg/wiki/Secret_Values : an untainted path may compare secrets.
--- securecallfunction starts that path. CheckClassification's hook taints CheckDead next.
-local UNIT_SECRET_FUNCS = {
-  "UnitFrameHealthBar_Update",
-  "UnitFrameHealthBar_OnUpdate",
-  "UnitFrameManaBar_Update",
-  "UnitFrameHealPredictionBars_Update",
-  "CompactUnitFrame_UpdateHealPrediction",
-  "CompactUnitFrame_UpdateHealth",
-  "CompactUnitFrame_UpdateHealthColor",
-}
-local TOT_SECRET_METHODS = { "Update", "CheckDead", "HealthCheck" }
-local TARGET_SECRET_METHODS = { "CheckDead", "CheckLevel" }
-
-function Addon:GuardUnitFrameSecrets()
-  for _, name in ipairs(UNIT_SECRET_FUNCS) do
-    guardMethod(_G, name)
-  end
-  for _, name in ipairs(TOT_SECRET_METHODS) do
-    guardMethod(_G.TargetOfTargetMixin, name)
-  end
-  for _, name in ipairs(TARGET_SECRET_METHODS) do
-    guardMethod(_G.TargetFrameMixin, name)
-  end
-end
+-- UnitFrameHealthBar_Update compares UnitHealthMax (forever UnitFrame.lua:814).
+-- A ShadowUI wrapper makes that compare run tainted by ShadowUI.
+-- securecallfunction does not clear that taint. Client errors show the
+-- wrapper on the stack. Leave the Blizzard function in place.
+-- The same is true for the mana update, the heal prediction update,
+-- and the compact health updates. CheckClassification stays a post-hook.
 
 function Addon:OnCompactFrameAddon(_, name)
   if name == "Blizzard_EditMode" then
     self:GuardCompactFrameSecrets()
-  elseif name == "Blizzard_UnitFrame" then
-    self:GuardUnitFrameSecrets()
   end
 end
 
 function Addon:WatchBlizzardUnitEdit()
   self:GuardCompactFrameSecrets()
-  self:GuardUnitFrameSecrets()
   wrapFocusTot()
   if hooksecurefunc and _G.EditModeManagerFrame and not self._unitEditModeHook then
     self._unitEditModeHook = true
@@ -417,7 +389,6 @@ end
 
 wrapFocusTot()
 Addon:GuardCompactFrameSecrets()
-Addon:GuardUnitFrameSecrets()
 if Addon.RegisterEvent and not Addon._compactResetEvent then
   Addon._compactResetEvent = true
   pcall(Addon.RegisterEvent, Addon, "ADDON_LOADED", "OnCompactFrameAddon")

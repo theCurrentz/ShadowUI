@@ -1,8 +1,6 @@
--- A tainted target update must still compare secret health.
 -- UnitFrameHealthBar_Update compares UnitHealthMax.
--- CompactUnitFrame_UpdateHealPrediction compares secret health on party frames.
--- That compare errors when the caller is tainted by ShadowUI.
--- securecallfunction runs the Blizzard function on an untainted path.
+-- A ShadowUI wrapper taints that compare. securecallfunction does not clear it.
+-- The Blizzard function stays in place. Compact health updates stay in place.
 -- Run: lua tests/unit_secret_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -12,95 +10,87 @@ end
 _G.hooksecurefunc = function() end
 
 local calls = 0
-local sawSecure = false
 _G.securecallfunction = function(fn, self, ...)
   calls = calls + 1
-  sawSecure = true
-  local result = fn(self, ...)
-  sawSecure = false
-  return result
+  return fn(self, ...)
 end
 
-_G.UnitFrameHealthBar_Update = function(bar)
-  bar.ranSecure = sawSecure
+local health = function(bar)
   bar.updated = true
 end
-_G.UnitFrameManaBar_Update = function(bar)
-  bar.manaSecure = sawSecure
+local mana = function(bar)
+  bar.mana = true
 end
+local heal = function(frame)
+  frame.heal = true
+end
+local compactHeal = function(frame)
+  frame.compactHeal = true
+end
+local compactHealth = function(frame)
+  frame.compactHealth = true
+end
+local compactColor = function(frame)
+  frame.compactColor = true
+end
+local totDead = function(self)
+  self.dead = true
+end
+local totHealth = function(self)
+  self.health = true
+end
+local targetDead = function(self)
+  self.dead = true
+end
+local targetLevel = function(self)
+  self.level = true
+end
+
+_G.UnitFrameHealthBar_Update = health
+_G.UnitFrameManaBar_Update = mana
+_G.UnitFrameHealPredictionBars_Update = heal
+_G.CompactUnitFrame_UpdateHealPrediction = compactHeal
+_G.CompactUnitFrame_UpdateHealth = compactHealth
+_G.CompactUnitFrame_UpdateHealthColor = compactColor
 _G.TargetOfTargetMixin = {
-  CheckDead = function(self)
-    self.deadSecure = sawSecure
-  end,
-  HealthCheck = function(self)
-    self.healthSecure = sawSecure
-  end,
+  Update = function() end,
+  CheckDead = totDead,
+  HealthCheck = totHealth,
 }
 _G.TargetFrameMixin = {
-  CheckDead = function(self)
-    self.deadSecure = sawSecure
-  end,
-  CheckLevel = function(self)
-    self.levelSecure = sawSecure
-  end,
+  CheckDead = targetDead,
+  CheckLevel = targetLevel,
 }
 
 assert(loadfile(root .. "skin/frames.lua"))()
 
+assert(_G.UnitFrameHealthBar_Update == health, "health update stays the Blizzard function")
+assert(_G.UnitFrameManaBar_Update == mana, "mana update stays the Blizzard function")
+assert(_G.TargetOfTargetMixin.CheckDead == totDead, "target of target dead check stays Blizzard")
+assert(_G.TargetOfTargetMixin.HealthCheck == totHealth, "target of target health check stays Blizzard")
+assert(_G.TargetFrameMixin.CheckDead == targetDead, "target dead check stays Blizzard")
+assert(_G.TargetFrameMixin.CheckLevel == targetLevel, "target level check stays Blizzard")
+
 local bar = {}
 _G.UnitFrameHealthBar_Update(bar)
+_G.UnitFrameManaBar_Update(bar)
 assert(bar.updated, "health update still runs")
-assert(bar.ranSecure, "health update runs inside the secure call")
-assert(calls == 1, "one secure call for one health update")
+assert(bar.mana, "mana update still runs")
+assert(calls == 0, "unit frame updates do not enter securecallfunction")
 
-local tot = {}
-_G.TargetOfTargetMixin.CheckDead(tot)
-_G.TargetOfTargetMixin.HealthCheck(tot)
-assert(tot.deadSecure, "target of target dead check runs inside the secure call")
-assert(tot.healthSecure, "target of target health check runs inside the secure call")
-
-local target = {}
-_G.TargetFrameMixin.CheckDead(target)
-_G.TargetFrameMixin.CheckLevel(target)
-assert(target.deadSecure, "target dead check runs inside the secure call")
-assert(target.levelSecure, "target level check runs inside the secure call")
-
-local before = calls
-Addon:GuardUnitFrameSecrets()
-_G.UnitFrameHealthBar_Update(bar)
-assert(calls == before + 1, "a second guard does not wrap twice")
-
-local fresh = 0
-local freshSecure = false
-_G.securecallfunction = function(fn, self, ...)
-  fresh = fresh + 1
-  freshSecure = true
-  local result = fn(self, ...)
-  freshSecure = false
-  return result
-end
-_G.UnitFrameHealPredictionBars_Update = function(frame)
-  frame.heal = freshSecure
-end
-_G.CompactUnitFrame_UpdateHealPrediction = function(frame)
-  frame.compactHeal = freshSecure
-end
-_G.CompactUnitFrame_UpdateHealth = function(frame)
-  frame.compactHealth = freshSecure
-end
-_G.CompactUnitFrame_UpdateHealthColor = function(frame)
-  frame.compactColor = freshSecure
-end
 Addon:OnCompactFrameAddon("ADDON_LOADED", "Blizzard_UnitFrame")
+assert(_G.UnitFrameHealPredictionBars_Update == heal, "heal prediction stays the Blizzard function")
+assert(_G.CompactUnitFrame_UpdateHealPrediction == compactHeal, "compact heal prediction stays Blizzard")
+assert(_G.CompactUnitFrame_UpdateHealth == compactHealth, "compact health update stays Blizzard")
+assert(_G.CompactUnitFrame_UpdateHealthColor == compactColor, "compact health color stays Blizzard")
+
 local frame = {}
 _G.UnitFrameHealPredictionBars_Update(frame)
 _G.CompactUnitFrame_UpdateHealPrediction(frame)
 _G.CompactUnitFrame_UpdateHealth(frame)
 _G.CompactUnitFrame_UpdateHealthColor(frame)
-assert(frame.heal, "heal prediction runs inside the secure call")
-assert(frame.compactHeal, "compact heal prediction runs inside the secure call")
-assert(frame.compactHealth, "compact health update runs inside the secure call")
-assert(frame.compactColor, "compact health color runs inside the secure call")
-assert(fresh == 4, "each secret update runs inside one secure call")
+assert(frame.heal and frame.compactHeal and frame.compactHealth and frame.compactColor,
+  "compact and heal updates still run")
+assert(calls == 0, "compact health updates do not enter securecallfunction")
 
 print("unit_secret_spec OK")
