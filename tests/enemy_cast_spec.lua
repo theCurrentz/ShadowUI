@@ -17,14 +17,25 @@ _G.hooksecurefunc = function(object, method, fn)
   end
 end
 _G.CreateFrame = function(_, name, parent)
-  local frame = { name = name, parent = parent, shown = false, scripts = {} }
+  local frame = { name = name, parent = parent, shown = false, scripts = {}, points = {} }
   function frame:SetParent(nextParent) self.parent = nextParent end
   function frame:SetFrameStrata(strata) self.strata = strata end
   function frame:EnableMouse(on) self.mouse = on end
   function frame:RegisterForDrag() end
   function frame:SetScript(handler, script) self.scripts[handler] = script end
-  function frame:ClearAllPoints() end
+  function frame:GetScript(handler) return self.scripts[handler] end
+  function frame:ClearAllPoints() self.points = {} end
+  function frame:SetPoint(point, relative, relativePoint, x, y)
+    self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
+  end
   function frame:SetAllPoints(host) self.host = host end
+  function frame:SetSize(width, height) self.width, self.height = width, height end
+  function frame:SetAlpha(alpha) self.alpha = alpha end
+  function frame:SetMovable() end
+  function frame:GetLeft() return self.left end
+  function frame:GetBottom() return self.bottom end
+  function frame:GetWidth() return self.width end
+  function frame:GetHeight() return self.height end
   function frame:Show() self.shown = true end
   function frame:Hide() self.shown = false end
   _G[name] = frame
@@ -161,25 +172,34 @@ assert(_G.TargetFrameSpellBar.AdjustPosition == blizzAdjust,
 
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == true, "Move enemy cast bar unlocks a drag")
-assert(parked.shown == true, "unlock shows the Blizzard bar")
-assert(parked.parent == _G.UIParent, "unlock shows the bar even with no target")
-assert(parked.alpha == 1, "unlock keeps the bar visible")
-assert(parked.strata == "HIGH", "unlock draws the bar above the frame")
-assert(parked.label == "Enemy cast", "unlock labels the Blizzard bar")
+assert(parked.parent == _G.TargetFrame, "unlock keeps the Target Frame as parent")
+local preview = _G.ShadowUIEnemyCastBarPreview
+assert(preview and preview.shown, "unlock shows a drag preview with no target")
+assert(preview.parent == _G.UIParent, "the drag preview is on UIParent")
+assert(preview.alpha == 1, "unlock keeps the preview visible")
+assert(preview.strata == "HIGH", "unlock draws the preview above the frame")
+assert(preview.label == "Enemy cast", "unlock labels the drag preview")
 assert(_G.ShadowUIEnemyCastBarMover and _G.ShadowUIEnemyCastBarMover.shown,
-  "unlock shows a drag handle on the Blizzard bar")
-parked:Hide()
-assert(parked.shown == true, "unlock keeps the Blizzard bar shown")
+  "unlock shows a drag handle on the preview")
+function _G.TargetFrame:ShouldAnchorSpellBarToAuraContainer()
+  return false
+end
+local parentFrame = parked:GetParent()
+parentFrame:ShouldAnchorSpellBarToAuraContainer()
 
-parked.left, parked.bottom = 40, 50
-parked.width, parked.height = 150, 16
+preview.left, preview.bottom = 40, 50
+preview.width, preview.height = 150, 16
 _G.ShadowUIEnemyCastBarMover.scripts.OnDragStop()
 assert(settings.enemyCastBar.point == "BOTTOMLEFT", "a drag writes a screen point")
 assert(settings.enemyCastBar.x == 40 and settings.enemyCastBar.y == 50, "a drag writes the offsets")
-assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "a drag parks the Blizzard bar")
+assert(preview.points[#preview.points][1] == "BOTTOMLEFT", "a drag moves the preview")
+assert(parked.parent == _G.TargetFrame, "a drag leaves the spell bar on the Target Frame")
 
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")
+assert(preview.shown == false, "lock hides the drag preview")
+assert(parked.parent == _G.TargetFrame, "lock keeps the Target Frame as parent")
+assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "lock anchors the Blizzard bar")
 assert(parked.shown == false, "lock hides the bar when nothing is casting")
 
 function _G.issecretvalue(value)
