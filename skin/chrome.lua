@@ -179,13 +179,15 @@ local SHADOW_SIZE = 5
 
 -- Lorti UI Forever drop. Fixed slices skip backdrop width, which can be secret.
 -- pad is how far the drop sits outside the host. size is the slice thickness.
-function Addon:ApplyLortiShadow(host, pad, size, anchor)
+-- alpha defaults to 0.9. The minimap uses a lighter value.
+function Addon:ApplyLortiShadow(host, pad, size, anchor, alpha)
   if not host or not CreateFrame then
     return
   end
   pad = pad or SHADOW_PAD
   size = size or SHADOW_SIZE
   anchor = anchor or host
+  alpha = alpha or 0.9
   local locked = InCombatLockdown and InCombatLockdown()
   local shadow = host.shadowUILortiShadow
   if not shadow then
@@ -203,7 +205,7 @@ function Addon:ApplyLortiShadow(host, pad, size, anchor)
     local function corner(point, left, right)
       local texture = shadow:CreateTexture(nil, "BACKGROUND")
       texture:SetTexture(SHADOW_FILE)
-      texture:SetVertexColor(0, 0, 0, 0.9)
+      texture:SetVertexColor(0, 0, 0, alpha)
       texture:SetTexCoord(left, right, 0.0625, 0.9375)
       texture:SetSize(size, size)
       texture:SetPoint(point, shadow, point)
@@ -216,7 +218,7 @@ function Addon:ApplyLortiShadow(host, pad, size, anchor)
     local function side(first, firstPoint, last, lastPoint, left, right, horizontal)
       local texture = shadow:CreateTexture(nil, "BACKGROUND")
       texture:SetTexture(SHADOW_FILE)
-      texture:SetVertexColor(0, 0, 0, 0.9)
+      texture:SetVertexColor(0, 0, 0, alpha)
       if horizontal then
         texture:SetHeight(size)
         texture:SetTexCoord(left, 0.9375, right, 0.9375, left, 0.0625, right, 0.0625)

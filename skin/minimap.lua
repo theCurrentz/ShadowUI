@@ -2,7 +2,7 @@
   Purpose: Square the Forever Blizzard minimap in place. Hide the compass ring
            and the Forever day/night dial (DielFrame), which sits on the map
            face and blocks pings. The Lorti sliced drop sits 20px outside the
-           square map. The map face stays clear. Cluster header
+           square map at 0.7 alpha. The map face stays clear. Cluster header
            widgets stay: Zone Text, Time, calendar, mail, tracking. Map-edge
            icons sit on the SexyMap square path, including late LFG, ItemRack,
            and LibDBIcon buttons. World Layer from Nova World Buffs sits on
@@ -979,7 +979,7 @@ function Addon:SkinMinimap()
   if box.shadowUIOuter and box.shadowUIOuter.Hide then
     box.shadowUIOuter:Hide()
   end
-  self:ApplyLortiShadow(box, 20, 22)
+  self:ApplyLortiShadow(box, 20, 22, nil, 0.7)
 
   applyMask()
   watchMinimap()

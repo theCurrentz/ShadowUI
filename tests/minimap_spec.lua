@@ -427,8 +427,8 @@ assert(drop.textures[1].w == 22, "the drop slices are thick enough to read")
 assert(drop.mouse == false, "the Lorti drop does not take mouse clicks")
 assert(drop.textures and drop.textures[1].crop[1] == 0.5078125,
   "the drop uses the Lorti outer_shadow corner")
-assert(drop.textures[1].r == 0 and drop.textures[1].a == 0.9,
-  "the drop is black at 0.9 alpha")
+assert(drop.textures[1].r == 0 and drop.textures[1].a == 0.7,
+  "the minimap drop is black at 0.7 alpha")
 assert(not box.shadowUIOuter or box.shadowUIOuter.hidden,
   "the square minimap does not use a backdrop Outer Edge")
 assert(map.mask == "Interface\\BUTTONS\\WHITE8X8", "SexyMap square mask clips the map")

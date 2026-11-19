@@ -81,11 +81,11 @@ _Avoid_: theme, skin pack, user-selectable skin
 _Avoid_: fading by Hide, SetAlpha on a protected ActionButton
 
 **Darken**:
-A chrome lock on Blizzard unit-frame and window art. Empty Action Slot art is dimmed so a drop target still shows. Account `darkness` (default 1) scales the lock. At darkness 1 unit-frame art is 0.05, empty Action Slot art is 0.2, Target Frame Art is 0.14 so original chrome and dragon art still show, and window art is 0.35. The square minimap uses a 20px sliced outer_shadow drop from Lorti UI Forever. It does not add a dark box around the map. The mail border stays hidden on that map. The `/shadowui` options pane uses that fill instead of DialogBox parchment. Unit-frame borders keep their outer shadow. Bar wells do not. Portraits stay native. Debuff type colours stay native.
+A chrome lock on Blizzard unit-frame and window art. Empty Action Slot art is dimmed so a drop target still shows. Account `darkness` (default 1) scales the lock. At darkness 1 unit-frame art is 0.05, empty Action Slot art is 0.2, Target Frame Art is 0.14 so original chrome and dragon art still show, and window art is 0.35. The square minimap uses a 20px sliced outer_shadow drop from Lorti UI Forever at 0.7 alpha. It does not add a dark box around the map. The mail border stays hidden on that map. The `/shadowui` options pane uses that fill instead of DialogBox parchment. Unit-frame borders keep their outer shadow. Bar wells do not. Portraits stay native. Debuff type colours stay native.
 _Avoid_: Outer Edge, overlay filter
 
 **Outer Edge**:
-The Lorti black drop around a chrome host. It sits outside the rim or fill. The square minimap uses a 20px sliced outer_shadow drop. The Experience bar and player buff and debuff icons use a 4px sliced outer_shadow drop. Action icons and Stance Bar buttons use the sliced outer_shadow drop. Backdrop repeat math skips a secret width, which loot can report on a backdrop frame, so the minimap, the Experience bar, those buttons, and those icons do not use a backdrop.
+The Lorti black drop around a chrome host. It sits outside the rim or fill. The square minimap uses a 20px sliced outer_shadow drop at 0.7 alpha. The Experience bar and player buff and debuff icons use a 4px sliced outer_shadow drop. Action icons and Stance Bar buttons use the sliced outer_shadow drop. Backdrop repeat math skips a secret width, which loot can report on a backdrop frame, so the minimap, the Experience bar, those buttons, and those icons do not use a backdrop.
 _Avoid_: drop shadow, box-shadow, glow, Darken
 
 **Zone Text**:
