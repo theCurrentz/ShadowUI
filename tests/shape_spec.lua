@@ -285,8 +285,8 @@ function stance:GetName() return "StanceButton1" end
 function stance:IsShown() return true end
 stance.icon.GetTexture = function() return "Interface\\Icons\\Ability_Warrior_OffensiveStance" end
 Addon:SkinStanceButton(stance)
-assert(stance.shadowUIOuterShape == "slot",
-  "Stance buttons use the shared slot corner")
+assert(stance.shadowUIOuterShape == "square",
+  "Stance buttons keep the Lorti drop shadow")
 assert(stance.shadowUIShape == nil or stance.shadowUIShape == "square",
   "Stance buttons do not take Bar iconShape")
 

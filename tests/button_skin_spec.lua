@@ -628,22 +628,21 @@ assert(blizz.shadowUISlotMask and blizz.shadowUISlotMask.texture:find("mask_slot
 assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowUISlotMask,
   "the slot mask is applied to the icon")
 local function isCleared(tex)
-  return tex.shown ~= false and tex.texture == nil and tex.a == 0
+  return tex.hidden and tex.texture == nil and tex.a == 0
     and tex.r == 0 and tex.g == 0 and tex.b == 0
 end
-assert(isCleared(blizz.NormalTexture), "the Blizzard rounded rim is cleared")
-assert(isCleared(blizz.PushedTexture), "the Blizzard pressed rim is cleared")
-assert(isCleared(blizz.FloatingBG), "FloatingBG is cleared with the rounded rim")
+assert(isCleared(blizz.NormalTexture), "the silver IconFrame is removed")
+assert(isCleared(blizz.PushedTexture), "the pressed IconFrame is removed")
+assert(isCleared(blizz.FloatingBG), "FloatingBG is removed with the IconFrame")
 assert(isCleared(_G.ActionButton1NormalTexture2),
-  "NormalTexture2 is cleared with the rounded rim")
+  "NormalTexture2 is removed with the IconFrame")
 local blizzOuter = blizz.shadowUIOuter
-assert(blizzOuter.shadowUIDrop and blizzOuter.shadowUIDrop.file:find("outer_slot", 1, true),
-  "the Blizzard Outer Edge uses the shared slot corner")
-assert(blizzOuter.points[#blizzOuter.points - 1][4] == -2,
-  "the Blizzard Outer Edge sits 2px outside a 40px icon")
--- Lighter than the rim so an empty drop target still reads as a slot.
-assert(isTinted(blizz.SlotArt, 0.2), "Blizzard empty-slot art is dimmed")
-assert(isTinted(blizz.SlotBackground, 0.2), "the Blizzard slot background is dimmed")
+assert(blizzOuter.backdrop and blizzOuter.backdrop.edgeFile:find("outer_shadow", 1, true)
+  and not blizzOuter.backdrop.edgeFile:find("outer_slot", 1, true),
+  "the Blizzard Outer Edge is the Lorti drop shadow")
+assert(blizzOuter.points[1][4] == -4, "the Lorti drop shadow extends 4px")
+assert(blizz.SlotArt.hidden, "filled slot art does not ring the icon")
+assert(blizz.SlotBackground.hidden, "filled slot background does not ring the icon")
 assert(isNative(blizz.HighlightTexture), "the Blizzard hover glow stays native")
 assert(isNative(blizz.CheckedTexture), "the Blizzard checked glow stays native")
 assert(isNative(blizz.Flash), "the Blizzard attack Flash stays native")
@@ -654,6 +653,7 @@ blizz.icon.shown = false
 Addon:SkinBarButton(blizz)
 assert(blizz.shadowUIOuter.shown == false,
   "a Blizzard Action Slot with a hidden icon does not keep an Outer Edge")
+assert(isTinted(blizz.SlotArt, 0.2), "an empty slot keeps dimmed slot art")
 assert(blizzHotkey.shown == false, "an empty Blizzard Action Slot hides its Keybind")
 
 blizz.icon.shown = true

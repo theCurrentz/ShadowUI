@@ -2,9 +2,10 @@
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
-           icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask, and
-           a 2px Outer Edge follows that same corner. The silver IconFrame stays
-           hidden, including after SetNormalAtlas repaints it. Empty-slot art is dimmed.
+           icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
+           The silver IconFrame is removed, including after UpdateButtonArt
+           repaints it. The Outer Edge is the 4px Lorti drop shadow.
+           Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -61,11 +62,7 @@ local HOTKEY_FLAGS = "THICKOUTLINE"
 local COUNT_SIZE = 15
 local COUNT_OFFSET_X = -3
 local COUNT_OFFSET_Y = 3
--- mask_slot.tga is 160px with an 8px corner. outer_slot.tga adds that same
--- 8px as a stroke (outer radius 16 on a 176px canvas). On a 40px button both
--- are 2px, and the stroke sits just outside the icon.
-local SLOT_RADIUS = 2
-local SLOT_REF = 40
+-- mask_slot.tga is 160px with an 8px corner: 2px on a 40px icon.
 local MASK_WRAP = "CLAMPTOBLACKADDITIVE"
 local MOUSE_BUTTONS = {
   "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5",
@@ -654,41 +651,9 @@ local function showEmptyActionSlot()
   return Addon:ShouldShowEmptyActionSlots()
 end
 
--- GetWidth is SecretWhenAnchoringSecret. A secret width skips the scale
--- and keeps the 2px pad that matches a 40px button.
-local function slotPad(button)
-  local width = button.GetWidth and button:GetWidth()
-  if issecretvalue and issecretvalue(width) then
-    return SLOT_RADIUS
-  end
-  if type(width) ~= "number" or width <= 0 then
-    return SLOT_RADIUS
-  end
-  return width / SLOT_REF * SLOT_RADIUS
-end
-
-local function placeSlotEdge(button, outer)
-  if not outer or not outer.SetPoint then
-    return
-  end
-  local pad = slotPad(button)
-  if outer.ClearAllPoints then
-    outer:ClearAllPoints()
-  end
-  outer:SetPoint("TOPLEFT", button, "TOPLEFT", -pad, pad)
-  outer:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", pad, -pad)
-end
-
 local function paintOuterEdge(button)
-  local shape = "square"
-  if isDefaultActionButton(button) then
-    shape = "slot"
-  end
-  local outer = Addon:ApplyOuterChrome(button, shape)
+  local outer = Addon:ApplyOuterChrome(button, "square")
   placeActionOuter(button, outer)
-  if shape == "slot" then
-    placeSlotEdge(button, outer)
-  end
   if outer and outer.Show then
     outer:Show()
   end
@@ -822,61 +787,88 @@ local function hideMacroName(button)
   end
 end
 
--- Empty-slot art only. The Blizzard rim is a deeper rounded frame. Clearing
--- it lets the 2px Outer Edge be the only border on the icon.
+-- A filled icon covers the slot well. Hide that art so its frame does not
+-- ring the spell. An empty slot keeps the dimmed well as a drop target.
 local function darkenDefaultArt(button)
-  if not Addon.LockVertex then
-    return
+  local filled = defaultActionSlotIsFilled(button)
+  local function well(region)
+    if not region then
+      return
+    end
+    if filled then
+      if region.SetAlpha then
+        region:SetAlpha(0)
+      end
+      if region.Hide then
+        region:Hide()
+      end
+      return
+    end
+    if region.Show then
+      region:Show()
+    end
+    if Addon.LockVertex then
+      Addon:LockVertex(region, Addon.DARKEN_BAR)
+    end
   end
-  local well = Addon.DARKEN_BAR
-  Addon:LockVertex(button.SlotArt, well)
-  Addon:LockVertex(button.SlotBackground, well)
+  well(button.SlotArt)
+  well(button.SlotBackground)
 end
 
 local function clearRoundedRim(region)
-  if not region or not region.SetVertexColor then
+  if not region then
     return
   end
-  -- Vertex color does not hide the IconFrame. SetNormalAtlas repaints the
-  -- silver atlas and can skip SetVertexColor, so the texture alpha has to stay 0.
-  region:SetVertexColor(0, 0, 0, 0)
-  if region.SetAlpha then
-    region:SetAlpha(0)
+  -- The button draws UI-HUD-ActionBar-IconFrame on top of the icon. Vertex
+  -- color and alpha do not stop that draw. Clear the texture and hide it.
+  local function keep(self)
+    if not self or self._shadowUIPainting then
+      return
+    end
+    self._shadowUIPainting = true
+    if self.SetVertexColor then
+      self:SetVertexColor(0, 0, 0, 0)
+    end
+    if self.SetAlpha then
+      self:SetAlpha(0)
+    end
+    if self.SetTexture then
+      self:SetTexture(nil)
+    end
+    if self.Hide then
+      self:Hide()
+    end
+    self._shadowUIPainting = nil
   end
+  keep(region)
   if region._shadowUIClearRim or not hooksecurefunc then
     return
   end
   region._shadowUIClearRim = true
-  local function keep(self)
-    if self._shadowUIPainting then
-      return
-    end
-    self._shadowUIPainting = true
-    self:SetVertexColor(0, 0, 0, 0)
-    if self.SetAlpha then
-      self:SetAlpha(0)
-    end
-    self._shadowUIPainting = nil
+  if region.SetVertexColor then
+    hooksecurefunc(region, "SetVertexColor", function(self)
+      keep(self)
+    end)
   end
-  hooksecurefunc(region, "SetVertexColor", function(self, nr, ng, nb, na)
-    if self._shadowUIPainting or (nr == 0 and ng == 0 and nb == 0 and na == 0) then
-      return
-    end
-    keep(self)
-  end)
   if region.SetAlpha then
-    hooksecurefunc(region, "SetAlpha", function(self, alpha)
-      if self._shadowUIPainting or alpha == 0 then
-        return
-      end
+    hooksecurefunc(region, "SetAlpha", function(self)
       keep(self)
     end)
   end
   if region.SetTexture then
-    hooksecurefunc(region, "SetTexture", keep)
+    hooksecurefunc(region, "SetTexture", function(self)
+      keep(self)
+    end)
   end
   if region.SetAtlas then
-    hooksecurefunc(region, "SetAtlas", keep)
+    hooksecurefunc(region, "SetAtlas", function(self)
+      keep(self)
+    end)
+  end
+  if region.Show then
+    hooksecurefunc(region, "Show", function(self)
+      keep(self)
+    end)
   end
 end
 
@@ -892,8 +884,8 @@ local function clearDefaultRim(button)
   if name then
     clearRoundedRim(_G[name .. "NormalTexture2"])
   end
-  -- UpdateButtonArt calls SetNormalAtlas after the skin and restores the
-  -- silver IconFrame. The follow-up clear runs after that call returns.
+  -- UpdateButtonArt calls SetNormalAtlas and restores the silver IconFrame.
+  -- Clear again after that call returns. Hook the mixin, not the secure host.
   if button.shadowUIRimHook or not hooksecurefunc then
     return
   end
@@ -907,6 +899,19 @@ local function clearDefaultRim(button)
   if button.SetPushedAtlas then
     hooksecurefunc(button, "SetPushedAtlas", again)
   end
+  if Addon._iconFrameArtHook then
+    return
+  end
+  local mixin = _G.BaseActionButtonMixin
+  if not mixin or not mixin.UpdateButtonArt then
+    return
+  end
+  Addon._iconFrameArtHook = true
+  hooksecurefunc(mixin, "UpdateButtonArt", function(self)
+    if self and isDefaultActionButton(self) then
+      clearDefaultRim(self)
+    end
+  end)
 end
 
 local function defaultIcon(button)

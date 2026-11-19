@@ -184,17 +184,18 @@ assert(dropped, "a stance icon drops the rounded IconMask")
 assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_slot", 1, true),
   "a stance icon uses the 2px slot mask")
 local rim = battle.NormalTexture
-assert(rim.texture == nil and not rim.hidden, "the stance rim is kept, not stripped")
-assert(rim.a == 0 and rim.r == 0, "the stance rounded rim is cleared")
+assert(rim.hidden and rim.texture == nil, "the silver stance IconFrame is removed")
+assert(rim.a == 0 and rim.r == 0, "the silver stance IconFrame stays clear")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
-assert(battle.NormalTexture.a == 0 and battle.NormalTexture.r == 0,
+assert(battle.NormalTexture.hidden and battle.NormalTexture.a == 0,
   "SetNormalAtlas cannot restore the silver IconFrame")
 assert(battle.chrome == nil, "the shared Outer Edge replaces the Darken fill")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps an Outer Edge")
-assert(outer.shadowUIDrop and outer.shadowUIDrop.file:find("outer_slot", 1, true),
-  "Outer Edge uses the shared slot corner")
-assert(outer.points[1][4] == -2, "Outer Edge sits 2px outside a 40px icon")
+assert(outer.backdrop and outer.backdrop.edgeFile:find("outer_shadow", 1, true)
+  and not outer.backdrop.edgeFile:find("outer_slot", 1, true),
+  "Outer Edge is the Lorti drop shadow")
+assert(outer.points[1][4] == -4, "the Lorti drop shadow extends 4px")
 assert(outer.parent == barHost, "Outer Edge is a sibling of the Stance Button")
 assert(shapeshift.shadowUIOuter, "ShapeshiftButton hosts keep Outer Edge")
 assert(#shapeshiftIcon.points == 0, "a ShapeshiftButton icon keeps its native size")
