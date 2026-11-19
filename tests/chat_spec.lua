@@ -194,6 +194,23 @@ _G.ChatFrame1.buttonFrame = fakeChrome()
 _G.ChatFrame2 = fakeChat("ChatFrame2")
 _G.ChatFrame1Background = fakeBackground()
 _G.ChatFrame2Background = fakeBackground()
+_G.GENERAL_CHAT_DOCK = {
+  primary = _G.ChatFrame1,
+  points = {},
+}
+function _G.GENERAL_CHAT_DOCK:ClearAllPoints()
+  self.points = {}
+end
+function _G.GENERAL_CHAT_DOCK:SetPoint(point, relative, relativePoint, x, y)
+  self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
+end
+function _G.FCFDock_SetPrimary(dock, chat)
+  dock.primary = chat
+  dock:ClearAllPoints()
+  local bg = _G[chat:GetName() .. "Background"]
+  dock:SetPoint("BOTTOMLEFT", bg, "TOPLEFT", 0, 0)
+  dock:SetPoint("BOTTOMRIGHT", bg, "TOPRIGHT", 0, 0)
+end
 _G.FloatingChatFrame_UpdateBackgroundAnchors = function(frame)
   local bg = _G[frame:GetName() .. "Background"]
   if not bg then
@@ -295,8 +312,18 @@ assert(math.abs(fade.vertexA - 1) < 0.001, "shipped fill darkness keeps the full
 assert(chat.shadowUIFlat and math.abs(chat.shadowUIFlat.vertexA - 0) < 0.001,
   "shipped gradient adds no flat wash")
 assert(fade.all == host, "fade covers the host that includes the edit box")
-assert(host.points[1][1] == "TOPLEFT" and host.points[1][4] == -12 and host.points[1][5] == 12,
-  "fade host has 12px pad on the top-left")
+assert(host.points[1][1] == "TOPLEFT" and host.points[1][4] == -12 and host.points[1][5] == 0,
+  "fade host keeps the side pad and stops at the window top")
+local dock = _G.GENERAL_CHAT_DOCK
+assert(dock.points[1][1] == "BOTTOMLEFT" and dock.points[1][2] == fill
+  and dock.points[1][4] == 4 and dock.points[1][5] == 0,
+  "chat tabs sit 4px in from the left of the window")
+assert(dock.points[2][1] == "BOTTOMRIGHT" and dock.points[2][4] == -4
+  and dock.points[2][5] == 0,
+  "chat tabs sit 4px in from the right of the window")
+_G.FCFDock_SetPrimary(dock, chat)
+assert(dock.points[1][4] == 4 and dock.points[2][4] == -4,
+  "a later dock anchor keeps the tab row inside the window")
 assert(host.points[2][1] == "BOTTOMRIGHT" and host.points[2][2] == edit
   and host.points[2][4] == 12 and host.points[2][5] == -12,
   "fade host extends 12px past the chat input")
@@ -471,16 +498,17 @@ chatSettings.chatEditEdge = nil
 Addon:SkinChat()
 assert(math.abs(fade.vertexA - 1) < 0.001, "clearing Chat style restores the corner gradient")
 assert(math.abs(edit.shadowUIFill.a - 0.7) < 0.001, "clearing Chat style restores the input fill")
-chatSettings.chatFont = "arial"
+chatSettings.chatFont = "hyperlegible"
 chatSettings.chatFontSize = 18
 chatSettings.chatFontFlags = "outline"
 Addon:SkinChat()
-assert(chat.fontFile == "Fonts\\ARIALN.TTF", "chat can use Arial Narrow")
+local hyperlegible = "Interface\\AddOns\\ShadowUI\\media\\AtkinsonHyperlegibleNext-Regular.ttf"
+assert(chat.fontFile == hyperlegible, "chat can use Atkinson Hyperlegible")
 assert(chat.fontSize == 18, "chat size follows the Chat setting")
 assert(chat.fontFlags == "OUTLINE", "chat outline follows the Chat setting")
-assert(edit.fontFile == "Fonts\\ARIALN.TTF" and edit.fontSize == 18,
+assert(edit.fontFile == hyperlegible and edit.fontSize == 18,
   "input uses the same face and size")
-assert(_G.ChatFrame2.fontFile == "Fonts\\ARIALN.TTF" and _G.ChatFrame2.fontSize == 18,
+assert(_G.ChatFrame2.fontFile == hyperlegible and _G.ChatFrame2.fontSize == 18,
   "other chat windows use the same face and size")
 assert(chat.fading == true, "a font change keeps message fade")
 chatSettings.chatFont = "missing"
@@ -490,6 +518,13 @@ Addon:SkinChat()
 assert(chat.fontFile == "Fonts\\FRIZQT__.TTF", "an unknown face keeps the client font")
 assert(chat.fontSize == 16, "clearing size restores 16")
 assert(chat.fontFlags == "", "an unknown outline keeps the client outline")
+local fontPath = root .. "media/AtkinsonHyperlegibleNext-Regular.ttf"
+local fontBytes = assert(io.open(fontPath, "rb"))
+local magic = fontBytes:read(4)
+fontBytes:close()
+assert(magic == "\0\1\0\0", "Atkinson Hyperlegible Next is a TrueType font")
+local license = assert(io.open(root .. "media/AtkinsonHyperlegible-OFL.txt", "r")):read("*a")
+assert(license:find("SIL OPEN FONT LICENSE", 1, true), "Atkinson Hyperlegible keeps its OFL license")
 local fadePath = root .. "media/chat_fade.tga"
 local fadeTex = assert(io.open(fadePath, "rb"))
 local tga = fadeTex:read("*a")

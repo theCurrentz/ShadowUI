@@ -361,15 +361,12 @@ local options = {
         ),
         chatFont = choiceSelect(
           "chatFont", "Font", 5,
-          "Face for chat text and the input line. Blizzard keeps the face the client already uses. Arial Narrow stays clearer at chat sizes.",
+          "Face for chat text and the input line. Atkinson Hyperlegible keeps similar letters distinct, so I, l, and 1 stay separate, and O and 0 stay separate. Blizzard keeps the client face.",
           {
+            hyperlegible = "Atkinson Hyperlegible",
             blizzard = "Blizzard",
-            arial = "Arial Narrow",
-            friz = "Friz Quadrata",
-            morpheus = "Morpheus",
-            skurri = "Skurri",
           },
-          { "blizzard", "arial", "friz", "morpheus", "skurri" },
+          { "hyperlegible", "blizzard" },
           "blizzard"
         ),
         chatFontSize = intSlider(

@@ -5,6 +5,7 @@
            to invisible until mouse or edit-box use. Place and size stay with
            Blizzard Chat / Edit Mode. /shadowui Chat sets fill darkness,
            gradient, font, size, outline, input fill, and input edge.
+           The fill stops at the window top so the tab row stays above it.
   Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
   Public: ShadowUI:SkinChat()
 ]]
@@ -12,10 +13,7 @@
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local FONT_SIZE = 16
 local FONT_FILES = {
-  friz = "Fonts\\FRIZQT__.TTF",
-  arial = "Fonts\\ARIALN.TTF",
-  morpheus = "Fonts\\MORPHEUS.TTF",
-  skurri = "Fonts\\SKURRI.TTF",
+  hyperlegible = "Interface\\AddOns\\ShadowUI\\media\\AtkinsonHyperlegibleNext-Regular.ttf",
 }
 local FONT_FLAGS = {
   none = "",
@@ -150,6 +148,9 @@ local CLAMP_BOTTOM = 50
 -- edit-box room.
 local SELECTION_TOP = 60
 local SELECTION_BOTTOM = -32
+-- Chat tab left and right art hangs 2px past the button. The window can sit
+-- on the screen edge, so the dock starts 4px in and those caps stay visible.
+local TAB_SIDE = 4
 local FADE_FILE = "Interface\\AddOns\\ShadowUI\\media\\chat_fade"
 
 local function hideBackground(background)
@@ -241,6 +242,38 @@ local function watchSelection(chat)
   end)
 end
 
+local function placeTabs(chat)
+  local dock = _G.GENERAL_CHAT_DOCK
+  if not dock or not dock.SetPoint then
+    return
+  end
+  if dock.primary and dock.primary ~= chat then
+    return
+  end
+  local bg = backgroundOf(chat)
+  if not bg then
+    return
+  end
+  if dock.ClearAllPoints then
+    dock:ClearAllPoints()
+  end
+  dock:SetPoint("BOTTOMLEFT", bg, "TOPLEFT", TAB_SIDE, 0)
+  dock:SetPoint("BOTTOMRIGHT", bg, "TOPRIGHT", -TAB_SIDE, 0)
+end
+
+local function watchDock(chat)
+  placeTabs(chat)
+  if Addon._chatDockHook or not hooksecurefunc or not _G.FCFDock_SetPrimary then
+    return
+  end
+  Addon._chatDockHook = true
+  hooksecurefunc("FCFDock_SetPrimary", function(_, primary)
+    if primary then
+      placeTabs(primary)
+    end
+  end)
+end
+
 local function flushOuter(chat)
   if chat.SetClampedToScreen then
     chat:SetClampedToScreen(true)
@@ -266,6 +299,7 @@ local function flushOuter(chat)
     hideChrome(_G[name .. "ResizeButton"])
     hideChrome(_G[name .. "ButtonFrame"])
   end
+  watchDock(chat)
 end
 
 local function padInner(chat)
@@ -372,7 +406,8 @@ local function ensureFade(chat, edit)
       host:ClearAllPoints()
     end
     if host.SetPoint then
-      host:SetPoint("TOPLEFT", chat, "TOPLEFT", -INNER_PAD, INNER_PAD)
+      -- Top stays on the window. A pad here covers the docked tab row.
+      host:SetPoint("TOPLEFT", chat, "TOPLEFT", -INNER_PAD, 0)
       local bottom = edit or chat
       host:SetPoint("BOTTOMRIGHT", bottom, "BOTTOMRIGHT", INNER_PAD, -INNER_PAD)
     end
