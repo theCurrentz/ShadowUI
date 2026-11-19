@@ -156,6 +156,13 @@ assert(loadfile(root .. "skin/darken.lua"))()
 assert(loadfile(root .. "bars/button.lua"))()
 
 local battle, battleIcon = fakeButton("StanceButton1")
+function battle:SetNormalAtlas()
+  -- UpdateButtonArt restores the silver IconFrame without SetVertexColor.
+  self.NormalTexture.a = 1
+  self.NormalTexture.r = 1
+  self.NormalTexture.g = 1
+  self.NormalTexture.b = 1
+end
 local unused = fakeButton("StanceButton2", false, "")
 unused.shown = false
 _G.StanceButton2Icon.texture = nil
@@ -179,6 +186,9 @@ assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_sl
 local rim = battle.NormalTexture
 assert(rim.texture == nil and not rim.hidden, "the stance rim is kept, not stripped")
 assert(rim.a == 0 and rim.r == 0, "the stance rounded rim is cleared")
+battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
+assert(battle.NormalTexture.a == 0 and battle.NormalTexture.r == 0,
+  "SetNormalAtlas cannot restore the silver IconFrame")
 assert(battle.chrome == nil, "the shared Outer Edge replaces the Darken fill")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps an Outer Edge")

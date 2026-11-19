@@ -3,8 +3,8 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask, and
-           a 2px Outer Edge follows that same corner. The Blizzard rim stays clear
-           so its deeper corner does not sit on the icon. Empty-slot art is dimmed.
+           a 2px Outer Edge follows that same corner. The silver IconFrame stays
+           hidden, including after SetNormalAtlas repaints it. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -837,7 +837,12 @@ local function clearRoundedRim(region)
   if not region or not region.SetVertexColor then
     return
   end
+  -- Vertex color does not hide the IconFrame. SetNormalAtlas repaints the
+  -- silver atlas and can skip SetVertexColor, so the texture alpha has to stay 0.
   region:SetVertexColor(0, 0, 0, 0)
+  if region.SetAlpha then
+    region:SetAlpha(0)
+  end
   if region._shadowUIClearRim or not hooksecurefunc then
     return
   end
@@ -848,6 +853,9 @@ local function clearRoundedRim(region)
     end
     self._shadowUIPainting = true
     self:SetVertexColor(0, 0, 0, 0)
+    if self.SetAlpha then
+      self:SetAlpha(0)
+    end
     self._shadowUIPainting = nil
   end
   hooksecurefunc(region, "SetVertexColor", function(self, nr, ng, nb, na)
@@ -856,6 +864,14 @@ local function clearRoundedRim(region)
     end
     keep(self)
   end)
+  if region.SetAlpha then
+    hooksecurefunc(region, "SetAlpha", function(self, alpha)
+      if self._shadowUIPainting or alpha == 0 then
+        return
+      end
+      keep(self)
+    end)
+  end
   if region.SetTexture then
     hooksecurefunc(region, "SetTexture", keep)
   end
@@ -875,6 +891,21 @@ local function clearDefaultRim(button)
   clearRoundedRim(floating)
   if name then
     clearRoundedRim(_G[name .. "NormalTexture2"])
+  end
+  -- UpdateButtonArt calls SetNormalAtlas after the skin and restores the
+  -- silver IconFrame. The follow-up clear runs after that call returns.
+  if button.shadowUIRimHook or not hooksecurefunc then
+    return
+  end
+  button.shadowUIRimHook = true
+  local function again()
+    clearDefaultRim(button)
+  end
+  if button.SetNormalAtlas then
+    hooksecurefunc(button, "SetNormalAtlas", again)
+  end
+  if button.SetPushedAtlas then
+    hooksecurefunc(button, "SetPushedAtlas", again)
   end
 end
 
