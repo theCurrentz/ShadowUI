@@ -29,6 +29,24 @@ local function saveSetting(key, value)
   store.settingsMigrated = true
 end
 
+local function unitSlider(key, name, order, desc, default)
+  return {
+    type = "range", name = name, order = order, desc = desc,
+    min = 0, max = 1, step = 0.05,
+    get = function()
+      local value = settings()[key]
+      if type(value) ~= "number" then
+        return default
+      end
+      return value
+    end,
+    set = function(_, value)
+      saveSetting(key, value)
+      Addon:ApplyAll()
+    end,
+  }
+end
+
 local function setFade(key, value)
   local store = settings()
   store.fades = store.fades or {}
@@ -274,6 +292,35 @@ local options = {
             Addon:ApplyAll()
           end,
         },
+      },
+    },
+    chat = {
+      type = "group", name = "Chat", order = 3,
+      args = {
+        about = {
+          type = "description", order = 0,
+          name = "Fill, gradient, and input chrome for the General chat window. Place and size stay with Blizzard Chat.",
+        },
+        chatDarkness = unitSlider(
+          "chatDarkness", "Fill darkness", 1,
+          "How dark the chat fill is. 1 is the shipped black fill. 0 leaves the fill clear.",
+          1
+        ),
+        chatGradient = unitSlider(
+          "chatGradient", "Gradient", 2,
+          "How strong the bottom-left corner fade is. 1 is the shipped corner gradient. 0 is a flat fill at Fill darkness.",
+          1
+        ),
+        chatEditAlpha = unitSlider(
+          "chatEditAlpha", "Input fill", 3,
+          "How dark the chat input fill is. 0.7 is the shipped input. 0 leaves the input clear.",
+          0.7
+        ),
+        chatEditEdge = unitSlider(
+          "chatEditEdge", "Input edge", 4,
+          "How dark the chat input Outer Edge is. 0.55 is the shipped edge. 0 hides that edge.",
+          0.55
+        ),
       },
     },
   },

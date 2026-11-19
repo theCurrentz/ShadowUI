@@ -3,7 +3,8 @@
            background only. After 20s with no mouse or edit-box use, slow-fade
            to idle. Messages in every chat window more than 1 minute stale fade
            to invisible until mouse or edit-box use. Place and size stay with
-           Blizzard Chat / Edit Mode.
+           Blizzard Chat / Edit Mode. /shadowui Chat sets fill darkness,
+           gradient, input fill, and input edge.
   Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
   Public: ShadowUI:SkinChat()
 ]]
@@ -18,6 +19,46 @@ local MESSAGE_STALE = 60
 local INNER_PAD = 12
 local EDIT_ALPHA = 0.7
 local EDIT_SHADOW = 0.55
+
+local function clamp01(value, default)
+  if type(value) ~= "number" then
+    return default
+  end
+  if value < 0 then
+    return 0
+  end
+  if value > 1 then
+    return 1
+  end
+  return value
+end
+
+local function chatStyle(key, default)
+  local store = Addon.GetSettings and Addon:GetSettings()
+  if type(store) ~= "table" then
+    return default
+  end
+  return clamp01(store[key], default)
+end
+
+-- Flat sits on the gradient. Standard blend then matches
+-- darkness * ((1 - gradient) + gradient * textureAlpha).
+local function chatFillAlphas(darkness, gradient)
+  local flat = darkness * (1 - gradient)
+  if flat >= 1 then
+    return 0, 1
+  end
+  local vertex = 0
+  if gradient > 0 then
+    vertex = (darkness * gradient) / (1 - flat)
+  end
+  if vertex < 0 then
+    vertex = 0
+  elseif vertex > 1 then
+    vertex = 1
+  end
+  return vertex, flat
+end
 local EDIT_ART = {
   "Left", "Mid", "Middle", "Right",
   "FocusLeft", "FocusMid", "FocusMiddle", "FocusRight",
@@ -225,7 +266,7 @@ local function skinEditBox(chat)
   end
   if fill then
     if fill.SetColorTexture then
-      fill:SetColorTexture(0, 0, 0, EDIT_ALPHA)
+      fill:SetColorTexture(0, 0, 0, chatStyle("chatEditAlpha", EDIT_ALPHA))
     end
     if fill.SetAllPoints then
       fill:SetAllPoints(edit)
@@ -237,7 +278,7 @@ local function skinEditBox(chat)
   if Addon.ApplyOuterChrome then
     local outer = Addon:ApplyOuterChrome(edit, "square")
     if outer and outer.SetBackdropBorderColor then
-      outer:SetBackdropBorderColor(0, 0, 0, EDIT_SHADOW)
+      outer:SetBackdropBorderColor(0, 0, 0, chatStyle("chatEditEdge", EDIT_SHADOW))
     end
   end
   return edit
@@ -279,13 +320,22 @@ local function ensureFade(chat, edit)
     chat.shadowUIFade = tex
   end
   if not tex then
-    return nil
+    return nil, nil
   end
+  local flat = chat.shadowUIFlat
+  if not flat and parent.CreateTexture then
+    flat = parent:CreateTexture(nil, "BACKGROUND", nil, -7)
+    chat.shadowUIFlat = flat
+  end
+  local vertex, flatAlpha = chatFillAlphas(
+    chatStyle("chatDarkness", 1),
+    chatStyle("chatGradient", 1)
+  )
   if tex.SetTexture then
     tex:SetTexture(FADE_FILE)
   end
   if tex.SetVertexColor then
-    tex:SetVertexColor(0, 0, 0, 1)
+    tex:SetVertexColor(0, 0, 0, vertex)
   end
   if tex.SetAllPoints then
     tex:SetAllPoints(parent)
@@ -297,7 +347,31 @@ local function ensureFade(chat, edit)
   if tex.Show then
     tex:Show()
   end
-  return tex
+  if flat then
+    if flat.SetColorTexture then
+      flat:SetColorTexture(0, 0, 0, flatAlpha)
+    end
+    if flat.SetAllPoints then
+      flat:SetAllPoints(parent)
+    elseif flat.ClearAllPoints and flat.SetPoint then
+      flat:ClearAllPoints()
+      flat:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
+      flat:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+    end
+    if flat.Show then
+      flat:Show()
+    end
+  end
+  return tex, flat
+end
+
+local function setWashAlpha(fade, flat, alpha)
+  if fade and fade.SetAlpha then
+    fade:SetAlpha(alpha)
+  end
+  if flat and flat.SetAlpha then
+    flat:SetAlpha(alpha)
+  end
 end
 
 local function watchBackgroundAnchors()
@@ -462,7 +536,7 @@ function Addon:SkinChat()
   padInner(chat)
   local edit = skinEditBox(chat)
   watchBackgroundAnchors()
-  local fade = ensureFade(chat, edit)
+  local fade, flat = ensureFade(chat, edit)
   local fadeOn = true
   if self.FadeEnabled then
     fadeOn = self:FadeEnabled("chat", true)
@@ -480,9 +554,7 @@ function Addon:SkinChat()
     if self.UnregisterFadeHost then
       self:UnregisterFadeHost(chat)
     end
-    if fade and fade.SetAlpha then
-      fade:SetAlpha(ACTIVE)
-    end
+    setWashAlpha(fade, flat, ACTIVE)
     return
   end
   if fade and self.RegisterFadeHost then
@@ -504,9 +576,7 @@ function Addon:SkinChat()
       leaveDur = leave,
       useForced = false,
       setAlpha = function(alpha)
-        if fade.SetAlpha then
-          fade:SetAlpha(alpha)
-        end
+        setWashAlpha(fade, flat, alpha)
       end,
     })
   end

@@ -139,4 +139,23 @@ assert(registered.args.fade.args.chatDelay.get() == 20, "Chat delay defaults to 
 assert(registered.args.fade.args.detailsIdle.get() == 0.35, "Details idle defaults to 0.35")
 assert(not registered.args.fade.args.chatIdle.hidden(), "Chat idle shows with its own settings")
 
+assert(registered.args.chat, "options expose a Chat group")
+assert(registered.args.chat.name == "Chat", "Chat is the frame style group")
+assert(registered.args.chat.args.chatDarkness.get() == 1, "Chat fill darkness defaults to 1")
+assert(registered.args.chat.args.chatGradient.get() == 1, "Chat gradient defaults to 1")
+assert(math.abs(registered.args.chat.args.chatEditAlpha.get() - 0.7) < 0.001,
+  "Chat input fill defaults to 0.7")
+assert(math.abs(registered.args.chat.args.chatEditEdge.get() - 0.55) < 0.001,
+  "Chat input edge defaults to 0.55")
+local chatApplied = applied
+registered.args.chat.args.chatDarkness.set(nil, 0.4)
+assert(char.chatDarkness == 0.4, "Chat fill darkness writes the account")
+assert(applied == chatApplied + 1, "Chat fill darkness applies")
+registered.args.chat.args.chatGradient.set(nil, 0.25)
+assert(char.chatGradient == 0.25, "Chat gradient writes the account")
+registered.args.chat.args.chatEditAlpha.set(nil, 0.3)
+assert(math.abs(char.chatEditAlpha - 0.3) < 0.001, "Chat input fill writes the account")
+registered.args.chat.args.chatEditEdge.set(nil, 0.1)
+assert(math.abs(char.chatEditEdge - 0.1) < 0.001, "Chat input edge writes the account")
+
 print("options_bars_spec OK")

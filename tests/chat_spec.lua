@@ -64,9 +64,11 @@ _G.CreateFrame = function(_, name, parent, template)
     function tex:SetTexture(file) self.file = file end
     function tex:SetVertexColor(r, g, b, a)
       self.r, self.g, self.b, self.a = r, g, b, a or self.a
+      self.vertexA = a or self.vertexA
     end
     function tex:SetColorTexture(r, g, b, a)
       self.r, self.g, self.b, self.a = r, g, b, a
+      self.vertexA = a
     end
     function tex:SetAlpha(a) self.a = a end
     function tex:Show() self.shown = true end
@@ -269,6 +271,11 @@ function _G.FCF_OpenTemporaryWindow()
   return _G.ChatFrame3
 end
 
+local chatSettings = {}
+function Addon:GetSettings()
+  return chatSettings
+end
+
 assert(loadfile(root .. "core/easing.lua"))()
 assert(loadfile(root .. "skin/chrome.lua"))()
 assert(loadfile(root .. "skin/fade.lua"))()
@@ -284,6 +291,9 @@ assert(fill.shown == false, "Blizzard chat background stays hidden")
 assert(fill.a == 0, "Blizzard chat background alpha is zero")
 assert(chat.windowAlpha == 0, "Blizzard chat window alpha is zero")
 assert(fade.file:find("chat_fade", 1, true), "chat fill is the corner fade texture")
+assert(math.abs(fade.vertexA - 1) < 0.001, "shipped fill darkness keeps the full corner gradient")
+assert(chat.shadowUIFlat and math.abs(chat.shadowUIFlat.vertexA - 0) < 0.001,
+  "shipped gradient adds no flat wash")
 assert(fade.all == host, "fade covers the host that includes the edit box")
 assert(host.points[1][1] == "TOPLEFT" and host.points[1][4] == -12 and host.points[1][5] == 12,
   "fade host has 12px pad on the top-left")
@@ -436,6 +446,30 @@ assert(_G.ChatFrame1Background.points[1][4] == 0,
 
 local src = assert(io.open(root .. "skin/chat.lua", "r")):read("*a")
 assert(not src:find("CHAT_MSG", 1, true), "incoming messages do not drive Chat fade")
+
+chatSettings.chatDarkness = 0.5
+chatSettings.chatGradient = 0.5
+chatSettings.chatEditAlpha = 0.3
+chatSettings.chatEditEdge = 0.2
+Addon:SkinChat()
+assert(math.abs(fade.vertexA - (0.25 / 0.75)) < 0.001,
+  "fill darkness and gradient mix the corner texture")
+assert(math.abs(chat.shadowUIFlat.vertexA - 0.25) < 0.001,
+  "a lower gradient adds a flat wash")
+assert(math.abs(edit.shadowUIFill.a - 0.3) < 0.001, "input fill follows the Chat setting")
+assert(math.abs(edit.shadowUIOuter.border[4] - 0.2) < 0.001, "input edge follows the Chat setting")
+chatSettings.chatGradient = 0
+chatSettings.chatDarkness = 1
+Addon:SkinChat()
+assert(math.abs(fade.vertexA - 0) < 0.001, "gradient 0 hides the corner texture")
+assert(math.abs(chat.shadowUIFlat.vertexA - 1) < 0.001, "gradient 0 is a flat black fill")
+chatSettings.chatDarkness = nil
+chatSettings.chatGradient = nil
+chatSettings.chatEditAlpha = nil
+chatSettings.chatEditEdge = nil
+Addon:SkinChat()
+assert(math.abs(fade.vertexA - 1) < 0.001, "clearing Chat style restores the corner gradient")
+assert(math.abs(edit.shadowUIFill.a - 0.7) < 0.001, "clearing Chat style restores the input fill")
 local fadePath = root .. "media/chat_fade.tga"
 local fadeTex = assert(io.open(fadePath, "rb"))
 local tga = fadeTex:read("*a")

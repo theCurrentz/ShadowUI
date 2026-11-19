@@ -208,11 +208,12 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   ShadowUI desaturates the frame, the empty well, the notches, and the rested pip, then locks
   them to bar Darken. ShadowUI gives that bar a Lorti Outer Edge. `MainMenuTrackingBar_Configure` would
   otherwise pin reputation to `MainMenuBar`.
-- **Chat and Details charts are parked.** `SkinChat` docks `ChatFrame1`
-  at `BOTTOMLEFT` (36, 32) with fill `0,0,0,202/255` and font size 16.
-  `ParkFrame` snaps only the place. Size stays with Blizzard Chat and Blizzard
-  Edit Mode, including after reload.
-  Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art
+- **Chat fill stays on ChatFrame1.** Place and size stay with Blizzard Chat and
+  Blizzard Edit Mode, including after reload. The fill is a bottom-left corner
+  gradient. `/shadowui` Chat sets fill darkness, gradient, input fill, and input
+  edge. Shipped values keep the full gradient, a black fill, input fill 0.7, and
+  input Outer Edge 0.55. Font size stays 16.
+- **Details charts are parked.** Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art
   and hides `TargetFrameBackground` / `FocusFrameBackground`. Classic `CheckClassification`
   sizes that well to 25px from y=-26, which covers only the top half of the 12px
   health slot at y=-45. `SkinDetails` docks
