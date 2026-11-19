@@ -14,8 +14,8 @@
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local FONT_SIZE = 16
--- Line box equals the em, and the outlines are 15% narrower than the
--- upstream face. WoW otherwise draws this face wide and loose.
+-- Line box equals the em, and the outlines are about a third narrower
+-- than the upstream face. WoW otherwise draws this face wide and loose.
 local FONT_FILES = {
   hyperlegible = "Interface\\AddOns\\ShadowUI\\media\\AtkinsonHyperlegibleNext-Regular.ttf",
 }

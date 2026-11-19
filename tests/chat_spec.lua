@@ -605,7 +605,7 @@ local winA = beu16(fontBytes, tables["OS/2"] + 74)
 local winD = beu16(fontBytes, tables["OS/2"] + 76)
 assert(asc - desc + gap == upem, "chat font line box matches the em")
 assert(winA + winD == upem, "chat font Win line box matches the em")
-assert(beu16(fontBytes, tables["hhea"] + 10) == 1126, "chat font is condensed so letters are not wide")
+assert(beu16(fontBytes, tables["hhea"] + 10) == 878, "chat font is condensed so letters are not wide")
 local license = assert(io.open(root .. "media/AtkinsonHyperlegible-OFL.txt", "r")):read("*a")
 assert(license:find("SIL OPEN FONT LICENSE", 1, true), "Atkinson Hyperlegible keeps its OFL license")
 local fadePath = root .. "media/chat_fade.tga"
