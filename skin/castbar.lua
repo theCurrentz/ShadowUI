@@ -1,7 +1,8 @@
 --[[
-  Purpose: Park the Blizzard target spell bar on UIParent when the account
-           has a place. The bar stays the Blizzard cast bar. Focus and the
-           player cast bar stay where Blizzard put them.
+  Purpose: Anchor the Blizzard target spell bar to UIParent when the account
+           has a place. The bar stays a child of the Target Frame, because
+           AdjustPosition calls ShouldAnchorSpellBarToAuraContainer on the
+           parent. Focus and the player cast bar stay where Blizzard put them.
   Deps: ShadowUI:GetSettings(); optional ShadowUI:RelativeScreenAnchor()
   Public: ShadowUI:ApplyEnemyCastBar(), ShadowUI:ToggleEnemyCastBar(),
           ShadowUI:LockEnemyCastBar(), ShadowUI:ClearEnemyCastBar(),
@@ -110,14 +111,24 @@ local function blizzardAdjust(frame)
   end
 end
 
+local function restoreParent(frame)
+  local target = _G.TargetFrame
+  if not target or not frame.SetParent or not frame.GetParent then
+    return
+  end
+  if frame:GetParent() ~= target and not inCombat() then
+    frame:SetParent(target)
+  end
+end
+
 local function park(frame, spec)
   if inCombat() and frame.IsProtected and frame:IsProtected() then
     Addon.pendingApplyAll = true
     return
   end
-  if frame.GetParent and frame:GetParent() ~= _G.UIParent and frame.SetParent and not inCombat() then
-    frame:SetParent(_G.UIParent)
-  end
+  -- TargetFrame.lua AdjustPosition calls ShouldAnchorSpellBarToAuraContainer
+  -- on the parent. UIParent does not have that method. Keep the Target Frame.
+  restoreParent(frame)
   if frame.ClearAllPoints then
     frame:ClearAllPoints()
   end
@@ -125,6 +136,20 @@ local function park(frame, spec)
     frame:SetPoint(spec.point, _G.UIParent, spec.relativePoint or spec.point, spec.x, spec.y)
   end
   frame._shadowUIEnemyParked = true
+end
+
+local function watchShow(frame)
+  if frame._shadowUIShowHook or not hooksecurefunc or not frame.Show then
+    return
+  end
+  frame._shadowUIShowHook = true
+  hooksecurefunc(frame, "Show", function(self)
+    local spec = Addon:EnemyCastBarSpec()
+    if not spec or not Addon:EnemyCastBarOwns(self) then
+      return
+    end
+    park(self, spec)
+  end)
 end
 
 local function barText(frame)
@@ -213,6 +238,8 @@ end
 
 local function present(frame)
   holdShow(frame)
+  watchShow(frame)
+  restoreParent(frame)
   if frame.Show then
     frame:Show()
   end
@@ -274,6 +301,7 @@ function Addon:ApplyEnemyCastBar(frame)
     if not frame then
       return
     end
+    watchShow(frame)
     local spec = Addon:EnemyCastBarSpec()
     if Addon._enemyCastUnlocked or spec then
       if spec then

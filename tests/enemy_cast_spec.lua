@@ -95,7 +95,7 @@ assert(boss.adjusted == 1, "a boss spell bar still uses Blizzard place")
 settings.enemyCastBar = { point = "CENTER", relativePoint = "CENTER", x = 12, y = 34 }
 Addon:ApplyEnemyCastBar()
 local parked = _G.TargetFrameSpellBar
-assert(parked.parent == _G.UIParent, "a saved place parents the target spell bar to UIParent")
+assert(parked.parent == _G.TargetFrame, "a saved place keeps the Target Frame as parent")
 assert(parked.points[1][1] == "CENTER", "a saved place anchors the target spell bar")
 assert(parked.points[1][2] == _G.UIParent, "the anchor is UIParent")
 assert(parked.points[1][4] == 12 and parked.points[1][5] == 34, "the saved offsets apply")
@@ -143,6 +143,25 @@ assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "a drag parks the Blizz
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")
 assert(parked.shown == false, "lock hides the bar when nothing is casting")
+
+local asks = 0
+function _G.TargetFrame:ShouldAnchorSpellBarToAuraContainer()
+  asks = asks + 1
+  return false
+end
+function parked:Show()
+  self:GetParent():ShouldAnchorSpellBarToAuraContainer()
+  self.shown = true
+end
+parked.parent = _G.UIParent
+Addon._enemyCastUnlocked = nil
+settings.enemyCastBar = { point = "TOP", relativePoint = "TOP", x = 1, y = 2 }
+Addon:ApplyEnemyCastBar()
+assert(parked.parent == _G.TargetFrame, "Apply puts the spell bar back on the Target Frame")
+Addon:ToggleEnemyCastBar()
+assert(asks >= 1, "show asks the Target Frame for the spell bar anchor")
+assert(parked.parent == _G.TargetFrame, "show keeps the Target Frame as parent")
+Addon:LockEnemyCastBar()
 
 function _G.issecretvalue(value)
   return value == "secret"
