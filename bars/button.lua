@@ -1,7 +1,7 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
            Skin Forever Blizzard ActionButtons lightly: the ability icon uses a
-           0.07 zoom so the art is a full square, and it sits 4px inside the
+           0.07 zoom so the art is a full square, and it sits 1px inside the
            button so it stays inside the outer shadow. The rounded IconMask
            is removed and is not replaced. Cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native.
@@ -786,13 +786,13 @@ local function hideMacroName(button)
 end
 
 -- Only the rim and the empty-slot art. The ability icon uses a 0.07 zoom
--- so the art is a full square, and it sits 4px inside the button so it
+-- so the art is a full square, and it sits 1px inside the button so it
 -- stays inside the outer shadow. The rounded IconMask is removed. Do not
 -- SetTexture that mask: a white 8x8 mask clips the icon down to a speck.
 -- Glows, Flash, Border, and spell alerts stay native.
 -- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
 -- Extra Action stays a circle.
-local ICON_INSET = 4
+local ICON_INSET = 1
 
 local function placeZoomIcon(icon, button)
   if icon.ClearAllPoints then
