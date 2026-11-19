@@ -3,8 +3,10 @@
            the Bag Bar, and Details Windows. Hover, combat, and Edit Mode
            snap the host to its active alpha. Leave is 0.4s bezier, with an
            optional delay before leave. The driver is off when every host is
-           at rest. Fade the host frame, not LAB buttons: empty Action Slots
-           already use button alpha.
+           at rest, except a polled host (micro menu and bag bar): that poll
+           stays on so a hover is seen while the bar is idle. The poll includes
+           the bar and its buttons. Fade the host frame, not LAB buttons:
+           empty Action Slots already use button alpha.
   Deps: ShadowUI:Ease()
   Public: ShadowUI:RegisterFadeHost(), ShadowUI:UnregisterFadeHost(),
           ShadowUI:SetFadeMouseOver(), ShadowUI:TickFade(), ShadowUI:WakeFadeDriver(),
@@ -76,6 +78,40 @@ local function allRest()
     end
   end
   return true
+end
+
+local function anyPoll()
+  for _, host in pairs(hosts) do
+    if host.pollMouse then
+      return true
+    end
+  end
+  return false
+end
+
+local function driverNeeded()
+  return anyPoll() or not allRest()
+end
+
+local function mouseOverTree(frame, depth)
+  if not frame or depth > 4 then
+    return false
+  end
+  if frame.IsShown and not frame:IsShown() then
+    return false
+  end
+  if frame.IsMouseOver and frame:IsMouseOver() then
+    return true
+  end
+  if not frame.GetChildren then
+    return false
+  end
+  for _, child in ipairs({ frame:GetChildren() }) do
+    if mouseOverTree(child, depth + 1) then
+      return true
+    end
+  end
+  return false
 end
 
 local function stopDriver()
@@ -154,10 +190,15 @@ function Addon:RegisterFadeHost(spec)
   host.mouseOver = host.mouseOver or false
   local first = hosts[frame] == nil
   hosts[frame] = host
-  if first or host.alpha == nil then
+  local fresh = first or host.alpha == nil
+  if fresh then
+    if host.pollMouse and host.frame then
+      host.mouseOver = mouseOverTree(host.frame, 0)
+    end
     local alpha = wantedActive(host) and host.activeAlpha or host.idleAlpha
     applyAlpha(host, alpha)
-  else
+  end
+  if host.pollMouse or not fresh then
     startDriver()
   end
 end
@@ -166,7 +207,7 @@ function Addon:UnregisterFadeHost(frame)
   if frame then
     hosts[frame] = nil
   end
-  if allRest() then
+  if not driverNeeded() then
     stopDriver()
   end
 end
@@ -183,10 +224,10 @@ function Addon:SetFadeMouseOver(frame, over)
   host.mouseOver = nextOver
   if wantedActive(host) then
     snapActive(host)
-    if allRest() then
-      stopDriver()
-    else
+    if driverNeeded() then
       startDriver()
+    else
+      stopDriver()
     end
     return
   end
@@ -196,8 +237,8 @@ end
 function Addon:TickFade(elapsed)
   elapsed = elapsed or 0
   for _, host in pairs(hosts) do
-    if host.pollMouse and host.frame and host.frame.IsMouseOver then
-      host.mouseOver = host.frame:IsMouseOver() and true or false
+    if host.pollMouse and host.frame then
+      host.mouseOver = mouseOverTree(host.frame, 0)
     end
     local wanted = wantedActive(host)
     if wanted then
@@ -240,7 +281,7 @@ function Addon:TickFade(elapsed)
       end
     end
   end
-  if allRest() then
+  if not driverNeeded() then
     stopDriver()
   end
 end

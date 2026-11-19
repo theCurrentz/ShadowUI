@@ -1,7 +1,8 @@
 -- FadeDriver snaps a host to active alpha on hover, combat, and Edit Mode.
 -- Leave is 0.4s, and an optional delay can linger before leave. The OnUpdate
--- driver is off when every host is at rest. Per-Bar fadeIdle and the micro
--- menu and bag bar microFadeIdle register as hosts. Empty
+-- driver is off when every host is at rest. A polled micro menu or bag bar
+-- keeps the driver on, and a button under the pointer counts as hover. Per-Bar
+-- fadeIdle and the micro menu and bag bar microFadeIdle register as hosts. Empty
 -- Action Slots stay at alpha 0.
 -- Run: lua tests/fade_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -149,15 +150,38 @@ Addon.keybindMode = false
 
 _G.MicroMenuContainer = fakeFrame("MicroMenuContainer")
 _G.BagsBar = fakeFrame("BagsBar")
+local microButton = fakeFrame("CharacterMicroButton")
+local bagButton = fakeFrame("MainMenuBarBackpackButton")
+function _G.MicroMenuContainer:GetChildren()
+  return microButton
+end
+function _G.BagsBar:GetChildren()
+  return bagButton
+end
 function Addon:GetCharDB()
   return { useShadowUIMenu = true, microFadeIdle = 0.5 }
 end
 Addon:ApplyMicroFade()
 assert(math.abs(_G.MicroMenuContainer.alpha - 0.5) < 0.001, "micro bar uses Character fade idle")
 assert(math.abs(_G.BagsBar.alpha - 0.5) < 0.001, "bag bar uses Character fade idle")
+assert(Addon:FadeDriverRunning(), "micro fade keeps polling while idle")
+Addon:TickFade(0)
+assert(Addon:FadeDriverRunning(), "an idle poll does not stop the driver")
 _G.MicroMenuContainer.mouseOver = true
-Addon:TickFade(0.6)
+Addon:TickFade(0)
 assert(math.abs(_G.MicroMenuContainer.alpha - 1) < 0.001, "micro bar mouseover raises to 1")
 assert(math.abs(_G.BagsBar.alpha - 0.5) < 0.001, "bag bar stays at idle when the mouse is on the micro bar")
+_G.MicroMenuContainer.mouseOver = false
+Addon:TickFade(0.4)
+assert(math.abs(_G.MicroMenuContainer.alpha - 0.5) < 0.001, "micro bar returns to idle after the pointer leaves")
+microButton.mouseOver = true
+Addon:TickFade(0)
+assert(math.abs(_G.MicroMenuContainer.alpha - 1) < 0.001, "a micro button hover shows the bar")
+assert(math.abs(_G.BagsBar.alpha - 0.5) < 0.001, "a micro button does not show the bag bar")
+microButton.mouseOver = false
+bagButton.mouseOver = true
+Addon:TickFade(0)
+assert(math.abs(_G.BagsBar.alpha - 1) < 0.001, "a bag button hover shows the bag bar")
+assert(Addon:FadeDriverRunning(), "bag button hover leaves the poll running")
 
 print("fade_spec OK")
