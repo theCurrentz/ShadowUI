@@ -603,32 +603,11 @@ assert(diel.mouse == false and diel.motion == false and diel.clicksEnabled == fa
 assert(diel.propagateClicks and diel.propagateMotion,
   "DielFrame passes the mouse through to the map")
 assert(not map.hook_OnMouseUp, "ShadowUI does not hook Minimap OnMouseUp")
-assert(map.questRing == 0 and map.archRing == 0, "blob rings do not eat spots on the map")
+assert(_G.ShadowUIMinimapClick == nil, "no plate covers the map face")
 map:SetQuestBlobRingScalar(1)
-assert(map.questRing == 0, "a later blob ring stays off")
-local plate = _G.ShadowUIMinimapClick
-assert(plate and plate.parent == container and plate.parent ~= map,
-  "the click plate is not a child of the circle hit test")
-assert(plate.OnMouseUp, "the click plate pings from its own mouse up")
-assert(plate.clicksEnabled == true and plate.motion == false,
-  "the click plate takes clicks and lets hover fall through")
-assert(plate.level > map:GetFrameLevel(), "the click plate sits over the map")
-map.cx, map.cy = 100, 100
-map.width, map.height = 198, 198
-map.pinged = nil
-_G.GetCursorPosition = function()
-  return 100 + 90, 100 + 90
-end
-plate:OnMouseUp("LeftButton")
-assert(map.pinged and map.pinged[1] == 90 and map.pinged[2] == 90,
-  "the click plate pings a square corner")
-map.pinged = nil
-_G.GetCursorPosition = function()
-  return 100, 100
-end
-plate:OnMouseUp("LeftButton")
-assert(map.pinged and map.pinged[1] == 0 and map.pinged[2] == 0,
-  "the click plate pings the middle of the map")
+map:SetArchBlobRingScalar(1)
+assert(map.questRing == 1 and map.archRing == 1,
+  "quest and arch nodes keep their hover rings")
 assert(box.mouse == false and box.motion == false and box.clicksEnabled == false,
   "the fade holder does not take the mouse")
 
@@ -654,7 +633,6 @@ assert(_G.HybridMinimap.CircleMask.texture == "Textures\\MinimapMask",
 assert(not _G.MinimapBorder.hidden, "round silver ring returns when ShadowUI minimap is off")
 assert(not _G.MinimapCompassTexture.hidden, "compass ring returns when ShadowUI minimap is off")
 assert(not _G.MinimapCluster.DielFrame.hidden, "DielFrame returns when ShadowUI minimap is off")
-assert(plate.hidden, "the click plate hides when the Blizzard map is on")
 assert(not _G.MinimapZoomOut.hidden, "zoom buttons stay when ShadowUI minimap is off")
 assert(_G.MinimapZoneTextButton.parent == cluster, "Zone Text stays on the cluster header")
 map:SetMaskTexture("Interface\\BUTTONS\\WHITE8X8")

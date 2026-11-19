@@ -101,7 +101,7 @@ The Blizzard timer that Time opens (`StopwatchFrame`). ShadowUI Darkens it. It d
 _Avoid_: ShadowUIStopwatch
 
 **Minimap Zoom**:
-The mouse wheel zooms the square minimap. After 5 seconds the map zooms out. Forever hover zoom buttons stay. A click plate over the square takes left clicks, including the corners the circle misses, and leaves hover on the map. It is not a child of the minimap, because that hit test is still the circle. Quest and arch blob rings stay off so they do not eat spots on the map. Forever `DielFrame` (day/night dial) stays hidden and ignores the mouse so it does not cover the middle of the map.
+The mouse wheel zooms the square minimap. After 5 seconds the map zooms out. Forever hover zoom buttons stay. Blizzard still handles clicks, pings, and node hover on the map face. ShadowUI does not put a frame over that face and does not mute quest or arch blob rings. Forever `DielFrame` (day/night dial) stays hidden and ignores the mouse so it does not cover the middle of the map.
 
 **Minimap Icon**:
 A button on the square minimap edge. The player can drag it. Buttons sit on SexyMap's square path, 10px outside the map so the mask does not clip them. Map-edge buttons that parent to `Minimap`, `MinimapContainer`, or `MinimapBackdrop` park here, including dungeon finder, ItemRack, and LibDBIcon. Cluster header widgets stay: Zone Text, Time, calendar, mail, and tracking. The ItemRack minimap button does not get a second Outer Edge. ItemRack's set menu stays on UIParent so the square map does not clip it.

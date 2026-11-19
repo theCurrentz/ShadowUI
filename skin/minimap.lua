@@ -7,12 +7,9 @@
            icons sit on the SexyMap square path, including late LFG, ItemRack,
            and LibDBIcon buttons. World Layer from Nova World Buffs sits on
            the bottom of the holder. The mouse wheel zooms. After 5 seconds
-           the map zooms out. A click plate sits over the square, outside the
-           minimap, because a child of Minimap still uses the circle hit test.
-           The plate takes left clicks and lets hover fall through. Quest and
-           arch blob rings stay off so they do not eat spots on the map. The
-           day/night dial stays hidden and
-           ignores the mouse so it cannot cover the middle. The player can drag every
+           the map zooms out. Nothing of ours sits on the map face, so node
+           and blob hover stay with Blizzard. The day/night dial stays hidden
+           and ignores the mouse so it cannot cover the middle. The player can drag every
            map-edge icon. The fade anchors once. A later Minimap SetPoint must
            not move it: Forever Edit Mode
            treats SetPoint as a drag and would stick the square to the cursor.
@@ -103,7 +100,6 @@ local IGNORE = {
   MinimapLayerFrameFS = true,
   NWBVersionDragTooltip = true,
   ShadowUIMinimapIconDrag = true,
-  ShadowUIMinimapClick = true,
   GameTimeFrame = true,
   GameTimeTexture = true,
   TimeManagerClockButton = true,
@@ -316,42 +312,6 @@ local function applyMask()
   end
   applyHybridMask(MASK)
   applyingMask = false
-end
-
-local mutingBlob
-local function muteBlobRing()
-  if mutingBlob or not Minimap or not useShadowUIMinimap() then
-    return
-  end
-  -- The quest and arch rings sit on the map and eat hover and pings in spots.
-  mutingBlob = true
-  pcall(Minimap.SetArchBlobRingScalar, Minimap, 0)
-  pcall(Minimap.SetArchBlobRingAlpha, Minimap, 0)
-  pcall(Minimap.SetQuestBlobRingScalar, Minimap, 0)
-  pcall(Minimap.SetQuestBlobRingAlpha, Minimap, 0)
-  mutingBlob = false
-end
-
-local function hookBlobMute()
-  if not Minimap or not hooksecurefunc then
-    return
-  end
-  local methods = {
-    "SetArchBlobRingScalar",
-    "SetArchBlobRingAlpha",
-    "SetQuestBlobRingScalar",
-    "SetQuestBlobRingAlpha",
-  }
-  for i = 1, #methods do
-    local method = methods[i]
-    local flag = "_shadowUIBlob" .. method
-    if type(Minimap[method]) == "function" and not Minimap[flag] then
-      Minimap[flag] = true
-      hooksecurefunc(Minimap, method, function()
-        muteBlobRing()
-      end)
-    end
-  end
 end
 
 local function paintStrip(tex, black)
@@ -581,104 +541,6 @@ local function eachChild(frame, fn)
   end
 end
 
--- A child of Minimap is still hit-tested on the circle, so corner plates
--- never see the dead spots. This plate is a sibling. It takes left clicks
--- for the whole square. Hover stays off so the map underneath still gets it.
-local clickPlate
-
-local function pingClickPlate(_, button)
-  if not useShadowUIMinimap() or (button and button ~= "LeftButton") then
-    return
-  end
-  local map = Minimap
-  if not map or not map.PingLocation or not GetCursorPosition or not map.GetCenter then
-    return
-  end
-  local cx, cy = map:GetCenter()
-  if not cx or not cy then
-    return
-  end
-  local x, y = GetCursorPosition()
-  local scale = 1
-  if map.GetEffectiveScale then
-    scale = map:GetEffectiveScale() or 1
-  end
-  if not scale or scale == 0 then
-    scale = 1
-  end
-  x, y = (x / scale) - cx, (y / scale) - cy
-  local halfW, halfH = 0, 0
-  if map.GetWidth then
-    halfW = (map:GetWidth() or 0) / 2
-  end
-  if map.GetHeight then
-    halfH = (map:GetHeight() or 0) / 2
-  end
-  if math.abs(x) > halfW or math.abs(y) > halfH then
-    return
-  end
-  map:PingLocation(x, y)
-end
-
-local function hideClickPlate()
-  if clickPlate and clickPlate.Hide then
-    clickPlate:Hide()
-  end
-end
-
-local function raiseOverClickPlate(frame)
-  if not frame then
-    return
-  end
-  if frame.SetFrameStrata then
-    pcall(frame.SetFrameStrata, frame, "HIGH")
-  end
-  if frame.SetFrameLevel then
-    pcall(frame.SetFrameLevel, frame, 40)
-  end
-end
-
-local function placeClickPlate()
-  if not Minimap or not CreateFrame then
-    return
-  end
-  if not clickPlate then
-    clickPlate = CreateFrame("Frame", "ShadowUIMinimapClick", mapParent())
-    if clickPlate.EnableMouse then
-      clickPlate:EnableMouse(true)
-    end
-    if clickPlate.SetMouseClickEnabled then
-      clickPlate:SetMouseClickEnabled(true)
-    end
-    if clickPlate.SetMouseMotionEnabled then
-      clickPlate:SetMouseMotionEnabled(false)
-    end
-    if clickPlate.SetPassThroughButtons then
-      pcall(clickPlate.SetPassThroughButtons, clickPlate, "RightButton", "MiddleButton")
-    end
-    if clickPlate.SetScript then
-      clickPlate:SetScript("OnMouseUp", pingClickPlate)
-    end
-  end
-  native(clickPlate, "SetParent", mapParent())
-  native(clickPlate, "ClearAllPoints")
-  native(clickPlate, "SetPoint", "TOPLEFT", Minimap, "TOPLEFT", 0, 0)
-  native(clickPlate, "SetPoint", "BOTTOMRIGHT", Minimap, "BOTTOMRIGHT", 0, 0)
-  if clickPlate.SetFrameStrata then
-    clickPlate:SetFrameStrata("MEDIUM")
-  end
-  if clickPlate.SetFrameLevel and Minimap.GetFrameLevel then
-    clickPlate:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 2)
-  end
-  if clickPlate.Show then
-    clickPlate:Show()
-  end
-  raiseOverClickPlate(Minimap.ZoomIn)
-  raiseOverClickPlate(Minimap.ZoomOut)
-  raiseOverClickPlate(_G.MinimapZoomIn)
-  raiseOverClickPlate(_G.MinimapZoomOut)
-end
-
 local function hideDielFrame()
   local diel = MinimapCluster and MinimapCluster.DielFrame
   hideStay(diel)
@@ -711,7 +573,6 @@ local function watchMinimap()
   if Minimap.HookScript then
     Minimap:HookScript("OnShow", applyMask)
   end
-  hookBlobMute()
 end
 
 local function savedIcons()
@@ -903,8 +764,8 @@ parkIcon = function(frame, angle)
   native(frame, "SetParent", Minimap)
   native(frame, "ClearAllPoints")
   native(frame, "SetPoint", "CENTER", Minimap, "CENTER", x, y)
-  native(frame, "SetFrameStrata", "HIGH")
-  native(frame, "SetFrameLevel", 20)
+  native(frame, "SetFrameStrata", "MEDIUM")
+  native(frame, "SetFrameLevel", 8)
   if frame.SetFixedFrameStrata then
     native(frame, "SetFixedFrameStrata", true)
   end
@@ -1104,7 +965,6 @@ local function restoreBlizzardMinimap()
   end
   applyHybridMask(MASK_ROUND)
   applyingMask = false
-  hideClickPlate()
   restoreDielFrame()
   for _, name in ipairs(HIDE) do
     restoreStay(_G[name])
@@ -1130,9 +990,7 @@ function Addon:SkinMinimap()
   self:ApplyOuterChrome(box)
 
   applyMask()
-  muteBlobRing()
   watchMinimap()
-  placeClickPlate()
   watchZoom()
   watchLateIcons()
   parkAllIcons()
