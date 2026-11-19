@@ -1,5 +1,5 @@
 -- Blizzard Stance Bar buttons get the same chrome as Blizzard ActionButtons:
--- native icon and IconMask, blackened rim, and a 4px Lorti Outer Edge.
+-- native icon size, a full white square IconMask, blackened rim, and a 4px Lorti Outer Edge.
 -- Unused shapeshift slots stay empty. ShadowUI does not draw a second Stance Bar.
 -- Run: lua tests/stance_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -130,6 +130,8 @@ assert(#battleIcon.points == 0 and battleIcon.all == nil,
   "a stance icon keeps its native size (no inset zoom)")
 assert(battleIcon.crop == nil, "a stance icon keeps its native TexCoord (no crop zoom)")
 assert(battleIcon.removedMask == nil, "a stance icon keeps its IconMask")
+assert(battle.IconMask.texture == "Interface\\Buttons\\WHITE8X8",
+  "a stance IconMask texture is a full white square")
 local rim = battle.NormalTexture
 assert(rim.texture == nil and not rim.hidden, "the stance rim is kept, not stripped")
 assert(rim.r == 0.05 and rim.g == 0.05 and rim.b == 0.05, "the stance rim is blackened")

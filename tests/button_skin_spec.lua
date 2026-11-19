@@ -2,7 +2,8 @@
 -- hover/press colour overlay, a GCD clock swipe, a 4px Lorti outer edge, and a
 -- press overlay that snaps off on up and stays through a player cast.
 -- The icon must not fill the whole button or the chrome is covered.
--- A Blizzard ActionButton keeps its native icon, IconMask, hover, checked,
+-- A Blizzard ActionButton keeps its native icon size. The IconMask stays and
+-- its texture is a full white square. Hover, checked,
 -- Flash, and equipped Border. Only the slot rim and slot art are blackened.
 -- It gets the same Outer Edge.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
@@ -585,6 +586,8 @@ assert(#blizz.icon.points == 0 and not blizz.icon.all,
   "a Blizzard icon keeps its native size (no inset zoom)")
 assert(blizz.icon.crop == nil, "a Blizzard icon keeps its native TexCoord (no crop zoom)")
 assert(blizz.icon.removedMask == nil, "a Blizzard icon keeps its IconMask")
+assert(iconMask.texture == "Interface\\Buttons\\WHITE8X8",
+  "the Blizzard IconMask texture is a full white square")
 assert(isTinted(blizz.NormalTexture, 0.05), "the Blizzard slot rim is blackened, not stripped")
 assert(isTinted(blizz.PushedTexture, 0.05), "the Blizzard pressed rim is blackened, not stripped")
 assert(isTinted(blizz.FloatingBG, 0.05), "FloatingBG is blackened like DarkMode Forever")

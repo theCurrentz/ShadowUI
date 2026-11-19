@@ -1,6 +1,8 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
-           Skin Forever Blizzard ActionButtons lightly: the icon, IconMask, cooldowns,
+           Skin Forever Blizzard ActionButtons lightly: the icon stays at its
+           native size. The IconMask stays, and its texture is a full white
+           square so the rounded HUD mask does not clip the corners. Cooldowns,
            hover and checked glows, Flash, equipped Border, and spell alerts stay native.
            Only the slot rim is blackened and the empty-slot art dimmed, under an Outer Edge.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
@@ -782,9 +784,28 @@ local function hideMacroName(button)
   end
 end
 
--- Only the rim and the empty-slot art. The icon, IconMask, glows, Flash,
+-- Only the rim, the empty-slot art, and the IconMask texture. The icon
+-- stays at its native size. A full white mask squares the rounded HUD clip
+-- and keeps cooldown and overlay masks on the same object. Glows, Flash,
 -- Border, and spell alerts carry Blizzard feedback and stay native.
 -- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
+-- Extra Action stays a circle. Do not square that mask.
+local SQUARE_MASK = "Interface\\Buttons\\WHITE8X8"
+
+local function squareAbilityIcon(button)
+  local name = buttonName(button)
+  if name and name:find("^ExtraActionButton") then
+    return
+  end
+  local mask = button.IconMask
+  if not mask and name then
+    mask = _G[name .. "IconMask"]
+  end
+  if mask and mask.SetTexture then
+    mask:SetTexture(SQUARE_MASK)
+  end
+end
+
 local function darkenDefaultArt(button)
   if not Addon.LockVertex then
     return
@@ -809,6 +830,7 @@ end
 -- cooldown frames raise ADDON_ACTION_FORBIDDEN. Cooldown times are secret.
 local function skinDefaultButton(button)
   Addon:PaintEmptySlotVisibility(button)
+  squareAbilityIcon(button)
   darkenDefaultArt(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)
