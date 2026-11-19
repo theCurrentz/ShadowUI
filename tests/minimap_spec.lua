@@ -1,7 +1,8 @@
 -- Forever square minimap chrome skins the Blizzard cluster in place. The map
 -- uses SexyMap's square mask. A 16px Darken fade plus Outer Edge replaces the
--- compass ring. Forever DielFrame hides so it does not block pings. Left-click
--- pings the full square face. Cluster header widgets (Zone Text, Time,
+-- compass ring. Forever DielFrame hides and ignores the mouse so the middle
+-- of the map still receives hover. ShadowUI does not hook Minimap clicks.
+-- Cluster header widgets (Zone Text, Time,
 -- calendar, mail, tracking) stay put. Map-edge icons, including late LFG and
 -- LibDBIcon buttons, sit on the square path. World Layer from Nova World Buffs
 -- sits on the bottom. The mouse wheel zooms. After 5 seconds the map zooms
@@ -136,6 +137,8 @@ local function fakeFrame(name)
   end
   function frame:SetFrameLevel(level) self.level = level end
   function frame:EnableMouse(enabled) self.mouse = enabled end
+  function frame:SetMouseMotionEnabled(enabled) self.motion = enabled end
+  function frame:SetMouseClickEnabled(enabled) self.clicksEnabled = enabled end
   function frame:EnableMouseWheel(enabled) self.mouseWheel = enabled end
   function frame:GetZoom() return self.zoom or 0 end
   function frame:Click()
@@ -589,29 +592,25 @@ end
 map:OnMouseWheel(-1)
 assert(_G.MinimapZoomOut.clicked, "mouse wheel uses the Blizzard zoom-out click")
 
--- Forever day/night dial sits on the map face and eats pings in the middle.
-assert(_G.MinimapCluster.DielFrame.hidden, "DielFrame hides so the square map accepts pings")
-assert(_G.MinimapCluster.DielFrame.Show == _G.MinimapCluster.DielFrame.Hide,
-  "DielFrame cannot Show again over the square map")
+-- Forever day/night dial sits on the map face and eats hover in the middle.
+local diel = _G.MinimapCluster.DielFrame
+assert(diel.hidden, "DielFrame hides so the square map accepts the mouse")
+assert(diel.Show == diel.Hide, "DielFrame cannot Show again over the square map")
+assert(diel.mouse == false and diel.motion == false and diel.clicksEnabled == false,
+  "DielFrame does not take hover or clicks in the middle of the map")
+assert(diel.propagateClicks and diel.propagateMotion,
+  "DielFrame passes the mouse through to the map")
+assert(not map.hook_OnMouseUp, "ShadowUI does not hook Minimap OnMouseUp")
+assert(box.mouse == false and box.motion == false and box.clicksEnabled == false,
+  "the fade holder does not take the mouse")
 
--- Square OnMouseUp pings corners. The inscribed circle stays on Blizzard.
+-- Blizzard still pings the inscribed circle. ShadowUI does not replace that.
 map.cx, map.cy = 100, 100
 map.width, map.height = 198, 198
 map.pinged = nil
 _G.GetCursorPosition = function()
-  return 100 + 90, 100 + 90
-end
-assert(map.hook_OnMouseUp, "square map hooks OnMouseUp for corner pings")
-assert(map.OnClick, "Blizzard OnClick stays on the minimap")
-map.hook_OnMouseUp(map, "LeftButton")
-assert(map.pinged and map.pinged[1] == 90 and map.pinged[2] == 90,
-  "square OnMouseUp pings a corner outside the inscribed circle")
-map.pinged = nil
-_G.GetCursorPosition = function()
   return 100, 100
 end
-map.hook_OnMouseUp(map, "LeftButton")
-assert(map.pinged == nil, "the inscribed circle stays on Blizzard OnClick")
 map:OnClick()
 assert(map.pinged and map.pinged[1] == 0 and map.pinged[2] == 0,
   "Blizzard OnClick still pings the map centre")
@@ -638,8 +637,8 @@ _G.GetCursorPosition = function()
 end
 map:OnClick()
 assert(map.pinged == nil, "round OnClick rejects a square corner")
-map.hook_OnMouseUp(map, "LeftButton")
-assert(map.pinged == nil, "square corner ping stays off with the Blizzard map")
+assert(diel.mouse ~= false and diel.motion ~= false,
+  "DielFrame can take the mouse again when the Blizzard map is on")
 char.useShadowUIMinimap = true
 Addon:SkinMinimap()
 assert(not box.hidden, "ShadowUI minimap holder shows when the toggle is on")

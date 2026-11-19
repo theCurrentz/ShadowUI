@@ -5,13 +5,15 @@
            behind the map. The rim does not cover the map face. Cluster header
            widgets stay: Zone Text, Time, calendar, mail, tracking. Map-edge
            icons sit on the SexyMap square path, including late LFG, ItemRack,
-           and LibDBIcon buttons. World
-           Layer from Nova World Buffs sits on the bottom of the holder. The
-           mouse wheel zooms. After 5 seconds the map zooms out. Left-click
-           pings the full square face (Blizzard only accepts the inscribed
-           circle). Forever Minimap rejects OnClick, so the square ping uses
-           OnMouseUp. The player can drag every map-edge icon. The fade anchors
-           once. A later Minimap SetPoint must not move it: Forever Edit Mode
+           and LibDBIcon buttons. World Layer from Nova World Buffs sits on
+           the bottom of the holder. The mouse wheel zooms. After 5 seconds
+           the map zooms out. Blizzard still owns minimap clicks and hover.
+           ShadowUI does not SetScript or HookScript those handlers: Forever
+           rejects OnClick, and an OnMouseUp hook stops the middle of the map
+           from taking the mouse. The day/night dial stays hidden and ignores
+           the mouse so it cannot cover that middle. The player can drag every
+           map-edge icon. The fade anchors once. A later Minimap SetPoint must
+           not move it: Forever Edit Mode
            treats SetPoint as a drag and would stick the square to the cursor.
   Deps: ShadowUI:LockVertex(), ShadowUI:ApplyOuterChrome(),
         ShadowUI:SkinTime()
@@ -163,7 +165,6 @@ local dragging
 local watchingAddons
 local watchingCreate
 local zoomArmed
-local pingArmed
 local zoomStarted, zoomCurrent = 0, 0
 local parkIcon
 local makeMovable
@@ -363,6 +364,15 @@ local function ensureHolder()
   if holder.SetFrameLevel then
     holder:SetFrameLevel(0)
   end
+  if holder.EnableMouse then
+    holder:EnableMouse(false)
+  end
+  if holder.SetMouseMotionEnabled then
+    holder:SetMouseMotionEnabled(false)
+  end
+  if holder.SetMouseClickEnabled then
+    holder:SetMouseClickEnabled(false)
+  end
   -- A full-square fill sits on the map face once this frame is no longer
   -- locked behind it. Draw only the 16px rim. Do not SetFixedFrameStrata:
   -- a locked frame draws on the cursor until the map has a rect.
@@ -494,71 +504,65 @@ local function watchZoom()
   scheduleZoomOut()
 end
 
--- Forever Minimap is a Frame. SetScript("OnClick") throws and aborts the
--- rest of the skin. Blizzard OnMouseUp still pings the inscribed circle.
--- Hook OnMouseUp and ping only the square corners that circle rejects.
-local function squarePingMouseUp(self, button)
-  if not useShadowUIMinimap() or not self or not self.PingLocation then
+local function ignoreMouse(frame)
+  if not frame or frame._shadowUIIgnoreMouse then
     return
   end
-  if button and button ~= "LeftButton" then
-    return
+  frame._shadowUIIgnoreMouse = true
+  if frame.SetMouseMotionEnabled then
+    pcall(frame.SetMouseMotionEnabled, frame, false)
   end
-  if not GetCursorPosition then
-    return
+  if frame.SetMouseClickEnabled then
+    pcall(frame.SetMouseClickEnabled, frame, false)
   end
-  local x, y = GetCursorPosition()
-  local scale = 1
-  if self.GetEffectiveScale then
-    scale = self:GetEffectiveScale() or 1
+  if frame.EnableMouse then
+    pcall(frame.EnableMouse, frame, false)
   end
-  if scale == 0 then
-    scale = 1
+  if frame.SetPropagateMouseClicks then
+    pcall(frame.SetPropagateMouseClicks, frame, true)
   end
-  x, y = x / scale, y / scale
-  local cx, cy = 0, 0
-  if self.GetCenter then
-    cx, cy = self:GetCenter()
-  end
-  x, y = x - (cx or 0), y - (cy or 0)
-  local halfW, halfH = 0, 0
-  if self.GetWidth then
-    halfW = (self:GetWidth() or 0) / 2
-  end
-  if self.GetHeight then
-    halfH = (self:GetHeight() or 0) / 2
-  end
-  if math.abs(x) > halfW or math.abs(y) > halfH then
-    return
-  end
-  local radius = math.min(halfW, halfH)
-  if (x * x + y * y) <= (radius * radius) then
-    return
-  end
-  self:PingLocation(x, y)
-end
-
-local function armSquarePing()
-  if pingArmed or not Minimap or not Minimap.HookScript then
-    return
-  end
-  local ok = pcall(Minimap.HookScript, Minimap, "OnMouseUp", squarePingMouseUp)
-  if ok then
-    pingArmed = true
+  if frame.SetPropagateMouseMotion then
+    pcall(frame.SetPropagateMouseMotion, frame, true)
   end
 end
 
-local function restorePingClick()
-  -- The hook stays. squarePingMouseUp returns while the Blizzard map is on.
+local function restoreMouse(frame)
+  if not frame or not frame._shadowUIIgnoreMouse then
+    return
+  end
+  frame._shadowUIIgnoreMouse = nil
+  if frame.SetMouseMotionEnabled then
+    pcall(frame.SetMouseMotionEnabled, frame, true)
+  end
+  if frame.SetMouseClickEnabled then
+    pcall(frame.SetMouseClickEnabled, frame, true)
+  end
+  if frame.EnableMouse then
+    pcall(frame.EnableMouse, frame, true)
+  end
+end
+
+local function eachChild(frame, fn)
+  if not frame or not frame.GetChildren then
+    return
+  end
+  local children = { frame:GetChildren() }
+  for i = 1, #children do
+    fn(children[i])
+  end
 end
 
 local function hideDielFrame()
   local diel = MinimapCluster and MinimapCluster.DielFrame
   hideStay(diel)
+  ignoreMouse(diel)
+  eachChild(diel, ignoreMouse)
 end
 
 local function restoreDielFrame()
   local diel = MinimapCluster and MinimapCluster.DielFrame
+  eachChild(diel, restoreMouse)
+  restoreMouse(diel)
   restoreStay(diel)
 end
 
@@ -971,7 +975,6 @@ local function restoreBlizzardMinimap()
   end
   applyHybridMask(MASK_ROUND)
   applyingMask = false
-  restorePingClick()
   restoreDielFrame()
   for _, name in ipairs(HIDE) do
     restoreStay(_G[name])
@@ -1000,7 +1003,6 @@ function Addon:SkinMinimap()
   muteBlobRing()
   watchMinimap()
   watchZoom()
-  armSquarePing()
   watchLateIcons()
   parkAllIcons()
   parkWorldLayer()
