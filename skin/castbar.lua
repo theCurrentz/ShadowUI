@@ -1,8 +1,8 @@
 --[[
   Purpose: Anchor the Blizzard target spell bar when the account has a place.
-           The drag plate is its own frame on UIParent, in the middle, above
-           the other UI, so it shows with no target. A drop saves the center
-           of that plate and hides it. The spell bar uses that same center.
+           The drag plate is its own frame on UIParent, above the other UI,
+           so it shows with no target. A drop reads the plate anchor and
+           saves the plate center from that anchor. The spell bar uses it.
            The spell bar stays a child of the Target Frame.
            While a place is saved, OnShow is cleared and TargetFrame.spellbar
            is unset, so a cast and Target of Target do not move it back.
@@ -75,6 +75,17 @@ local function blizzardAdjust(frame)
 end
 
 local PREVIEW = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 }
+
+-- Distance from a frame point to the frame center, in width and height.
+-- Y grows up. A top point sits above the center.
+local SHIFT_X = {
+  TOPLEFT = 0.5, LEFT = 0.5, BOTTOMLEFT = 0.5,
+  TOPRIGHT = -0.5, RIGHT = -0.5, BOTTOMRIGHT = -0.5,
+}
+local SHIFT_Y = {
+  TOPLEFT = -0.5, TOP = -0.5, TOPRIGHT = -0.5,
+  BOTTOMLEFT = 0.5, BOTTOM = 0.5, BOTTOMRIGHT = 0.5,
+}
 
 local function restoreParent(frame)
   local target = _G.TargetFrame
@@ -363,9 +374,6 @@ local function present(frame)
     return
   end
   local spec = Addon:EnemyCastBarSpec()
-  if Addon._enemyCastCenter then
-    spec = nil
-  end
   anchor(preview, spec or PREVIEW, false)
   if preview.SetAlpha then
     preview:SetAlpha(1)
@@ -466,31 +474,40 @@ function Addon:ApplyEnemyCastBar(frame)
 end
 
 function Addon:SaveEnemyCastBar(frame)
-  if not frame or not frame.GetLeft or not frame.GetBottom then
+  -- StopMovingOrSizing writes the anchor before it returns. GetLeft stays
+  -- on the old rect, and it is in the frame scale while UIParent:GetWidth
+  -- is not, so screen-center math pulls the bar toward the middle.
+  if not frame or not frame.GetPoint then
     return false
   end
-  local left, bottom = frame:GetLeft(), frame:GetBottom()
-  if left == nil or bottom == nil or secret(left) or secret(bottom) then
+  local point, relativeTo, relativePoint, x, y = frame:GetPoint(1)
+  if relativeTo and relativeTo ~= _G.UIParent then
     return false
   end
-  local width = frame.GetWidth and frame:GetWidth() or 0
-  local height = frame.GetHeight and frame:GetHeight() or 0
-  if secret(width) or secret(height) or type(width) ~= "number" or type(height) ~= "number" then
+  if type(point) ~= "string" or type(x) ~= "number" or type(y) ~= "number" then
     return false
   end
-  local screenW = _G.UIParent and _G.UIParent.GetWidth and _G.UIParent:GetWidth() or 0
-  local screenH = _G.UIParent and _G.UIParent.GetHeight and _G.UIParent:GetHeight() or 0
-  if secret(screenW) or secret(screenH) or type(screenW) ~= "number" or type(screenH) ~= "number" then
+  if secret(x) or secret(y) then
     return false
   end
-  -- The cast bar is a different size from the plate. Save the plate center
-  -- so the bar sits in the middle of where the plate was dropped.
-  local x = left + width / 2 - screenW / 2
-  local y = bottom + height / 2 - screenH / 2
+  if type(relativePoint) ~= "string" then
+    relativePoint = point
+  end
+  local shiftX = SHIFT_X[point] or 0
+  local shiftY = SHIFT_Y[point] or 0
+  if shiftX ~= 0 or shiftY ~= 0 then
+    local width = frame.GetWidth and frame:GetWidth() or 0
+    local height = frame.GetHeight and frame:GetHeight() or 0
+    if secret(width) or secret(height) or type(width) ~= "number" or type(height) ~= "number" then
+      return false
+    end
+    x = x + shiftX * width
+    y = y + shiftY * height
+  end
   local store = self:GetSettings()
   store.enemyCastBar = {
     point = "CENTER",
-    relativePoint = "CENTER",
+    relativePoint = relativePoint,
     x = x,
     y = y,
   }
@@ -521,13 +538,6 @@ function Addon:LockEnemyCastBar()
   if preview and preview.StopMovingOrSizing then
     pcall(preview.StopMovingOrSizing, preview)
   end
-  -- GetLeft is still the pre-drop rect until the next layout.
-  if C_Timer and C_Timer.After then
-    C_Timer.After(0, function()
-      finishLock(preview)
-    end)
-    return
-  end
   finishLock(preview)
 end
 
@@ -545,9 +555,7 @@ function Addon:ToggleEnemyCastBar()
     return
   end
   self._enemyCastUnlocked = true
-  self._enemyCastCenter = true
   self:ApplyEnemyCastBar()
-  self._enemyCastCenter = nil
   self:Print("Drag the enemy cast bar. It saves where you drop it.")
 end
 

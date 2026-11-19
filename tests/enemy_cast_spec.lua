@@ -27,6 +27,21 @@ _G.CreateFrame = function(_, name, parent)
   function frame:ClearAllPoints() self.points = {} end
   function frame:SetPoint(point, relative, relativePoint, x, y)
     self.points[#self.points + 1] = { point, relative, relativePoint, x, y }
+    self.anchorPoint, self.anchorTo, self.anchorRel = point, relative, relativePoint
+    self.anchorX, self.anchorY = x, y
+  end
+  function frame:GetPoint()
+    return self.anchorPoint, self.anchorTo, self.anchorRel, self.anchorX, self.anchorY
+  end
+  function frame:StopMovingOrSizing()
+    if self.left == nil or self.bottom == nil then
+      return
+    end
+    self.anchorPoint = "TOPLEFT"
+    self.anchorTo = _G.UIParent
+    self.anchorRel = "TOPLEFT"
+    self.anchorX = self.left
+    self.anchorY = self.bottom
   end
   function frame:SetAllPoints(host) self.host = host end
   function frame:SetSize(width, height) self.width, self.height = width, height end
@@ -187,7 +202,9 @@ assert(preview.parent == _G.UIParent, "the drag preview is on UIParent")
 assert(preview.alpha == 1, "unlock keeps the preview visible")
 assert(preview.strata == "FULLSCREEN_DIALOG", "unlock draws the preview above the UI")
 assert(preview.width == 208 and preview.height == 22, "unlock gives the preview a visible size")
-assert(preview.points[#preview.points][1] == "CENTER", "Move shows the preview in the middle")
+assert(preview.points[#preview.points][1] == "BOTTOM", "Move shows the preview at the saved place")
+assert(preview.points[#preview.points][4] == 214 and preview.points[#preview.points][5] == 247,
+  "Move keeps the saved offsets on the preview")
 assert(preview.label == "Enemy cast", "unlock labels the drag preview")
 assert(_G.ShadowUIEnemyCastBarMover and _G.ShadowUIEnemyCastBarMover.shown,
   "unlock shows a drag handle on the preview")
@@ -202,12 +219,14 @@ preview.width, preview.height = 150, 16
 _G.ShadowUIEnemyCastBarMover.scripts.OnDragStop()
 assert(Addon._enemyCastUnlocked == nil, "a drop locks the drag")
 assert(settings.enemyCastBar.point == "CENTER", "a drop writes the plate center")
-assert(settings.enemyCastBar.x == -385 and settings.enemyCastBar.y == -342,
+assert(settings.enemyCastBar.relativePoint == "TOPLEFT", "a drop keeps the move anchor")
+assert(settings.enemyCastBar.x == 115 and settings.enemyCastBar.y == 42,
   "a drop writes the center of the plate")
 assert(preview.shown == false, "a drop hides the drag plate")
 assert(parked.parent == _G.TargetFrame, "a drop leaves the spell bar on the Target Frame")
 assert(parked.points[#parked.points][1] == "CENTER", "a drop anchors the Blizzard bar")
-assert(parked.points[#parked.points][4] == -385 and parked.points[#parked.points][5] == -342,
+assert(parked.points[#parked.points][3] == "TOPLEFT", "a drop keeps the move anchor on the bar")
+assert(parked.points[#parked.points][4] == 115 and parked.points[#parked.points][5] == 42,
   "a drop uses the plate center")
 assert(lines[#lines] == "Enemy cast bar saved.", "a drop tells the player the place is saved")
 
@@ -215,19 +234,21 @@ Addon:ToggleEnemyCastBar()
 preview.left, preview.bottom = 80, 90
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")
-assert(settings.enemyCastBar.x == -316 and settings.enemyCastBar.y == -299,
+assert(settings.enemyCastBar.x == 184 and settings.enemyCastBar.y == 79,
   "lock saves the center of the plate")
 assert(preview.shown == false, "lock hides the drag preview")
 assert(parked.parent == _G.TargetFrame, "lock keeps the Target Frame as parent")
 assert(parked.points[#parked.points][1] == "CENTER", "lock anchors the Blizzard bar")
-assert(parked.points[#parked.points][4] == -316 and parked.points[#parked.points][5] == -299,
+assert(parked.points[#parked.points][4] == 184 and parked.points[#parked.points][5] == 79,
   "lock uses the plate center")
 assert(parked.shown == false, "lock hides the bar when nothing is casting")
 
 function _G.issecretvalue(value)
   return value == "secret"
 end
-parked.left = "secret"
+function parked:GetPoint()
+  return "TOPLEFT", _G.UIParent, "TOPLEFT", "secret", 10
+end
 local before = settings.enemyCastBar.x
 Addon:SaveEnemyCastBar(parked)
 assert(settings.enemyCastBar.x == before, "a secret offset is not saved")
