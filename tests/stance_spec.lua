@@ -70,6 +70,7 @@ local function fakeTex()
   function tex:Hide() self.hidden = true end
   function tex:Show() self.hidden = false end
   function tex:RemoveMaskTexture(mask) self.removedMask = mask end
+  function tex:AddMaskTexture(mask) self.addedMask = mask end
   return tex
 end
 
@@ -129,9 +130,11 @@ Addon:SkinStanceBar()
 assert(#battleIcon.points == 0 and battleIcon.all == nil,
   "a stance icon keeps its native size (no inset zoom)")
 assert(battleIcon.crop == nil, "a stance icon keeps its native TexCoord (no crop zoom)")
-assert(battleIcon.removedMask == nil, "a stance icon keeps its IconMask")
+assert(battleIcon.removedMask == battle.IconMask,
+  "a stance IconMask is removed before the square mask is applied")
 assert(battle.IconMask.texture == "Interface\\Buttons\\WHITE8X8",
   "a stance IconMask texture is a full white square")
+assert(battleIcon.addedMask == battle.IconMask, "a stance square IconMask is applied again")
 local rim = battle.NormalTexture
 assert(rim.texture == nil and not rim.hidden, "the stance rim is kept, not stripped")
 assert(rim.r == 0.05 and rim.g == 0.05 and rim.b == 0.05, "the stance rim is blackened")

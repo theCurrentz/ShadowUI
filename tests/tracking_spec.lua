@@ -1,6 +1,7 @@
 -- Reputation docks to UIParent TOP. The Experience bar stays with Blizzard:
 -- notches, Status Text, and rested XP stay. The fill stays Blizzard.
 -- The frame, empty well, notches, and rested pip desaturate and lock to bar Darken.
+-- Main Menu Bar textures and action button art stay with the action bar.
 -- The bar gets a Lorti Outer Edge.
 -- Run: lua tests/tracking_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -272,8 +273,10 @@ local function shaded(tex, msg)
 end
 
 shaded(main.BarFrameTexture, "XP frame")
-shaded(main.StandaloneTextures[1], "XP standalone art")
-shaded(main.MainMenuBarTextures[1], "XP MainMenuBar art")
+assert(main.StandaloneTextures[1].desaturated ~= true,
+  "action bar standalone art stays with the action bar")
+assert(main.MainMenuBarTextures[1].desaturated ~= true,
+  "action bar MainMenuBar art stays with the action bar")
 shaded(status.Background, "XP empty well")
 shaded(xpDivider, "XP notch")
 shaded(xpBorder, "classic XP border")
@@ -301,6 +304,10 @@ shaded(fresh, "notch after UpdateDividers")
 _G.MainStatusTrackingBarContainer = nil
 local classic = fakeBar("MainMenuExpBar", true)
 classic.parent = blizzardParent
+local actionRim = fakeTex("ActionButton1NormalTexture")
+function classic:GetRegions()
+  return actionRim
+end
 _G.MainMenuExpBar = classic
 Addon:SkinTrackingBars()
 assert(classic.parent == blizzardParent, "Classic Experience bar stays with Blizzard")
@@ -308,5 +315,6 @@ assert(classic.shadowUIMeter == nil, "Classic Experience bar fill stays Blizzard
 assert(classic.shadowUIOuter, "Classic Experience bar keeps a Lorti Outer Edge")
 assert(classic.shadowUIOuter.backdrop.edgeFile:find("outer_shadow", 1, true),
   "Classic Outer Edge uses the Lorti shadow texture")
+assert(actionRim.desaturated ~= true, "an action button rim on the Experience bar stays with the action bar")
 
 print("tracking_spec OK")

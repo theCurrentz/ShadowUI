@@ -2,7 +2,8 @@
   Purpose: Dock the Blizzard reputation bar at the top of the screen.
            Leave the Experience bar with Blizzard and give it a Lorti Outer Edge.
            Desaturate the frame, empty well, notches, and rested pip, then lock
-           them to bar Darken. Do not tint the fill, hide notches, hide Status
+           them to bar Darken. Do not shade Main Menu Bar textures or action
+           button art. Do not tint the fill, hide notches, hide Status
            Text, or hide rested XP. Fade owns idle alpha when the Experience
            bar toggle is on.
   Deps: SecondaryStatusTrackingBarContainer; ReputationWatchBar fallback;
@@ -115,9 +116,28 @@ local function edgeXP(frame)
   end
 end
 
+-- Action-button rims are not XP art. A lock here blocks the 0.05 rim.
+local function isActionBarArt(tex)
+  local name = tex.GetName and tex:GetName() or ""
+  if name:find("ActionButton", 1, true) or name:find("MultiBar", 1, true)
+      or name:find("StanceButton", 1, true) or name:find("PetActionButton", 1, true) then
+    return true
+  end
+  local parent = tex.GetParent and tex:GetParent()
+  local parentName = parent and parent.GetName and parent:GetName() or ""
+  return parentName:find("ActionButton", 1, true)
+    or parentName:find("MultiBar", 1, true)
+    or parentName:find("StanceButton", 1, true)
+    or parentName:find("PetActionButton", 1, true)
+end
+
 -- Gold HUD art stays readable after desaturate. The fill atlas does not.
+-- MainMenuBarTextures and StandaloneTextures stay with the action bar.
 local function shade(tex)
-  if not tex or not tex.SetVertexColor or not Addon.LockVertex or not Addon.DARKEN_BAR then
+  if not tex or isActionBarArt(tex) or tex._shadowUILocked then
+    return
+  end
+  if not tex.SetVertexColor or not Addon.LockVertex or not Addon.DARKEN_BAR then
     return
   end
   if tex.SetDesaturated and not tex._shadowUIXpShade and hooksecurefunc then
@@ -214,22 +234,11 @@ local function shadeClassicArt()
   end
 end
 
-local function shadeList(list)
-  if not list then
-    return
-  end
-  for i = 1, #list do
-    shade(list[i])
-  end
-end
-
 local function shadeXP(container)
   if not container then
     return
   end
   shade(container.BarFrameTexture)
-  shadeList(container.StandaloneTextures)
-  shadeList(container.MainMenuBarTextures)
   shadeDividers(container)
   watchMethod(container, "UpdateDividers")
   local shown = container.GetShownBar and container:GetShownBar()

@@ -206,7 +206,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   (or `SecondaryStatusTrackingBarContainer`) to `UIParent` at `TOP` with offset 0.
   The Experience bar stays with Blizzard. The fill, Status Text, rested XP, and gain flashes stay.
   ShadowUI desaturates the frame, the empty well, the notches, and the rested pip, then locks
-  them to bar Darken. ShadowUI gives that bar a Lorti Outer Edge. When the Experience bar Fade
+  them to bar Darken. It does not shade Main Menu Bar textures or action button art. ShadowUI gives that bar a Lorti Outer Edge. When the Experience bar Fade
   toggle is on, Fade sets idle alpha on `MainStatusTrackingBarContainer` or `MainMenuExpBar`.
   `StatusTrackingBarManager` is not SetAlpha'd. `MainMenuTrackingBar_Configure` would
   otherwise pin reputation to `MainMenuBar`.

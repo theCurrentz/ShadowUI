@@ -3,7 +3,8 @@
            LibActionButton Bars. Do not SetPoint, Hide, or EnableMouse on
            those hosts. Chrome is a blackened slot rim, dimmed empty-slot
            art, and Outer Edge. The icon stays at its native size. The IconMask
-           stays, and its texture is a full white square so ability art is square.
+           stays. The rounded mask is removed, its texture is a full white
+           square, and the mask is applied again.
            Cooldowns, glows, Flash, equipped Border, and spell alerts stay native.
            Empty slots follow Blizzard show state so Outer Edge does not stay.
            Do not write keys on those hosts or replace Blizzard action-button
