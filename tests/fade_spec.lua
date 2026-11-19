@@ -284,4 +284,33 @@ assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "leave during fade in still rea
 Addon:TickFade(0.05)
 assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "that hover still gets the full delay")
 
+fadeChar.fades.minimap = true
+fadeChar.fadeIdle = 0.2
+fadeChar.fadeDelay = 2
+fadeChar.fadeElements = {
+  buffs = { useGlobal = false, idle = 0.55, delay = 1 },
+}
+assert(not Addon:FadeUsesGlobal("buffs"), "buffs can leave global fade settings")
+assert(Addon:FadeUsesGlobal("minimap"), "minimap keeps global fade settings")
+assert(math.abs(Addon:FadeIdleAlpha("buffs") - 0.55) < 0.001, "buffs use their own idle")
+assert(Addon:FadeDelay("buffs") == 1, "buffs use their own delay")
+assert(math.abs(Addon:FadeIdleAlpha("minimap") - 0.2) < 0.001, "minimap uses Fade idle")
+assert(Addon:FadeDelay("minimap") == 2, "minimap uses Fade delay")
+Addon:ApplyElementFades()
+_G.BuffFrame.mouseOver = true
+_G.MinimapCluster.mouseOver = true
+Addon:TickFade(0.017)
+assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "own-settings buffs rise to full alpha")
+assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "global minimap rises to full alpha")
+_G.BuffFrame.mouseOver = false
+_G.MinimapCluster.mouseOver = false
+Addon:TickFade(0.9)
+assert(math.abs(_G.BuffFrame.alpha - 1) < 0.001, "buff delay keeps buffs opaque")
+assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "global delay keeps the minimap opaque")
+Addon:TickFade(0.1)
+assert(_G.BuffFrame.alpha < 1, "buffs fade after their own delay")
+assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "minimap is still in the global delay")
+Addon:TickFade(0.3)
+assert(math.abs(_G.BuffFrame.alpha - 0.55) < 0.001, "buffs reach their own idle")
+
 print("fade_spec OK")

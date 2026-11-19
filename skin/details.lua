@@ -123,12 +123,22 @@ local function applyFade(inst, frame)
     hookMouse(f, host)
     hookKeepAlpha(f)
   end
+  local idle = IDLE
+  local delay = LINGER
+  local leave = LEAVE
+  if Addon.FadeIdleAlpha then
+    idle = Addon:FadeIdleAlpha("details")
+    delay = Addon:FadeDelay("details")
+    if Addon.FadeUsesGlobal and Addon:FadeUsesGlobal("details") then
+      leave = nil
+    end
+  end
   Addon:RegisterFadeHost({
     frame = host,
-    idleAlpha = IDLE,
+    idleAlpha = idle,
     activeAlpha = ACTIVE,
-    delay = LINGER,
-    leaveDur = LEAVE,
+    delay = delay,
+    leaveDur = leave,
     useForced = false,
     setAlpha = function(alpha)
       for _, f in ipairs(frames) do

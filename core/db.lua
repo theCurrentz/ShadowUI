@@ -15,6 +15,7 @@ local SETTING_KEYS = {
   "microFadeIdle",
   "fadeIdle",
   "fadeDelay",
+  "fadeElements",
   "fades",
   "minimapIcons",
 }
@@ -28,6 +29,7 @@ local ACCOUNT_DEFAULTS = {
     microFadeIdle = 1,
     fadeIdle = 0,
     fadeDelay = 0,
+    fadeElements = {},
     fades = {
       chat = true,
       details = true,

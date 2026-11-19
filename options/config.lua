@@ -45,6 +45,82 @@ local function fadeToggle(key, name, order, desc, defaultOn)
   }
 end
 
+local function usesGlobal(key)
+  if Addon.FadeUsesGlobal then
+    return Addon:FadeUsesGlobal(key)
+  end
+  local store = settings()
+  local row = store.fadeElements and store.fadeElements[key]
+  if type(row) == "table" and row.useGlobal ~= nil then
+    return row.useGlobal and true or false
+  end
+  return key ~= "chat" and key ~= "details"
+end
+
+local function ensureFadeElement(key)
+  local store = settings()
+  store.fadeElements = store.fadeElements or {}
+  local row = store.fadeElements[key]
+  if type(row) ~= "table" then
+    row = {}
+    store.fadeElements[key] = row
+  end
+  store.settingsMigrated = true
+  return row
+end
+
+local function ownIdle(key)
+  if key == "chat" then
+    return 0.92
+  end
+  if key == "details" then
+    return 0.35
+  end
+  return nil
+end
+
+local function ownDelay(key)
+  if key == "chat" or key == "details" then
+    return 20
+  end
+  return nil
+end
+
+local FADE_ELEMENTS = {
+  { key = "bars", name = "Action bars", order = 2,
+    desc = "On: fade action bar frames. This does not call SetAlpha on a Blizzard ActionButton or on Main Menu Bar art." },
+  { key = "stance", name = "Stance bar", order = 3,
+    desc = "On: fade the Stance Bar. A child of a faded action bar already follows that bar." },
+  { key = "minimap", name = "Minimap", order = 4,
+    desc = "On: fade the minimap cluster. Header widgets fade with the cluster." },
+  { key = "chat", name = "Chat", order = 5, defaultOn = true,
+    desc = "On: fade the chat background, and fade messages after 1 minute. Off: keep the fill and the text visible. Combat does not raise chat." },
+  { key = "buffs", name = "Buffs and debuffs", order = 6,
+    desc = "On: fade player buffs and debuffs. Place stays with Blizzard." },
+  { key = "cooldowns", name = "Cooldown manager", order = 7,
+    desc = "On: fade the Blizzard cooldown viewers when those frames exist." },
+  { key = "party", name = "Party frames", order = 8,
+    desc = "On: fade party frames. A frame inside another faded frame is not faded twice." },
+  { key = "player", name = "Player frame", order = 9,
+    desc = "On: fade the Player Frame." },
+  { key = "target", name = "Target frame", order = 10,
+    desc = "On: fade the Target Frame and Target of Target." },
+  { key = "focus", name = "Focus frame", order = 11,
+    desc = "On: fade the Focus Frame and Focus Target." },
+  { key = "pet", name = "Pet frame", order = 12,
+    desc = "On: fade the Pet Frame." },
+  { key = "cast", name = "Cast bar", order = 13,
+    desc = "On: fade the Blizzard cast bar." },
+  { key = "extra", name = "Extra action button", order = 14,
+    desc = "On: fade the Extra Action Button bar." },
+  { key = "tracker", name = "Objective tracker", order = 15,
+    desc = "On: fade the objective tracker." },
+  { key = "micro", name = "Micro menu and bags", order = 16,
+    desc = "On: fade the micro menu and bag bar. Off: use Micro and bag fade idle in General." },
+  { key = "details", name = "Details windows", order = 17, defaultOn = true,
+    desc = "On: fade Details windows. Off: keep those windows visible." },
+}
+
 local function resetProfile()
   local profile = Addon:GetProfile()
   if profile then
@@ -170,7 +246,7 @@ local options = {
       args = {
         fadeIdle = {
           type = "range", name = "Fade idle", order = 1,
-          desc = "Idle alpha for a Fade toggle that is on. 0 hides the frame until hover, combat, or Edit Mode. 1 keeps it visible. Chat and Details keep their own idle.",
+          desc = "Idle alpha for an element that uses global fade settings. 0 hides the frame until hover, combat, or Edit Mode. 1 keeps it visible.",
           min = 0, max = 1, step = 0.05,
           get = function()
             local idle = settings().fadeIdle
@@ -186,7 +262,7 @@ local options = {
         },
         fadeDelay = {
           type = "range", name = "Fade delay", order = 1.5,
-          desc = "Seconds a frame stays fully opaque after the pointer leaves, combat ends, or Edit Mode ends. Then it fades to Fade idle. 0 starts that fade at once. Chat and Details keep their own delay.",
+          desc = "Seconds a frame stays fully opaque after the pointer leaves, combat ends, or Edit Mode ends, when that element uses global fade settings. Then it fades to Fade idle. 0 starts that fade at once.",
           min = 0, max = 30, step = 0.5,
           get = function()
             local delay = settings().fadeDelay
@@ -200,44 +276,108 @@ local options = {
             Addon:ApplyAll()
           end,
         },
-        bars = fadeToggle("bars", "Action bars", 2,
-          "On: fade action bar frames to Fade idle. This does not call SetAlpha on a Blizzard ActionButton or on Main Menu Bar art."),
-        stance = fadeToggle("stance", "Stance bar", 3,
-          "On: fade the Stance Bar to Fade idle. A child of a faded action bar already follows that bar."),
-        minimap = fadeToggle("minimap", "Minimap", 4,
-          "On: fade the minimap cluster to Fade idle. Header widgets fade with the cluster."),
-        chat = fadeToggle("chat", "Chat", 5,
-          "On: fade the chat background after 20 seconds with no use, and fade messages after 1 minute. Off: keep the fill and the text visible. Combat does not raise chat.",
-          true),
-        buffs = fadeToggle("buffs", "Buffs and debuffs", 6,
-          "On: fade player buffs and debuffs to Fade idle. Place stays with Blizzard."),
-        cooldowns = fadeToggle("cooldowns", "Cooldown manager", 7,
-          "On: fade the Blizzard cooldown viewers to Fade idle when those frames exist."),
-        party = fadeToggle("party", "Party frames", 8,
-          "On: fade party frames to Fade idle. A frame inside another faded frame is not faded twice."),
-        player = fadeToggle("player", "Player frame", 9,
-          "On: fade the Player Frame to Fade idle."),
-        target = fadeToggle("target", "Target frame", 10,
-          "On: fade the Target Frame and Target of Target to Fade idle."),
-        focus = fadeToggle("focus", "Focus frame", 11,
-          "On: fade the Focus Frame and Focus Target to Fade idle."),
-        pet = fadeToggle("pet", "Pet frame", 12,
-          "On: fade the Pet Frame to Fade idle."),
-        cast = fadeToggle("cast", "Cast bar", 13,
-          "On: fade the Blizzard cast bar to Fade idle."),
-        extra = fadeToggle("extra", "Extra action button", 14,
-          "On: fade the Extra Action Button bar to Fade idle."),
-        tracker = fadeToggle("tracker", "Objective tracker", 15,
-          "On: fade the objective tracker to Fade idle."),
-        micro = fadeToggle("micro", "Micro menu and bags", 16,
-          "On: fade the micro menu and bag bar to Fade idle. Off: use Micro and bag fade idle in General."),
-        details = fadeToggle("details", "Details windows", 17,
-          "On: fade Details windows after 20 seconds with no use. Off: keep those windows visible.",
-          true),
       },
     },
   },
 }
+
+local fadeArgs = options.args.fade.args
+for _, spec in ipairs(FADE_ELEMENTS) do
+  local key = spec.key
+  fadeArgs[key] = fadeToggle(key, spec.name, spec.order, spec.desc, spec.defaultOn)
+  fadeArgs[key .. "UseGlobal"] = {
+    type = "toggle", name = spec.name .. " uses global settings", order = spec.order + 0.1,
+    desc = "On: this element uses Fade idle and Fade delay. Off: it uses the idle and delay below.",
+    get = function() return usesGlobal(key) end,
+    set = function(_, value)
+      local row = ensureFadeElement(key)
+      local on = value and true or false
+      row.useGlobal = on
+      if not on then
+        if type(row.idle) ~= "number" then
+          if Addon.FadeIdleAlpha then
+            row.idle = Addon:FadeIdleAlpha()
+          else
+            local idle = settings().fadeIdle
+            row.idle = type(idle) == "number" and idle or 0
+          end
+        end
+        if type(row.delay) ~= "number" then
+          if Addon.FadeDelay then
+            row.delay = Addon:FadeDelay()
+          else
+            local delay = settings().fadeDelay
+            row.delay = type(delay) == "number" and delay or 0
+          end
+        end
+      end
+      settings().settingsMigrated = true
+      Addon:ApplyAll()
+    end,
+  }
+  fadeArgs[key .. "Idle"] = {
+    type = "range", name = spec.name .. " idle", order = spec.order + 0.2,
+    desc = "Idle alpha for this element. 0 hides it until hover, combat, or Edit Mode. 1 keeps it visible.",
+    min = 0, max = 1, step = 0.05,
+    hidden = function() return usesGlobal(key) end,
+    get = function()
+      if Addon.FadeIdleAlpha then
+        return Addon:FadeIdleAlpha(key)
+      end
+      if not usesGlobal(key) then
+        local store = settings()
+        local row = store.fadeElements and store.fadeElements[key]
+        if type(row) == "table" and type(row.idle) == "number" then
+          return row.idle
+        end
+        local own = ownIdle(key)
+        if own then
+          return own
+        end
+      end
+      local idle = settings().fadeIdle
+      if type(idle) ~= "number" then
+        return 0
+      end
+      return idle
+    end,
+    set = function(_, value)
+      ensureFadeElement(key).idle = value
+      Addon:ApplyAll()
+    end,
+  }
+  fadeArgs[key .. "Delay"] = {
+    type = "range", name = spec.name .. " delay", order = spec.order + 0.3,
+    desc = "Seconds this element stays fully opaque after the pointer leaves, combat ends, or Edit Mode ends. Then it fades to its idle alpha. 0 starts that fade at once.",
+    min = 0, max = 30, step = 0.5,
+    hidden = function() return usesGlobal(key) end,
+    get = function()
+      if Addon.FadeDelay then
+        return Addon:FadeDelay(key)
+      end
+      if not usesGlobal(key) then
+        local store = settings()
+        local row = store.fadeElements and store.fadeElements[key]
+        if type(row) == "table" and type(row.delay) == "number" then
+          return row.delay
+        end
+        local own = ownDelay(key)
+        if own then
+          return own
+        end
+      end
+      local delay = settings().fadeDelay
+      if type(delay) ~= "number" or delay < 0 then
+        return 0
+      end
+      return delay
+    end,
+    set = function(_, value)
+      ensureFadeElement(key).delay = value
+      Addon:ApplyAll()
+    end,
+  }
+end
 function Addon:RegisterOptions()
   if self._optionsRegistered then
     return

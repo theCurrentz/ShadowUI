@@ -3,8 +3,9 @@
            the Bag Bar, Details Windows, and the Fade toggles in /shadowui.
            Enter is a 0.017s bezier. Leave is 0.4s bezier. Account fadeDelay
            holds full alpha after hover, combat, or Edit Mode, then leave runs.
-           Chat and Details pass their own delay. The driver is off when every
-           host is at rest,
+           Each Fade target can use those global values or its own idle and
+           delay. Chat and Details start with their own values. The driver is
+           off when every host is at rest,
            except a polled host: that poll stays on so a hover is seen while
            the frame is idle. The poll includes children. Fade the host frame,
            not a Blizzard ActionButton: SetAlpha on those hosts, their cooldown
@@ -13,7 +14,8 @@
   Public: ShadowUI:RegisterFadeHost(), ShadowUI:UnregisterFadeHost(),
           ShadowUI:SetFadeMouseOver(), ShadowUI:TickFade(), ShadowUI:WakeFadeDriver(),
           ShadowUI:FadeDriverRunning(), ShadowUI:FadeEnabled(),
-          ShadowUI:FadeIdleAlpha(), ShadowUI:FadeDelay(),
+          ShadowUI:FadeUsesGlobal(), ShadowUI:FadeIdleAlpha(),
+          ShadowUI:FadeDelay(),
           ShadowUI:ApplyBarFades(),
           ShadowUI:ApplyMicroFade(), ShadowUI:ApplyElementFades(),
           ShadowUI:ApplyChromeFades()
@@ -315,8 +317,10 @@ function Addon:ApplyBarFades(cfg)
     if shown then
       local barCfg = layout[barId] or {}
       local idle = barCfg.fadeIdle
+      local delay = self:FadeDelay()
       if self.FadeEnabled and self:FadeEnabled("bars") then
-        idle = self:FadeIdleAlpha()
+        idle = self:FadeIdleAlpha("bars")
+        delay = self:FadeDelay("bars")
       elseif Addon.ResolveBarVisual then
         idle = Addon:ResolveBarVisual(layout, barId, barCfg).fadeIdle
       elseif idle == nil then
@@ -326,7 +330,7 @@ function Addon:ApplyBarFades(cfg)
         frame = bar,
         idleAlpha = idle,
         activeAlpha = 1,
-        delay = self:FadeDelay(),
+        delay = delay,
       })
       for _, button in ipairs(bar.buttons or {}) do
         if not button._shadowUIFadeMouse then
@@ -402,8 +406,10 @@ function Addon:ApplyMicroFade()
   if idle == nil then
     idle = 1
   end
+  local delay = self:FadeDelay()
   if self.FadeEnabled and self:FadeEnabled("micro") then
-    idle = self:FadeIdleAlpha()
+    idle = self:FadeIdleAlpha("micro")
+    delay = self:FadeDelay("micro")
   end
   for frame in pairs(active) do
     self:RegisterFadeHost({
@@ -411,7 +417,7 @@ function Addon:ApplyMicroFade()
       idleAlpha = idle,
       activeAlpha = 1,
       pollMouse = true,
-      delay = self:FadeDelay(),
+      delay = delay,
     })
   end
   self:WakeFadeDriver()
@@ -495,22 +501,77 @@ function Addon:FadeEnabled(key, defaultOn)
   return defaultOn and true or false
 end
 
-function Addon:FadeIdleAlpha()
-  local char = self.GetSettings and self:GetSettings()
-  local idle = char and char.fadeIdle
+local OWN_IDLE = { chat = 0.92, details = 0.35 }
+local OWN_DELAY = { chat = 20, details = 20 }
+
+local function fadeElement(key)
+  local store = Addon.GetSettings and Addon:GetSettings()
+  local all = store and store.fadeElements
+  if type(all) ~= "table" or type(key) ~= "string" then
+    return nil
+  end
+  local row = all[key]
+  if type(row) ~= "table" then
+    return nil
+  end
+  return row
+end
+
+function Addon:FadeUsesGlobal(key)
+  local row = fadeElement(key)
+  if row and row.useGlobal ~= nil then
+    return row.useGlobal and true or false
+  end
+  if key == "chat" or key == "details" then
+    return false
+  end
+  return true
+end
+
+local function globalIdle()
+  local store = Addon.GetSettings and Addon:GetSettings()
+  local idle = store and store.fadeIdle
   if type(idle) ~= "number" then
     return 0
   end
   return idle
 end
 
-function Addon:FadeDelay()
-  local char = self.GetSettings and self:GetSettings()
-  local delay = char and char.fadeDelay
+local function globalDelay()
+  local store = Addon.GetSettings and Addon:GetSettings()
+  local delay = store and store.fadeDelay
   if type(delay) ~= "number" or delay < 0 then
     return 0
   end
   return delay
+end
+
+function Addon:FadeIdleAlpha(key)
+  if type(key) == "string" and not self:FadeUsesGlobal(key) then
+    local row = fadeElement(key)
+    local idle = row and row.idle
+    if type(idle) == "number" then
+      return idle
+    end
+    if OWN_IDLE[key] then
+      return OWN_IDLE[key]
+    end
+  end
+  return globalIdle()
+end
+
+function Addon:FadeDelay(key)
+  if type(key) == "string" and not self:FadeUsesGlobal(key) then
+    local row = fadeElement(key)
+    local delay = row and row.delay
+    if type(delay) == "number" and delay >= 0 then
+      return delay
+    end
+    if OWN_DELAY[key] then
+      return OWN_DELAY[key]
+    end
+  end
+  return globalDelay()
 end
 
 local function alphaForbidden(frame)
@@ -554,15 +615,15 @@ function Addon:ApplyElementFades()
       for _, name in ipairs(names) do
         local frame = _G[name]
         if frame and not alphaForbidden(frame) then
-          want[frame] = true
+          want[frame] = key
         end
       end
     end
   end
   local fade = {}
-  for frame in pairs(want) do
+  for frame, key in pairs(want) do
     if not parentInSet(frame, want) then
-      fade[frame] = true
+      fade[frame] = key
     end
   end
   for frame in pairs(chromeHosts) do
@@ -571,15 +632,14 @@ function Addon:ApplyElementFades()
       chromeHosts[frame] = nil
     end
   end
-  local idle = self:FadeIdleAlpha()
-  for frame in pairs(fade) do
+  for frame, key in pairs(fade) do
     chromeHosts[frame] = true
     self:RegisterFadeHost({
       frame = frame,
-      idleAlpha = idle,
+      idleAlpha = self:FadeIdleAlpha(key),
       activeAlpha = 1,
       pollMouse = true,
-      delay = self:FadeDelay(),
+      delay = self:FadeDelay(key),
     })
   end
   if next(fade) then

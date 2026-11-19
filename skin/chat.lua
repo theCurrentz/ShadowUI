@@ -486,12 +486,22 @@ function Addon:SkinChat()
     return
   end
   if fade and self.RegisterFadeHost then
+    local idle = IDLE
+    local delay = LINGER
+    local leave = LEAVE
+    if self.FadeIdleAlpha then
+      idle = self:FadeIdleAlpha("chat")
+      delay = self:FadeDelay("chat")
+      if self.FadeUsesGlobal and self:FadeUsesGlobal("chat") then
+        leave = nil
+      end
+    end
     self:RegisterFadeHost({
       frame = chat,
-      idleAlpha = IDLE,
+      idleAlpha = idle,
       activeAlpha = ACTIVE,
-      delay = LINGER,
-      leaveDur = LEAVE,
+      delay = delay,
+      leaveDur = leave,
       useForced = false,
       setAlpha = function(alpha)
         if fade.SetAlpha then

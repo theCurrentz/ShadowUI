@@ -99,8 +99,9 @@ Shared across characters on the account.
   useShadowUIMinimap = true,   -- false restores the default Blizzard map
   darkness = 1,                -- scales the Darken palette
   microFadeIdle = 1,           -- Micro Bar and Bag Bar idle when their Fade toggle is off
-  fadeIdle = 0,                -- idle alpha for a Fade toggle that is on
+  fadeIdle = 0,                -- idle alpha when an element uses global fade settings
   fadeDelay = 0,               -- seconds at full alpha before fade to idle
+  fadeElements = {},           -- per element: useGlobal, idle, delay
   fades = { chat = true, details = true }, -- other keys default off
   minimapIcons = {},           -- dragged Minimap Icon angles
 }
