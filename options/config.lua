@@ -330,6 +330,10 @@ local options = {
             Addon:ApplyAll()
           end,
         },
+        about = {
+          type = "description", order = 1.6,
+          name = "Each element shows an idle slider and a delay slider. Use global locks those sliders to Fade idle and Fade delay.",
+        },
       },
     },
     chat = {
@@ -394,10 +398,16 @@ local options = {
 local fadeArgs = options.args.fade.args
 local function addFadeSpec(spec)
   local key = spec.key
-  fadeArgs[key] = fadeToggle(key, spec.name, spec.order, spec.desc, spec.defaultOn)
-  fadeArgs[key .. "UseGlobal"] = {
-    type = "toggle", name = spec.name .. " uses global settings", order = spec.order + 0.1,
-    desc = "On: this element uses Fade idle and Fade delay. Off: it uses the idle and delay below.",
+  local element = {
+    type = "group", inline = true, name = spec.name, order = spec.order,
+    args = {},
+  }
+  fadeArgs[key] = element
+  local args = element.args
+  args.enabled = fadeToggle(key, "Fade", 1, spec.desc, spec.defaultOn)
+  args.useGlobal = {
+    type = "toggle", name = "Use global", order = 2,
+    desc = "On: this element uses Fade idle and Fade delay. The sliders show those values and stay locked. Off: this element uses its own idle and delay.",
     get = function() return usesGlobal(key) end,
     set = function(_, value)
       local row = ensureFadeElement(key)
@@ -425,11 +435,11 @@ local function addFadeSpec(spec)
       Addon:ApplyAll()
     end,
   }
-  fadeArgs[key .. "Idle"] = {
-    type = "range", name = spec.name .. " idle", order = spec.order + 0.2,
-    desc = "Idle alpha for this element. 0 hides it until hover, combat, or Edit Mode. 1 keeps it visible.",
+  args.idle = {
+    type = "range", name = "Idle", order = 3,
+    desc = "Idle alpha for " .. spec.name .. ". 0 hides it until hover, combat, or Edit Mode. 1 keeps it visible. Use global locks this slider.",
     min = 0, max = 1, step = 0.05,
-    hidden = function() return usesGlobal(key) end,
+    disabled = function() return usesGlobal(key) end,
     get = function()
       if Addon.FadeIdleAlpha then
         return Addon:FadeIdleAlpha(key)
@@ -452,15 +462,17 @@ local function addFadeSpec(spec)
       return idle
     end,
     set = function(_, value)
-      ensureFadeElement(key).idle = value
+      local row = ensureFadeElement(key)
+      row.useGlobal = false
+      row.idle = value
       Addon:ApplyAll()
     end,
   }
-  fadeArgs[key .. "Delay"] = {
-    type = "range", name = spec.name .. " delay", order = spec.order + 0.3,
-    desc = "Seconds this element stays fully opaque after the pointer leaves, combat ends, or Edit Mode ends. Then it fades to its idle alpha. 0 starts that fade at once.",
+  args.delay = {
+    type = "range", name = "Delay", order = 4,
+    desc = "Seconds " .. spec.name .. " stays fully opaque after the pointer leaves, combat ends, or Edit Mode ends. Then it fades to its idle alpha. 0 starts that fade at once. Use global locks this slider.",
     min = 0, max = 30, step = 0.5,
-    hidden = function() return usesGlobal(key) end,
+    disabled = function() return usesGlobal(key) end,
     get = function()
       if Addon.FadeDelay then
         return Addon:FadeDelay(key)
@@ -483,7 +495,9 @@ local function addFadeSpec(spec)
       return delay
     end,
     set = function(_, value)
-      ensureFadeElement(key).delay = value
+      local row = ensureFadeElement(key)
+      row.useGlobal = false
+      row.delay = value
       Addon:ApplyAll()
     end,
   }
