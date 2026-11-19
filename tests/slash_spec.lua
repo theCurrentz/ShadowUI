@@ -28,28 +28,11 @@ assert(prunedGroup == "Main", "/shadowui prune packs Keybinds in that Bar Group"
 Addon:SlashCommand("shift Side")
 assert(prunedGroup == "Side", "/shadowui shift is the same command")
 
-local castToggles = 0
-function Addon:ToggleEnemyCastBar()
-  castToggles = castToggles + 1
-end
-Addon:SlashCommand("cast")
-assert(castToggles == 1, "/shadowui cast moves the enemy cast bar")
-
 local opened = 0
-local locked = 0
 function Addon:OpenOptions()
   opened = opened + 1
 end
-function Addon:LockEnemyCastBar()
-  locked = locked + 1
-end
-Addon._enemyCastUnlocked = true
 Addon:SlashCommand("")
-assert(locked == 1, "/shadowui locks the enemy cast bar when the plate is open")
-assert(opened == 1, "/shadowui still opens options")
-Addon._enemyCastUnlocked = nil
-Addon:SlashCommand("")
-assert(locked == 1, "/shadowui does not lock when the plate is closed")
-assert(opened == 2, "/shadowui opens options when the plate is closed")
+assert(opened == 1, "/shadowui opens options")
 
 print("slash_spec OK")

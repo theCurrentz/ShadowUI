@@ -2,7 +2,7 @@
 
 ShadowUI Unit Frames fought Blizzard SetPoint, classification art, and Focus/ToT. The Cast Bar stack (Cast Bar, GCD Sweep, Swing Timer, Mana Ticker) was a second combat HUD the player no longer wants.
 
-Player Frame and Target Frame stay Blizzard. Chrome still Darkens their art. ShadowUI does not add a Threat Bar, Crowd Control Portrait, Range Display, or Shield Row. Those features need secret or removed APIs (`UnitAura`, `CombatLogGetCurrentEventInfo`, `UnitDetailedThreatSituation` compares, LibRangeCheck). Layout Edit Mode does not park Player Frame, Target Frame, or a Cast Bar. The Blizzard target spell bar can be anchored to UIParent from an account setting. The drag shows a preview on UIParent. The spell bar stays a child of the Target Frame. The preview is not a cast bar.
+Player Frame and Target Frame stay Blizzard. Chrome still Darkens their art. ShadowUI does not add a Threat Bar, Crowd Control Portrait, Range Display, or Shield Row. Those features need secret or removed APIs (`UnitAura`, `CombatLogGetCurrentEventInfo`, `UnitDetailedThreatSituation` compares, LibRangeCheck). Layout Edit Mode does not park Player Frame, Target Frame, or a Cast Bar. The Blizzard target spell bar stays under the Target Frame. ShadowUI does not move it.
 
 ## Considered Options
 

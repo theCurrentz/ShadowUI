@@ -41,7 +41,6 @@ skin\chrome.lua
 skin\fade.lua
 skin\darken.lua
 skin\frames.lua
-skin\castbar.lua
 skin\bbf.lua
 skin\windows.lua
 skin\auras.lua

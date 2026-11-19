@@ -86,9 +86,6 @@ end
 function Addon:SlashCommand(input)
   input = (input or ""):match("^%s*(.-)%s*$") or ""
   if input == "" then
-    if self._enemyCastUnlocked and self.LockEnemyCastBar then
-      self:LockEnemyCastBar()
-    end
     self:OpenOptions()
     return
   end
@@ -100,10 +97,8 @@ function Addon:SlashCommand(input)
     self:ToggleKeybindMode()
   elseif cmd == "prune" or cmd == "shift" then
     self:ShiftAndPruneBars(rest)
-  elseif cmd == "cast" then
-    self:ToggleEnemyCastBar()
   else
-    self:Print("Usage: /shadowui [edit|binds|prune <group>|cast]")
+    self:Print("Usage: /shadowui [edit|binds|prune <group>]")
   end
 end
 
@@ -141,7 +136,6 @@ function Addon:OnTalentUpdate() end
 function Addon:OpenOptions() end
 function Addon:ToggleEditMode() end
 function Addon:ToggleKeybindMode() end
-function Addon:ToggleEnemyCastBar() end
 function Addon:SetEditSession(session) end
 function Addon:HookButtonForKeybinds(button) end
 function Addon:OnRegenDisabled() end
