@@ -1,12 +1,12 @@
 --[[
   Purpose: Dock the Blizzard reputation bar at the top of the screen.
-           Leave the Experience bar with Blizzard and give it a Lorti Outer Edge.
+           Leave the Experience bar with Blizzard and give it a sliced drop.
            The frame, fill, notches, Status Text, and rested XP stay Blizzard.
            Do not desaturate the bar and do not lock it to Darken. Fade owns
            idle alpha when the Experience bar toggle is on.
   Deps: SecondaryStatusTrackingBarContainer; ReputationWatchBar fallback;
         MainStatusTrackingBarContainer; MainMenuExpBar fallback;
-        ShadowUI:ApplyOuterChrome()
+        ShadowUI:ApplyLortiShadow()
   Public: ShadowUI:SkinTrackingBars()
 ]]
 
@@ -109,8 +109,8 @@ local function buryContainerArt(container)
 end
 
 local function edgeXP(frame)
-  if frame and Addon.ApplyOuterChrome then
-    Addon:ApplyOuterChrome(frame, "square")
+  if frame and Addon.ApplyLortiShadow then
+    Addon:ApplyLortiShadow(frame, 4, 5)
   end
 end
 

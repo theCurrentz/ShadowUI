@@ -1,5 +1,6 @@
--- Player buff and debuff icons use a 0.07 zoom and hide their border.
--- No Darken ring and no Outer Edge. Unused slots stay empty.
+-- Player buff and debuff icons use a 0.07 zoom, hide their border, and
+-- keep a 4px sliced drop outside the icon.
+-- No Darken ring and no backdrop Outer Edge. Unused slots stay empty.
 -- Player BuffFrame and DebuffFrame keep Blizzard Edit Mode place.
 -- Target Frame, Target of Target, Focus, and party auras stay Blizzard.
 -- Run: lua tests/auras_spec.lua
@@ -42,6 +43,22 @@ _G.CreateFrame = function(_, _, parent, template)
   end
   function frame:Show() self.shown = true end
   function frame:Hide() self.shown = false end
+  function frame:EnableMouse() end
+  function frame:CreateTexture()
+    local tex = { points = {} }
+    function tex:SetTexture(path) self.path = path end
+    function tex:SetVertexColor(r, g, b, a)
+      self.r, self.g, self.b, self.a = r, g, b, a
+    end
+    function tex:SetTexCoord() end
+    function tex:SetSize(w, h) self.w, self.h = w, h end
+    function tex:SetWidth(w) self.w = w end
+    function tex:SetHeight(h) self.h = h end
+    function tex:SetPoint(...) self.points[#self.points + 1] = { ... } end
+    self.textures = self.textures or {}
+    self.textures[#self.textures + 1] = tex
+    return tex
+  end
   return frame
 end
 
@@ -56,7 +73,11 @@ local function fakeTex()
   function tex:SetColorTexture(r, g, b, a)
     self.r, self.g, self.b, self.a = r, g, b, a
   end
-  function tex:SetVertexColor(r, g, b) self.r, self.g, self.b = r, g, b end
+  function tex:SetVertexColor(r, g, b, a) self.r, self.g, self.b, self.a = r, g, b, a end
+  function tex:SetTexture(path) self.path = path end
+  function tex:SetSize(w, h) self.w, self.h = w, h end
+  function tex:SetWidth(w) self.w = w end
+  function tex:SetHeight(h) self.h = h end
   function tex:SetDrawLayer(layer) self.layer = layer end
   function tex:GetTexture() return self.texture end
   function tex:Show() self.shown = true end
@@ -238,7 +259,16 @@ assert(modernDebuffBorder.shown == false, "modern debuff icons have no border")
 assert(not buff.chrome and not modernBuff.chrome and not debuff.chrome,
   "player auras do not get a Darken ring")
 assert(not buff.shadowUIOuter and not modernBuff.shadowUIOuter and not modernDebuff.shadowUIOuter,
-  "player auras do not get an Outer Edge")
+  "player auras do not get a backdrop Outer Edge")
+assert(buff.shadowUILortiShadow and buff.shadowUILortiShadow.points[1][4] == -4
+    and buff.shadowUILortiShadow.points[1][2] == buffIcon,
+  "buff icons keep a 4px drop on the icon")
+assert(modernBuff.shadowUILortiShadow and modernBuff.shadowUILortiShadow.points[1][2] == modernIcon,
+  "modern buff icons keep a drop on the icon")
+assert(modernDebuff.shadowUILortiShadow and modernDebuff.shadowUILortiShadow.textures[1].w == 4,
+  "debuff drop slices are 4px")
+assert(not unusedDebuff.shadowUILortiShadow, "unused debuff slots do not get a drop")
+assert(not targetBuff1.shadowUILortiShadow, "Target Frame auras do not get a drop")
 assert(unusedIcon.crop == nil, "unused debuff slots do not zoom")
 assert(unusedBorder.shown ~= false, "unused debuff slots keep their border state")
 assert(not unusedDebuff.chrome, "unused debuff slots do not get a Darken ring")
@@ -252,7 +282,15 @@ secretIcon.texture = 136085
 Addon:SkinAuraButton(secretBuff)
 assert(secretIcon.crop[1] == 0.07, "secret aura texture still zooms")
 assert(secretBorder.shown == false, "secret aura icons have no border")
+assert(secretBuff.shadowUILortiShadow, "a secret aura texture still gets a drop")
 _G.issecretvalue = nil
+
+buffIcon.texture = nil
+function buff:IsShown() return false end
+Addon:SkinAuraButton(buff)
+assert(buff.shadowUILortiShadow.shown == false, "a hidden buff hides its drop")
+buffIcon.texture = "Interface\\Icons\\Spell_Nature_Regeneration"
+buff.IsShown = nil
 
 local function last(frame)
   return frame.points[#frame.points]

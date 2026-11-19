@@ -34,10 +34,10 @@ ShadowUI/
     darken.lua                  Lorti SetVertexColor lock helper
     frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard; Edit Mode party and raid reset run secure; no synchronous EDIT_MODE_LAYOUTS_UPDATED handler; unit-frame and compact health updates stay Blizzard so secret health can compare
     windows.lua                 bags, character, vendor, XP art
-    auras.lua                   player buff and debuff 0.07 zoom, no border (BuffButton and BuffFrame.auraFrames)
+    auras.lua                   player buff and debuff 0.07 zoom, no border, 4px sliced drop (BuffButton and BuffFrame.auraFrames)
     chat.lua                    parked General chat with Currentz fill
     micro.lua                   Micro menu stays; One Bag replaces the bag bar; Outer Edge on those borders
-    tracking.lua                reputation bar at screen top; Experience bar stays with Blizzard, bar-Darken frame and well, Lorti Outer Edge
+    tracking.lua                reputation bar at screen top; Experience bar stays with Blizzard and gets a 4px sliced drop
     minimap.lua                 Forever cluster in place: SexyMap square mask, Lorti sliced drop on the square, square icon path, mouse-wheel zoom, auto zoom-out; header widgets stay; World Layer; draggable map-edge icons; `/shadowui` can restore the Blizzard map
     time.lua                    keep TimeManagerClockButton on the cluster header; hover Time Info; Blizzard Stopwatch; calendar stays
     details.lua                 parked Details! damage and threat charts
@@ -205,7 +205,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
 - **Reputation sits at screen top.** `SkinTrackingBars` parents `ReputationWatchBar`
   (or `SecondaryStatusTrackingBarContainer`) to `UIParent` at `TOP` with offset 0.
   The Experience bar stays with Blizzard. The fill, Status Text, rested XP, and gain flashes stay.
-  The frame stays Blizzard. ShadowUI gives that bar a Lorti Outer Edge and does not desaturate it or lock it to Darken. When the Experience bar Fade
+  The frame stays Blizzard. ShadowUI gives that bar a 4px sliced drop and does not desaturate it or lock it to Darken. When the Experience bar Fade
   toggle is on, Fade sets idle alpha on `MainStatusTrackingBarContainer` or `MainMenuExpBar`.
   `StatusTrackingBarManager` is not SetAlpha'd. `MainMenuTrackingBar_Configure` would
   otherwise pin reputation to `MainMenuBar`.
@@ -246,8 +246,8 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   keeps its outer shadow. The inner shadow on the health and mana wells is gone, including
   elite, rare, rare-elite, minus, and no-level art.
   Blizzard action buttons (including pet, stance, override, and spell flyouts) keep the native icon size and the native mask. Chrome matches Lorti UI Forever: gloss tinted 0.37, 0.30, 0.30, Lorti pushed and flash art, SlotArt at 0.2, a 1px gloss outline, and a 4px sliced `outer_shadow` drop. Cooldowns, hover and checked glows, equipped Border, and spell alerts stay native. Masque owns the buttons when it is loaded.
-  Player buff and debuff icons use a 0.07 zoom and hide their border. They do not get a
-  Darken ring or an Outer Edge. Target Frame, Target of Target, Focus, and party auras stay Blizzard.
+  Player buff and debuff icons use a 0.07 zoom and hide their border. A 4px sliced drop sits outside the icon. They do not get a
+  Darken ring or a backdrop Outer Edge. Target Frame, Target of Target, Focus, and party auras stay Blizzard.
   An Action Slot with no spell, macro, or item stays hidden, including its Keybind label.
   Forever Blizzard ActionButtons do not call HasAction; chrome follows the host show state so
   Edit Mode "not always visible" drops the Lorti outline on empty slots. Chrome does not write keys
@@ -267,7 +267,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Bags (`skin/bags.lua`, `skin/rainbow.lua`) stay in the tree and are not loaded.
   `ApplySkins` does not call `SkinBags`. Blizzard bag and bank windows stay. Darken
   still tints those Blizzard windows. One Bag replaces the Bag Bar unless `/shadowui` turns it off.
-  Action buttons keep the Blizzard cooldown swipe. Unused buff and debuff slots stay empty. Player BuffFrame and DebuffFrame keep Blizzard Edit Mode place. ShadowUI zooms their icons, hides their border, and does not park or snap them.
+  Action buttons keep the Blizzard cooldown swipe. Unused buff and debuff slots stay empty. Player BuffFrame and DebuffFrame keep Blizzard Edit Mode place. ShadowUI zooms their icons, hides their border, adds a 4px sliced drop, and does not park or snap them.
   Target Frame, Target of Target, Focus, and party auras stay Blizzard.
   The Target Frame keeps native Blizzard Status Text on health and mana.
   The minimap stays on the Forever cluster when `useShadowUIMinimap` is on (the default) ([ADR 0015](adr/0015-forever-square-minimap.md)). It uses SexyMap's square mask (`WHITE8X8`) and square icon path. The Lorti sliced drop sits 20px outside the square. The compass ring stays hidden. The mail icon stays, and its border stays hidden so the envelope has no box. Forever `DielFrame` (day/night dial) hides and ignores the mouse so it does not cover the middle of the map. ShadowUI does not SetScript the minimap, does not cover the map face, and does not move quest blobs, Questie pins, or other hooked children. Quest and arch blob rings stay with Blizzard so node hover still works. The mouse wheel is a hook, so Blizzard and addon wheel handlers stay. The map keeps its Blizzard size and place. Cluster header widgets stay: Zone Text, Time (`TimeManagerClockButton`), calendar (`GameTimeFrame`), mail, and tracking. Hover Time Info and a click on Time still open the Blizzard Stopwatch. Forever hover zoom buttons stay. The mouse wheel zooms. After 5 seconds the map zooms out. Nova World Buffs `MinimapLayerFrame` (World Layer) sits on the bottom of the holder so the map mask does not clip it. Hide and EnableMouse on `MinimapCluster` stay off. Known map-edge buttons, including late `LFGMinimapFrame`, ItemRack, LibDBIcon, and names that contain `MinimapButton`, sit on the square path 10px outside the map. The player can drag those buttons. Quest pins, blobs, and `MinimapBackdrop` stay put. `/shadowui` can turn this off so the default Blizzard compass map stays.

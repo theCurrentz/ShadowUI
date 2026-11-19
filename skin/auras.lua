@@ -1,9 +1,10 @@
 --[[
-  Purpose: Zoom player buff and debuff icons by 0.07 and hide their border.
-  No Darken ring and no Outer Edge. Unused slots stay empty.
+  Purpose: Zoom player buff and debuff icons by 0.07, hide their border,
+           and sit a 4px sliced drop outside the icon.
+  No Darken ring and no backdrop Outer Edge. Unused slots stay empty.
   Player BuffFrame and DebuffFrame keep Blizzard Edit Mode place.
   Target Frame, Target of Target, Focus, and party auras stay Blizzard.
-  Deps: none
+  Deps: ShadowUI:ApplyLortiShadow()
   Public: ShadowUI:SkinAuraButton(), ShadowUI:SkinAuras()
 ]]
 
@@ -63,6 +64,10 @@ function Addon:SkinAuraButton(button)
   end
   local name = button.GetName and button:GetName()
   if not auraIsActive(button, name) then
+    local shadow = button.shadowUILortiShadow
+    if shadow and shadow.Hide then
+      shadow:Hide()
+    end
     return
   end
   local icon = auraIcon(button, name)
@@ -70,6 +75,9 @@ function Addon:SkinAuraButton(button)
     icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
   end
   hideBorder(auraBorder(button, name))
+  if self.ApplyLortiShadow then
+    self:ApplyLortiShadow(button, 4, 4, icon)
+  end
 end
 
 local function skinPool(frame)

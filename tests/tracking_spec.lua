@@ -1,8 +1,8 @@
 -- Reputation docks to UIParent TOP. The Experience bar stays with Blizzard:
 -- notches, Status Text, and rested XP stay. The fill stays Blizzard.
 -- The frame, fill, notches, Status Text, and rested XP stay Blizzard.
--- The bar gets a Lorti Outer Edge. It does not desaturate or Darken.
--- The bar gets a Lorti Outer Edge.
+-- The bar gets a 4px sliced drop. It does not desaturate or Darken.
+-- The bar gets a 4px sliced drop.
 -- Run: lua tests/tracking_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -57,6 +57,7 @@ local function fakeTex(name)
   function tex:SetAllPoints(rel) self.all = rel end
   function tex:ClearAllPoints() self.points = {} end
   function tex:SetPoint(...) self.points[#self.points + 1] = { ... } end
+  function tex:SetSize(w, h) self.w, self.h = w, h end
   function tex:SetWidth(w) self.w = w end
   function tex:SetHeight(h) self.h = h end
   function tex:SetDrawLayer(layer, sub)
@@ -154,6 +155,13 @@ _G.CreateFrame = function(kind, name, parent, template)
   function frame:SetBackdropBorderColor(r, g, b, a) self.border = { r, g, b, a } end
   function frame:Show() self.shown = true end
   function frame:Hide() self.shown = false end
+  function frame:EnableMouse() end
+  function frame:CreateTexture()
+    local tex = fakeTex("drop")
+    self.textures = self.textures or {}
+    self.textures[#self.textures + 1] = tex
+    return tex
+  end
   return frame
 end
 
@@ -233,17 +241,18 @@ assert(main.shadowUIWell == nil, "ShadowUI does not cover the XP well")
 assert(status.shadowUIMeter == nil, "ShadowUI does not tint the XP fill")
 assert(status.r == 0 and status.g == 0.39 and status.b == 0.88,
   "XP fill stays Blizzard blue")
-local outer = main.shadowUIOuter
-assert(outer, "Experience bar keeps a Lorti Outer Edge")
-assert(outer.template == "BackdropTemplate", "Outer Edge uses BackdropTemplate")
-assert(outer.backdrop.edgeFile:find("outer_shadow", 1, true),
-  "Outer Edge uses the Lorti shadow texture")
-assert(outer.points[1][1] == "TOPLEFT" and outer.points[1][4] == -4,
-  "Outer Edge extends 4px outside the Experience bar")
-assert(outer.border[1] == 0 and outer.border[2] == 0 and outer.border[3] == 0
-  and math.abs(outer.border[4] - 0.9) < 0.001,
-  "Outer Edge is the Lorti black drop")
-assert(secondary.shadowUIOuter == nil, "reputation does not get an Outer Edge")
+local drop = main.shadowUILortiShadow
+assert(drop, "Experience bar keeps a sliced drop")
+assert(main.shadowUIOuter == nil, "Experience bar does not use a backdrop Outer Edge")
+assert(drop.points[1][1] == "TOPLEFT" and drop.points[1][4] == -4,
+  "the drop extends 4px outside the Experience bar")
+assert(drop.textures[1].path:find("outer_shadow", 1, true),
+  "the drop uses the Lorti shadow texture")
+assert(drop.textures[1].r == 0 and drop.textures[1].g == 0 and drop.textures[1].b == 0
+  and math.abs(drop.textures[1].a - 0.9) < 0.001,
+  "the drop is the Lorti black shadow")
+assert(drop.textures[1].w == 5, "Experience bar drop slices are 5px")
+assert(secondary.shadowUILortiShadow == nil, "reputation does not get a drop")
 
 assert(secondary.parent == _G.UIParent, "reputation container parents to UIParent")
 assert(secondary.points[1][1] == "TOP" and secondary.points[1][2] == _G.UIParent
@@ -298,9 +307,10 @@ _G.MainMenuExpBar = classic
 Addon:SkinTrackingBars()
 assert(classic.parent == blizzardParent, "Classic Experience bar stays with Blizzard")
 assert(classic.shadowUIMeter == nil, "Classic Experience bar fill stays Blizzard")
-assert(classic.shadowUIOuter, "Classic Experience bar keeps a Lorti Outer Edge")
-assert(classic.shadowUIOuter.backdrop.edgeFile:find("outer_shadow", 1, true),
-  "Classic Outer Edge uses the Lorti shadow texture")
+assert(classic.shadowUILortiShadow, "Classic Experience bar keeps a sliced drop")
+assert(classic.shadowUILortiShadow.textures[1].path:find("outer_shadow", 1, true),
+  "Classic drop uses the Lorti shadow texture")
+assert(classic.shadowUIOuter == nil, "Classic Experience bar does not use a backdrop")
 assert(actionRim.desaturated ~= true, "an action button rim stays with the action bar")
 
 print("tracking_spec OK")

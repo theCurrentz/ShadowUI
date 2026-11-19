@@ -179,18 +179,24 @@ local SHADOW_SIZE = 5
 
 -- Lorti UI Forever drop. Fixed slices skip backdrop width, which can be secret.
 -- pad is how far the drop sits outside the host. size is the slice thickness.
-function Addon:ApplyLortiShadow(host, pad, size)
+function Addon:ApplyLortiShadow(host, pad, size, anchor)
   if not host or not CreateFrame then
     return
   end
   pad = pad or SHADOW_PAD
   size = size or SHADOW_SIZE
+  anchor = anchor or host
+  local locked = InCombatLockdown and InCombatLockdown()
   local shadow = host.shadowUILortiShadow
   if not shadow then
+    -- A new child of a protected aura or bar is forbidden in combat.
+    if locked then
+      return
+    end
     shadow = CreateFrame("Frame", nil, host)
     host.shadowUILortiShadow = shadow
-    shadow:SetPoint("TOPLEFT", host, "TOPLEFT", -pad, pad)
-    shadow:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", pad, -pad)
+    shadow:SetPoint("TOPLEFT", anchor, "TOPLEFT", -pad, pad)
+    shadow:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", pad, -pad)
     if shadow.EnableMouse then
       shadow:EnableMouse(false)
     end
@@ -229,7 +235,9 @@ function Addon:ApplyLortiShadow(host, pad, size)
     side(tr, "BOTTOMLEFT", br, "TOPLEFT", 0.1328125, 0.2421875)
   end
   local level = host.GetFrameLevel and host:GetFrameLevel()
-  if type(level) == "number" and not (issecretvalue and issecretvalue(level))
+  -- SetFrameLevel is protected on a secure child during combat.
+  -- GetFrameLevel can return a secret FrameLevel. Do not subtract that.
+  if not locked and type(level) == "number" and not (issecretvalue and issecretvalue(level))
       and shadow.SetFrameLevel then
     local under = level - 1
     if under < 0 then
