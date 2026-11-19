@@ -1,7 +1,9 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
-           Skin Forever Blizzard ActionButtons lightly: the icon, IconMask, cooldowns,
-           hover and checked glows, Flash, equipped Border, and spell alerts stay native.
+           Skin Forever Blizzard ActionButtons lightly: the ability icon fills the
+           button and uses a 0.07 zoom so the art is a full square. The rounded
+           IconMask is removed and is not replaced. Cooldowns, hover and checked
+           glows, Flash, equipped Border, and spell alerts stay native.
            Only the slot rim is blackened and the empty-slot art dimmed, under an Outer Edge.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
@@ -13,7 +15,7 @@
            Shift+Alt drag inserts the action and Keybind. Pressed LAB slots show a green
            colour overlay on key down and click down. The overlay snaps off on up.
            A player cast or channel on that Action Slot keeps the overlay until it
-           completes. The icon size does not change. Macro names stay hidden.
+           completes. The ability icon fills the square. Macro names stay hidden.
            Keybind labels are gold thick-outlined uppercase text. Item counts are
            pale lime outlined text inset inside the Action Slot.
   Deps: ShadowUI addon table, LibActionButton-1.0, ShadowUI:ApplyOuterChrome(),
@@ -782,9 +784,50 @@ local function hideMacroName(button)
   end
 end
 
--- Only the rim and the empty-slot art. The icon, IconMask, glows, Flash,
--- Border, and spell alerts carry Blizzard feedback and stay native.
+-- Only the rim and the empty-slot art. The ability icon fills the button.
+-- A 0.07 zoom crops the art to a full square. The rounded IconMask is
+-- removed. Do not SetTexture that mask: a white 8x8 mask clips the icon
+-- down to a speck. Glows, Flash, Border, and spell alerts stay native.
 -- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
+-- Extra Action stays a circle.
+local function zoomSquareIcon(button)
+  local name = buttonName(button)
+  if name and name:find("^ExtraActionButton") then
+    return
+  end
+  local icon = button.icon or button.Icon
+  if not icon and name then
+    icon = _G[name .. "Icon"]
+  end
+  if not icon then
+    return
+  end
+  local mask = button.IconMask
+  if not mask and name then
+    mask = _G[name .. "IconMask"]
+  end
+  if mask and icon.RemoveMaskTexture then
+    icon:RemoveMaskTexture(mask)
+  end
+  if icon.SetAllPoints then
+    icon:SetAllPoints(button)
+  end
+  if icon.SetTexCoord then
+    icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+  end
+  if icon._shadowUIZoom or not hooksecurefunc or not icon.SetTexture then
+    return
+  end
+  icon._shadowUIZoom = true
+  hooksecurefunc(icon, "SetTexture", function(self)
+    if mask and self.RemoveMaskTexture then
+      self:RemoveMaskTexture(mask)
+    end
+    if self.SetTexCoord then
+      self:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
+    end
+  end)
+end
 local function darkenDefaultArt(button)
   if not Addon.LockVertex then
     return
@@ -809,6 +852,7 @@ end
 -- cooldown frames raise ADDON_ACTION_FORBIDDEN. Cooldown times are secret.
 local function skinDefaultButton(button)
   Addon:PaintEmptySlotVisibility(button)
+  zoomSquareIcon(button)
   darkenDefaultArt(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)

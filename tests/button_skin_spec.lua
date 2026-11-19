@@ -2,7 +2,8 @@
 -- hover/press colour overlay, a GCD clock swipe, a 4px Lorti outer edge, and a
 -- press overlay that snaps off on up and stays through a player cast.
 -- The icon must not fill the whole button or the chrome is covered.
--- A Blizzard ActionButton keeps its native icon, IconMask, hover, checked,
+-- A Blizzard ActionButton fills the button with a 0.07 zoom so the ability
+-- art is a full square. The rounded IconMask is removed. Hover, checked,
 -- Flash, and equipped Border. Only the slot rim and slot art are blackened.
 -- It gets the same Outer Edge.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
@@ -581,10 +582,12 @@ local function isTinted(tex, level)
   return tex.shown ~= false and tex.texture == nil
     and tex.r == level and tex.g == level and tex.b == level
 end
-assert(#blizz.icon.points == 0 and not blizz.icon.all,
-  "a Blizzard icon keeps its native size (no inset zoom)")
-assert(blizz.icon.crop == nil, "a Blizzard icon keeps its native TexCoord (no crop zoom)")
-assert(blizz.icon.removedMask == nil, "a Blizzard icon keeps its IconMask")
+assert(blizz.icon.removedMask == iconMask, "the rounded IconMask is removed")
+assert(iconMask.texture == nil, "the IconMask keeps its size; a new texture would shrink the icon")
+assert(blizz.icon.all == blizz, "the ability icon fills the button")
+assert(blizz.icon.crop and math.abs(blizz.icon.crop[1] - 0.07) < 0.001
+  and math.abs(blizz.icon.crop[2] - 0.93) < 0.001,
+  "the ability icon uses a 0.07 zoom")
 assert(isTinted(blizz.NormalTexture, 0.05), "the Blizzard slot rim is blackened, not stripped")
 assert(isTinted(blizz.PushedTexture, 0.05), "the Blizzard pressed rim is blackened, not stripped")
 assert(isTinted(blizz.FloatingBG, 0.05), "FloatingBG is blackened like DarkMode Forever")
