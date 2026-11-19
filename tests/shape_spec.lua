@@ -47,6 +47,11 @@ _G.CreateFrame = function(_, _, parent, template)
     function tex:SetVertexColor(r, g, b, a)
       self.r, self.g, self.b, self.a = r, g, b, a
     end
+    function tex:SetPoint(...) self.points[#self.points + 1] = { ... } end
+    function tex:SetSize(w, h) self.w, self.h = w, h end
+    function tex:SetWidth(w) self.w = w end
+    function tex:SetHeight(h) self.h = h end
+    function tex:SetTexCoord(...) self.crop = { ... } end
     function tex:Show() self.shown = true end
     function tex:Hide() self.shown = false end
     function tex:AddMaskTexture(mask)
@@ -164,9 +169,9 @@ assert(Addon:OuterEdgeFile("diamond"):find("outer_shadow_diamond", 1, true),
 assert(Addon:OuterEdgeFile("roundrect"):find("outer_shadow_roundrect", 1, true),
   "roundrect Outer Edge uses the rounded 9-slice drop")
 assert(Addon:SlotMaskFile():find("mask_slot", 1, true),
-  "action icons use the 2px slot mask")
+  "the slot mask file still ships")
 assert(Addon:OuterEdgeFile("slot"):find("outer_slot", 1, true),
-  "action Outer Edge uses the matching slot stroke")
+  "the slot stroke file still ships")
 
 local bar1 = { iconShape = "circle", name = "ShadowUIBar1" }
 local bar2 = { iconShape = "diamond", name = "ShadowUIBar2" }
@@ -283,11 +288,15 @@ assert(loadfile(root .. "skin/stance.lua"))()
 local stance = fakeButton({ name = "StanceBarFrame" })
 function stance:GetName() return "StanceButton1" end
 function stance:IsShown() return true end
+function stance:GetNormalTexture() return self.NormalTexture end
+function stance:GetPushedTexture() return self.PushedTexture end
 stance.icon.GetTexture = function() return "Interface\\Icons\\Ability_Warrior_OffensiveStance" end
 Addon:SkinStanceButton(stance)
-assert(stance.shadowUIOuterShape == "square",
-  "Stance buttons keep the Lorti drop shadow")
-assert(stance.shadowUIShape == nil or stance.shadowUIShape == "square",
+assert(stance.shadowUILortiEdge and stance.shadowUILortiEdge.a == 0.35,
+  "Stance buttons keep the Lorti gloss outline")
+assert(stance.shadowUILortiShadow and stance.shadowUILortiShadow.points[1][4] == -4,
+  "Stance buttons keep the 4px Lorti drop")
+assert(stance.shadowUIShape == nil,
   "Stance buttons do not take Bar iconShape")
 
 local well = { name = "ShadowUIMeterHost" }

@@ -2,10 +2,10 @@
 -- hover/press colour overlay, a GCD clock swipe, a 4px Lorti outer edge, and a
 -- press overlay that snaps off on up and stays through a player cast.
 -- The icon must not fill the whole button or the chrome is covered.
--- A Blizzard ActionButton keeps its native icon size, hover, checked,
--- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
--- mask, IconFrame is silenced, three rounded outer_slot rings cover the frame,
--- and a 6px Lorti drop outside that rim.
+-- A Blizzard ActionButton keeps its native icon size, mask, hover, checked,
+-- and equipped Border. Normal texture is Lorti gloss tinted 0.37, 0.30, 0.30.
+-- Pushed and Flash use the Lorti art. A gloss outline sits 1px outside, and a
+-- 4px sliced outer_shadow drop sits around the button. SlotArt stays at 0.2.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
 -- Keybind Edit Mode hides slot Keybind labels unless a pickup is active.
@@ -90,8 +90,16 @@ _G.CreateFrame = function(_, _, parent, template)
     function tex:SetSize(w, h)
       self.w, self.h = w, h
     end
+    function tex:SetWidth(w) self.w = w end
+    function tex:SetHeight(h) self.h = h end
+    function tex:SetAlpha(a) self.a = a end
+    function tex:SetTexCoord(...)
+      self.crop = { ... }
+    end
     function tex:Show() self.shown = true end
     function tex:Hide() self.shown = false end
+    self.textures = self.textures or {}
+    self.textures[#self.textures + 1] = tex
     return tex
   end
   return frame
@@ -104,6 +112,9 @@ local function fakeTex()
     if path == nil or path == "" then
       self.atlas = nil
     end
+  end
+  function tex:IsObjectType(kind)
+    return kind == "Texture"
   end
   function tex:SetAtlas(atlas)
     self.atlas = atlas
@@ -690,8 +701,21 @@ function blizz:IsShown()
 end
 blizz.shown = true
 Addon:SkinBarButton(blizz)
-assert(blizz.shadowUIOuter and blizz.shadowUIOuter.shown ~= false,
-  "a shown Blizzard Action Slot keeps an Outer Edge")
+local edge = blizz.shadowUILortiEdge
+local shadow = blizz.shadowUILortiShadow
+assert(edge and edge.shown ~= false, "a shown Blizzard Action Slot keeps the gloss outline")
+assert(edge.a == 0.35, "the gloss outline is 0.35 alpha")
+assert(edge.texture and edge.texture:find("gloss", 1, true), "the outline uses gloss")
+assert(edge.points[1][1] == "TOPLEFT" and edge.points[1][4] == -1,
+  "the gloss outline sits 1px outside")
+assert(shadow and shadow.shown ~= false, "a shown Blizzard Action Slot keeps the drop")
+assert(shadow.points[1][4] == -4, "the drop extends 4px")
+assert(shadow.mouse == false, "the drop does not take mouse clicks")
+assert(shadow.level == 0, "the drop sits under the button")
+assert(shadow.textures and shadow.textures[1].crop[1] == 0.5078125,
+  "the drop uses the Lorti outer_shadow corner")
+assert(shadow.textures[1].r == 0 and shadow.textures[1].a == 0.9,
+  "the drop is black at 0.9 alpha")
 assert(blizzHotkey.shown == true, "a filled Blizzard Action Slot shows its Keybind")
 
 local function isNative(tex)
@@ -705,80 +729,49 @@ end
 assert(#blizz.icon.points == 0 and not blizz.icon.all,
   "a Blizzard icon keeps its native size")
 assert(blizz.icon.crop == nil, "a Blizzard icon keeps its native TexCoord (no crop zoom)")
-local droppedIconMask = false
-for _, mask in ipairs(blizz.icon.removedMasks or {}) do
-  if mask == iconMask then
-    droppedIconMask = true
-  end
-end
-assert(droppedIconMask, "a Blizzard icon drops the rounded IconMask")
-assert(blizz.shadowUISlotMask and blizz.shadowUISlotMask.texture:find("mask_slot", 1, true),
-  "a Blizzard icon uses the 2px slot mask")
-assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowUISlotMask,
-  "the slot mask is applied to the icon")
-assert(blizz.NormalTexture.a == 0 and blizz.NormalTexture.hidden == true,
-  "IconFrame is silenced")
-assert(blizz.NormalTexture.layer == "BACKGROUND",
-  "IconFrame stays under the icon")
-assert(blizz.PushedTexture.a == 0 and blizz.PushedTexture.hidden == true,
-  "pressed IconFrame is silenced")
-assert(blizz.FloatingBG.a == 0 and blizz.FloatingBG.hidden == true,
-  "FloatingBG is cleared")
-assert(_G.ActionButton1NormalTexture2.a == 0 and _G.ActionButton1NormalTexture2.hidden == true,
-  "NormalTexture2 is cleared")
-local cover = blizz.shadowUIRimCover
-assert(cover, "a cover frame paints above the IconFrame")
-assert(cover.points[1] and cover.points[1][4] == 0, "the cover sits on the icon edge")
-local outerRing = cover.shadowUIRingOuter
-local innerRing = cover.shadowUIRingInner
-assert(outerRing and outerRing.texture and outerRing.texture:find("outer_slot", 1, true),
-  "the rim is the rounded slot stroke")
-assert(outerRing.r == 0 and outerRing.g == 0 and outerRing.b == 0,
-  "the rim is solid black")
-assert(outerRing.w == 42 and outerRing.h == 42, "the outer ring is the slot plus 2px")
-assert(innerRing and math.abs(innerRing.w - 42 * 160 / 176) < 0.01,
-  "the inner ring stacks under the outer stroke")
-local coreRing = cover.shadowUIRingCore
-assert(coreRing and math.abs(coreRing.w - 42 * (160 / 176) * (160 / 176)) < 0.01,
-  "the core ring covers the IconFrame inside the stroke")
-assert(outerRing.points[1] and outerRing.points[1][1] == "CENTER",
-  "the rounded rim is centered on the icon")
+assert(blizz.icon.removedMasks == nil, "a Blizzard icon keeps the native IconMask")
+assert(blizz.shadowUISlotMask == nil, "a Blizzard icon does not add a second mask")
+assert(blizz.NormalTexture.texture and blizz.NormalTexture.texture:find("gloss", 1, true),
+  "the normal texture is gloss")
+assert(blizz.NormalTexture.all == blizz, "gloss covers the button")
+assert(blizz.NormalTexture.r == 0.37 and blizz.NormalTexture.g == 0.3
+  and blizz.NormalTexture.b == 0.3, "gloss is tinted 0.37, 0.30, 0.30")
+blizz.NormalTexture:SetVertexColor(1, 1, 1, 1)
+assert(blizz.NormalTexture.r == 0.37 and blizz.NormalTexture.g == 0.3
+  and blizz.NormalTexture.b == 0.3, "SetVertexColor cannot wash the gloss tint")
 blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
-assert(blizz.NormalTexture.a == 0 and blizz.NormalTexture.hidden == true,
-  "SetAtlas cannot restore the silver IconFrame")
-assert(cover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
-  "the rounded rim stays after SetAtlas")
-local blizzOuter = blizz.shadowUIOuter
-assert(blizzOuter.backdrop and blizzOuter.backdrop.edgeFile:find("outer_shadow", 1, true)
-  and not blizzOuter.backdrop.edgeFile:find("outer_slot", 1, true),
-  "the Blizzard Outer Edge is the Lorti drop shadow")
-assert(blizzOuter.points[1][4] == -6, "the Lorti drop shadow extends 6px")
-assert(blizzOuter.backdrop.edgeSize == 8, "the action drop uses a heavier edge")
-assert(blizzOuter.border and blizzOuter.border[4] == 1, "the action drop is fully black")
-assert(blizz.SlotArt.hidden, "filled slot art does not ring the icon")
-assert(blizz.SlotBackground.hidden, "filled slot background does not ring the icon")
+assert(blizz.NormalTexture.texture:find("gloss", 1, true),
+  "SetAtlas restores gloss")
+assert(blizz.PushedTexture.texture and blizz.PushedTexture.texture:find("pushed", 1, true),
+  "the pushed texture is the Lorti push")
+assert(blizz.Flash.texture and blizz.Flash.texture:find("flash", 1, true),
+  "Flash uses the Lorti flash")
 assert(isNative(blizz.HighlightTexture), "the Blizzard hover glow stays native")
 assert(isNative(blizz.CheckedTexture), "the Blizzard checked glow stays native")
-assert(isNative(blizz.Flash), "the Blizzard attack Flash stays native")
 assert(isNative(blizz.Border), "the Blizzard equipped Border stays native")
-assert(blizz.shadowUIChrome == nil, "the shared Outer Edge replaces the Darken fill")
+assert(isNative(blizz.FloatingBG), "FloatingBG stays native")
+assert(isNative(_G.ActionButton1NormalTexture2), "NormalTexture2 stays native")
+assert(isTinted(blizz.SlotArt, 0.2), "SlotArt stays at 0.2")
+assert(blizz.shadowUIChrome == nil, "action chrome does not add a Darken fill")
+assert(blizz.shadowUIOuter == nil, "action chrome does not use a backdrop Outer Edge")
+assert(blizz.shadowUIRimCover == nil, "action chrome does not paint outer_slot rings")
 
 blizz.icon.shown = false
 Addon:SkinBarButton(blizz)
-assert(blizz.shadowUIOuter.shown == false,
-  "a Blizzard Action Slot with a hidden icon does not keep an Outer Edge")
-assert(blizz.shadowUIRimCover.shown == false,
-  "a Blizzard Action Slot with a hidden icon does not keep a black border")
-assert(isTinted(blizz.SlotArt, 0.2), "an empty slot keeps dimmed slot art")
+assert(blizz.shadowUILortiShadow.shown == false,
+  "a Blizzard Action Slot with a hidden icon does not keep the drop")
+assert(blizz.shadowUILortiEdge.shown == false,
+  "a Blizzard Action Slot with a hidden icon does not keep the gloss outline")
+assert(isTinted(blizz.SlotArt, 0.2), "an empty slot keeps SlotArt at 0.2")
 assert(blizzHotkey.shown == false, "an empty Blizzard Action Slot hides its Keybind")
 
 blizz.icon.shown = true
 blizz.shown = false
 Addon:SkinBarButton(blizz)
-assert(blizz.shadowUIOuter.shown == false,
-  "a hidden Blizzard Action Slot does not keep an Outer Edge")
-assert(blizz.shadowUIRimCover.shown == false,
-  "a hidden Blizzard Action Slot does not keep a black border")
+assert(blizz.shadowUILortiShadow.shown == false,
+  "a hidden Blizzard Action Slot does not keep the drop")
+assert(blizz.shadowUILortiEdge.shown == false,
+  "a hidden Blizzard Action Slot does not keep the gloss outline")
 
 -- Blizzard Update reads icon, HotKey, and Count. A write taints the drag grid.
 local blizzWrites = {}
@@ -807,8 +800,8 @@ _G.GetCursorInfo = function()
   return "spell"
 end
 Addon:SkinBarButton(blizz)
-assert(blizz.shadowUIOuter.shown ~= false,
-  "a pickup paints Outer Edge on a hidden Blizzard Action Slot")
+assert(blizz.shadowUILortiShadow.shown ~= false,
+  "a pickup paints the drop on a hidden Blizzard Action Slot")
 assert(blizzHotkey.shown == true,
   "a pickup shows Keybinds on a hidden Blizzard Action Slot")
 _G.GetCursorInfo = function() end
@@ -829,6 +822,6 @@ _G.GetCursorInfo = function() end
 Addon.keybindMode = false
 function blizz:GetName() return "OverrideActionBarButton2" end
 Addon:SkinBarButton(blizz)
-assert(blizz.shadowUIOuter, "an Override Action Bar button keeps an Outer Edge")
+assert(blizz.shadowUILortiEdge, "an Override Action Bar button keeps the gloss outline")
 
 print("button_skin_spec OK")

@@ -4,8 +4,8 @@
            focus PvP icons onto a hidden frame. Writes to the key are dropped,
            and the checkbox cannot stay checked.
            Reskin action buttons after BBF DarkmodeFrames and ActionBarSlotArt.
-           BBF darkModeActionBars tints NormalTexture and restores the silver
-           IconFrame after ShadowUI skins.
+           BBF darkModeActionBars tints NormalTexture. The gloss tint hook
+           puts 0.37, 0.30, 0.30 back, and SetAtlas restores the gloss.
   Deps: optional BetterBlizzFrames (BBF.HideFrames, BBF.LoadGUI, BBF.DarkmodeFrames)
   Public: ShadowUI:KeepBlizzardPvpIcons(), ShadowUI:KeepActionBarChrome()
 ]]

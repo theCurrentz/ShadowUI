@@ -245,16 +245,12 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Player, Target, and Focus Frame Art use a border-shadow atlas (`media/frameart`). The border
   keeps its outer shadow. The inner shadow on the health and mana wells is gone, including
   elite, rare, rare-elite, minus, and no-level art.
-  Blizzard action buttons (including pet, stance, and override) keep the native icon size.
-  A 2px mask (`media/mask_slot.tga`) replaces the Blizzard IconMask. The silver IconFrame is suppressed. A concentric `outer_slot` stroke is the solid black border.
-  Cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts stay native.
-  `LockVertex` tints empty-slot art (0.2). Filled slots hide that art.
-  Action buttons that have a spell or item get the 4px Lorti drop shadow (`media/outer_shadow.tga`).
+  Blizzard action buttons (including pet, stance, override, and spell flyouts) keep the native icon size and the native mask. Chrome matches Lorti UI Forever: gloss tinted 0.37, 0.30, 0.30, Lorti pushed and flash art, SlotArt at 0.2, a 1px gloss outline, and a 4px sliced `outer_shadow` drop. Cooldowns, hover and checked glows, equipped Border, and spell alerts stay native. Masque owns the buttons when it is loaded.
   Player buff and debuff icons use a 0.07 zoom and hide their border. They do not get a
   Darken ring or an Outer Edge. Target Frame, Target of Target, Focus, and party auras stay Blizzard.
   An Action Slot with no spell, macro, or item stays hidden, including its Keybind label.
   Forever Blizzard ActionButtons do not call HasAction; chrome follows the host show state so
-  Edit Mode "not always visible" drops Outer Edge on empty slots. Chrome does not write keys
+  Edit Mode "not always visible" drops the Lorti outline on empty slots. Chrome does not write keys
   (`icon`, `HotKey`, `Count`) on those hosts and does not replace `ActionButton_UpdateCooldown`.
   Blizzard `Update` reads both. That taint stops ACTIONBAR_SHOWGRID from showing empty slots,
   so a drop on an empty slot clicks through to the world.

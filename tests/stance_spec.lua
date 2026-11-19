@@ -1,7 +1,7 @@
 -- Blizzard Stance Bar buttons get the same chrome as Blizzard ActionButtons:
--- native icon size, a 2px shared corner, silenced IconFrame, 4px black rim
--- cover, and a matching Lorti Outer Edge.
--- Unused shapeshift slots stay empty. ShadowUI does not draw a second Stance Bar.
+-- Lorti gloss, pushed, flash, a 1px gloss outline, and a 4px sliced drop.
+-- The native icon and mask stay. Unused shapeshift slots stay empty.
+-- ShadowUI does not draw a second Stance Bar.
 -- Run: lua tests/stance_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -36,11 +36,12 @@ _G.CreateFrame = function(_, _, parent, template)
   function frame:SetBackdropBorderColor(r, g, b, a)
     self.border = { r, g, b, a }
   end
+  function frame:EnableMouse(on) self.mouse = on and true or false end
   function frame:SetParent(parent) self.parent = parent end
   function frame:Show() self.shown = true end
   function frame:Hide() self.shown = false end
   function frame:CreateTexture()
-    local tex = { r = 1, g = 1, b = 1, a = 1, shown = true }
+    local tex = { points = {}, r = 1, g = 1, b = 1, a = 1, shown = true }
     function tex:SetTexture(path)
       self.texture = path
       self.file = path
@@ -52,8 +53,22 @@ _G.CreateFrame = function(_, _, parent, template)
         self.a = a
       end
     end
+    function tex:SetPoint(...)
+      self.points[#self.points + 1] = { ... }
+    end
+    function tex:SetSize(w, h)
+      self.w, self.h = w, h
+    end
+    function tex:SetWidth(w) self.w = w end
+    function tex:SetHeight(h) self.h = h end
+    function tex:SetAlpha(a) self.a = a end
+    function tex:SetTexCoord(...)
+      self.crop = { ... }
+    end
     function tex:Show() self.shown = true end
     function tex:Hide() self.shown = false end
+    self.textures = self.textures or {}
+    self.textures[#self.textures + 1] = tex
     return tex
   end
   return frame
@@ -75,6 +90,9 @@ local function fakeTex()
     if path == nil or path == "" then
       self.atlas = nil
     end
+  end
+  function tex:IsObjectType(kind)
+    return kind == "Texture"
   end
   function tex:SetAtlas(atlas)
     self.atlas = atlas
@@ -231,11 +249,7 @@ assert(loadfile(root .. "bars/button.lua"))()
 
 local battle, battleIcon = fakeButton("StanceButton1")
 function battle:SetNormalAtlas()
-  -- SetNormalAtlas restores a white IconFrame without SetVertexColor.
-  self.NormalTexture.a = 1
-  self.NormalTexture.r = 1
-  self.NormalTexture.g = 1
-  self.NormalTexture.b = 1
+  self.NormalTexture:SetVertexColor(1, 1, 1, 1)
   if self.NormalTexture.SetAtlas then
     self.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
   end
@@ -251,39 +265,30 @@ Addon:SkinStanceBar()
 assert(#battleIcon.points == 0 and battleIcon.all == nil,
   "a stance icon keeps its native size (no inset zoom)")
 assert(battleIcon.crop == nil, "a stance icon keeps its native TexCoord (no crop zoom)")
-local dropped = false
-for _, mask in ipairs(battleIcon.removedMasks or {}) do
-  if mask == battle.IconMask then
-    dropped = true
-  end
-end
-assert(dropped, "a stance icon drops the rounded IconMask")
-assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_slot", 1, true),
-  "a stance icon uses the 2px slot mask")
-assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
-  "stance IconFrame is silenced")
-local cover = battle.shadowUIRimCover
-assert(cover and cover.shadowUIRingOuter and cover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
-  "stance black border is the rounded slot stroke")
-assert(cover.points[1] and cover.points[1][4] == 0,
-  "stance rim cover sits on the icon edge")
+assert(battleIcon.removedMasks == nil, "a stance icon keeps the native IconMask")
+assert(battle.shadowUISlotMask == nil, "a stance icon does not add a second mask")
+assert(battle.NormalTexture.texture and battle.NormalTexture.texture:find("gloss", 1, true),
+  "stance normal texture is gloss")
+assert(battle.NormalTexture.r == 0.37 and battle.NormalTexture.g == 0.3
+  and battle.NormalTexture.b == 0.3, "stance gloss is tinted 0.37, 0.30, 0.30")
+local shadow = battle.shadowUILortiShadow
+assert(shadow and shadow.points[1][4] == -4, "stance drop extends 4px")
+assert(shadow.parent == battle, "the drop is a child of the Stance Button")
+assert(shadow.textures and shadow.textures[1].crop[1] == 0.5078125,
+  "stance drop uses the Lorti outer_shadow corner")
+assert(battle.shadowUILortiEdge and battle.shadowUILortiEdge.a == 0.35,
+  "stance gloss outline is 0.35 alpha")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
-assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
-  "SetNormalAtlas cannot restore the silver IconFrame")
-assert(battle.shadowUIRimCover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
-  "stance rounded rim stays after SetNormalAtlas")
-assert(battle.shadowUIChrome == nil, "the shared Outer Edge replaces the Darken fill")
-local outer = battle.shadowUIOuter
-assert(outer, "Stance Button keeps an Outer Edge")
-assert(outer.backdrop and outer.backdrop.edgeFile:find("outer_shadow", 1, true)
-  and not outer.backdrop.edgeFile:find("outer_slot", 1, true),
-  "Outer Edge is the Lorti drop shadow")
-assert(outer.points[1][4] == -6, "the Lorti drop shadow extends 6px")
-assert(outer.parent == barHost, "Outer Edge is a sibling of the Stance Button")
-assert(shapeshift.shadowUIOuter, "ShapeshiftButton hosts keep Outer Edge")
+assert(battle.NormalTexture.texture:find("gloss", 1, true),
+  "SetNormalAtlas restores gloss")
+assert(battle.NormalTexture.r == 0.37 and battle.NormalTexture.g == 0.3
+  and battle.NormalTexture.b == 0.3, "SetNormalAtlas cannot wash the gloss tint")
+assert(battle.shadowUIChrome == nil, "stance chrome does not add a Darken fill")
+assert(battle.shadowUIOuter == nil, "stance chrome does not use a backdrop Outer Edge")
+assert(shapeshift.shadowUILortiEdge, "ShapeshiftButton hosts keep the gloss outline")
 assert(#shapeshiftIcon.points == 0, "a ShapeshiftButton icon keeps its native size")
-assert(not unused.shadowUIOuter or unused.shadowUIOuter.shown == false,
-  "unused stance slots do not keep an Outer Edge")
+assert(not unused.shadowUILortiShadow or unused.shadowUILortiShadow.shown == false,
+  "unused stance slots do not keep the drop")
 assert(_G.StanceBarLeft.texture == "",
   "Blizzard Stance Bar art is stripped")
 assert(_G.ShapeshiftBarLeft.texture == "",
@@ -291,7 +296,7 @@ assert(_G.ShapeshiftBarLeft.texture == "",
 
 local late, lateIcon = fakeButton("StanceButton3")
 _G.ShapeshiftBar_Update()
-assert(late.shadowUIOuter, "a later ShapeshiftBar_Update skins new Stance Buttons")
+assert(late.shadowUILortiEdge, "a later ShapeshiftBar_Update skins new Stance Buttons")
 assert(#lateIcon.points == 0, "a later update keeps the native icon")
 
 -- Past the StanceButton1..10 scan, so only StanceBar.actionButtons reaches it.
@@ -304,10 +309,10 @@ function _G.StanceBar:SetClipsChildren()
   error("SetClipsChildren is protected")
 end
 Addon:SkinStanceBar()
-assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
-assert(listed.NormalTexture.a == 0 and listed.NormalTexture.hidden == true,
-  "1.15 StanceBar.actionButtons silence the silver rim")
-assert(listed.shadowUIRimCover and listed.shadowUIRimCover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
-  "1.15 StanceBar.actionButtons get the rounded rim")
+assert(listed.shadowUILortiEdge, "1.15 StanceBar.actionButtons get the gloss outline")
+assert(listed.NormalTexture.texture and listed.NormalTexture.texture:find("gloss", 1, true),
+  "1.15 StanceBar.actionButtons use gloss")
+assert(listed.shadowUILortiShadow and listed.shadowUILortiShadow.points[1][4] == -4,
+  "1.15 StanceBar.actionButtons get the 4px drop")
 
 print("stance_spec OK")

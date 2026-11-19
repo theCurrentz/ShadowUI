@@ -1,13 +1,10 @@
 --[[
   Purpose: On Forever, skin Blizzard ActionButtons in place. Do not create
            LibActionButton Bars. Do not SetPoint, Hide, or EnableMouse on
-           those hosts.            Chrome is a 2px icon mask, three rounded outer_slot rings, and a
-           6px Lorti drop shadow. The rings cover the Blizzard frame. The
-           corners follow the icon mask.
-           Empty-slot art stays dimmed.
-           The ability icon stays at Blizzard size.
-           Cooldowns, glows, Flash, equipped Border, and spell alerts stay native.
-           Empty slots follow Blizzard show state so Outer Edge does not stay.
+           those hosts. Chrome matches Lorti UI Forever: gloss, pushed, flash,
+           a 1px gloss outline, and a 4px sliced outer_shadow. Native masks
+           and icon size stay. Spell flyouts use the same chrome.
+           Empty slots follow Blizzard show state so the outline does not stay.
            Do not write keys on those hosts or replace Blizzard action-button
            globals (ActionButton_UpdateCooldown). Blizzard Update reads them;
            taint there stops ACTIONBAR_SHOWGRID from showing empty slots, so a
@@ -26,10 +23,11 @@ local GROUPS = {
   { "MultiBar5Button", 12 },
   { "MultiBar6Button", 12 },
   { "MultiBar7Button", 12 },
-  { "PetActionButton", 10 },
-  { "StanceButton", 10 },
-  { "ShapeshiftButton", 10 },
-  { "OverrideActionBarButton", 6 },
+  { "PetActionButton", 12 },
+  { "StanceButton", 12 },
+  { "ShapeshiftButton", 12 },
+  { "PossessButton", 12 },
+  { "OverrideActionBarButton", 12 },
 }
 
 local function eachButton(fn)
@@ -52,6 +50,27 @@ function Addon:SkinBlizzardActionBars()
       self:SkinBarButton(button)
     end
   end)
+  if SpellFlyout and hooksecurefunc and not self._spellFlyoutHook then
+    self._spellFlyoutHook = true
+    if SpellFlyout.Show then
+      hooksecurefunc(SpellFlyout, "Show", function()
+        Addon:SkinBlizzardActionBars()
+      end)
+    end
+  end
+  if SpellFlyout and SpellFlyout.buttonPool and SpellFlyout.buttonPool.EnumerateActive then
+    for button in SpellFlyout.buttonPool:EnumerateActive() do
+      if self.SkinBarButton then
+        self:SkinBarButton(button)
+      end
+    end
+  end
+  for i = 1, 30 do
+    local flyout = _G["SpellFlyoutButton" .. i]
+    if flyout and self.SkinBarButton then
+      self:SkinBarButton(flyout)
+    end
+  end
   if self.RegisterEvent and not self._blizzardActionBarEvents then
     self._blizzardActionBarEvents = true
     pcall(self.RegisterEvent, self, "ACTIONBAR_PAGE_CHANGED", "SkinBlizzardActionBars")

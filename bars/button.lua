@@ -1,12 +1,11 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
-           Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
-           glows, Flash, equipped Border, and spell alerts stay native. The ability
-           icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           A child frame above the button paints three rounded outer_slot rings.
-           Two rings left the IconFrame visible inside the stroke. The third
-           ring covers that frame. The corners follow the icon mask. The Outer
-           Edge is a 6px Lorti drop shadow. Empty-slot art is dimmed.
+           Skin Forever Blizzard ActionButtons the way Lorti UI Forever does:
+           gloss normal texture tinted 0.37, 0.30, 0.30, Lorti pushed and flash,
+           SlotArt held at 0.2, a gloss outline 1px outside, and a 4px outer_shadow
+           drop built from fixed slices. Native masks, icon size, cooldowns, hover,
+           checked, equipped Border, and spell alerts stay. Masque owns the buttons
+           when it is loaded. Empty-slot chrome follows the host show state.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -40,15 +39,12 @@ local LAB = LibStub("LibActionButton-1.0", true)
 local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
--- outer_slot.tga is 176px with an 8px rounded stroke. One ring is about 2px
--- on a slot. Two rings still left the IconFrame inside the stroke. A third
--- ring, inset by the same stroke, covers that frame. Corners stay rounded.
-local RING_TEX = 176
-local RING_STROKE = 8
-local RING_COUNT = 3
-local DEFAULT_SLOT = 45
-local RIM_OUTSET = 0
 local ACTION_SHADOW_PAD = 6
+-- Lorti UI Forever button art. outer_shadow UVs match that addon's outline.
+local GLOSS = "Interface\\AddOns\\ShadowUI\\media\\gloss"
+local PUSHED = "Interface\\AddOns\\ShadowUI\\media\\pushed"
+local FLASH_TEX = "Interface\\AddOns\\ShadowUI\\media\\flash"
+local OUTER_SHADOW = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow"
 local ACTION_SHADOW = {
   edgeFile = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow",
   tile = false,
@@ -79,8 +75,6 @@ local HOTKEY_FLAGS = "THICKOUTLINE"
 local COUNT_SIZE = 15
 local COUNT_OFFSET_X = -3
 local COUNT_OFFSET_Y = 3
--- mask_slot.tga is 160px with an 8px corner: 2px on a 40px icon.
-local MASK_WRAP = "CLAMPTOBLACKADDITIVE"
 local MOUSE_BUTTONS = {
   "LeftButton", "RightButton", "MiddleButton", "Button4", "Button5",
 }
@@ -600,7 +594,13 @@ local function isDefaultActionButton(button)
     or name:find("^PossessButton")
     or name:find("^OverrideActionButton")
     or name:find("^OverrideActionBarButton")
+    or name:find("^SpellFlyoutButton")
     or name:find("^ExtraActionButton")
+end
+
+local function isExtraActionButton(button)
+  local name = buttonName(button)
+  return name and name:find("^ExtraActionButton") and true or false
 end
 
 local function placeActionOuter(button, outer)
@@ -684,132 +684,196 @@ local function showEmptyActionSlot()
   return Addon:ShouldShowEmptyActionSlots()
 end
 
-local function defaultIcon(button)
-  local icon = button.icon or button.Icon
-  if icon then
-    return icon
+local lortiStyled = setmetatable({}, { __mode = "k" })
+local lortiTinted = setmetatable({}, { __mode = "k" })
+local lortiHooked = setmetatable({}, { __mode = "k" })
+
+local function widgetSafe(object)
+  return object and not (object.IsForbidden and object:IsForbidden())
+end
+
+local function lortiChild(button, field, suffix)
+  if button[field] then
+    return button[field]
   end
   local name = buttonName(button)
-  if name then
-    return _G[name .. "Icon"]
-  end
-  return nil
+  return name and _G[name .. (suffix or field)]
 end
 
-local SQUARE_RIM = {
-  "shadowUIEdgeTop", "shadowUIEdgeBottom", "shadowUIEdgeLeft", "shadowUIEdgeRight",
-  "shadowUICornerTL", "shadowUICornerTR", "shadowUICornerBL", "shadowUICornerBR",
-}
-
-local function buttonSlotSize(button)
-  local w, h = DEFAULT_SLOT, DEFAULT_SLOT
-  local width = button.GetWidth and button:GetWidth()
-  local height = button.GetHeight and button:GetHeight()
-  local widthOk = type(width) == "number" and width > 0
-    and not (issecretvalue and issecretvalue(width))
-  local heightOk = type(height) == "number" and height > 0
-    and not (issecretvalue and issecretvalue(height))
-  if widthOk and heightOk then
-    w, h = width, height
+local function lortiHook(object, method, callback)
+  if not widgetSafe(object) or type(object[method]) ~= "function" or not hooksecurefunc then
+    return
   end
-  return w, h
+  local methods = lortiHooked[object]
+  if not methods then
+    methods = {}
+    lortiHooked[object] = methods
+  end
+  if methods[method] then
+    return
+  end
+  methods[method] = true
+  hooksecurefunc(object, method, callback)
 end
 
-local function paintRoundedRing(cover, key, button, w, h)
-  local ring = cover[key]
-  if not ring and cover.CreateTexture then
-    ring = cover:CreateTexture(nil, "OVERLAY", nil, 7)
-    cover[key] = ring
-  end
-  if not ring then
+-- Decorative textures only. Same lock Lorti UI Forever uses on gloss and SlotArt.
+local function lortiTint(texture, shade, green, blue)
+  if not widgetSafe(texture) or not texture.IsObjectType
+      or not texture:IsObjectType("Texture") then
     return
   end
-  local file = Addon.OuterEdgeFile and Addon:OuterEdgeFile("slot")
-  if ring.SetDrawLayer then
-    ring:SetDrawLayer("OVERLAY", 7)
+  if lortiTinted[texture] then
+    return
   end
-  if file and ring.SetTexture then
-    ring:SetTexture(file)
+  lortiTinted[texture] = true
+  local changing = false
+  local function apply()
+    if changing then
+      return
+    end
+    changing = true
+    texture:SetVertexColor(shade, green or shade, blue or shade)
+    changing = false
   end
-  if ring.SetVertexColor then
-    ring:SetVertexColor(0, 0, 0, 1)
-  end
-  if ring.SetAlpha then
-    ring:SetAlpha(1)
-  end
-  if ring.ClearAllPoints then
-    ring:ClearAllPoints()
-  end
-  if ring.SetSize then
-    ring:SetSize(w, h)
-  end
-  if ring.SetPoint then
-    ring:SetPoint("CENTER", button, "CENTER", 0, 0)
-  end
-  if ring.Show then
-    ring:Show()
-  end
+  apply()
+  lortiHook(texture, "SetVertexColor", apply)
 end
 
-local function paintSlotBorder(button, visible)
-  if not button or not isDefaultActionButton(button) then
+-- Gloss outline plus the sliced outer_shadow. Fixed UVs skip secret width.
+local function lortiOutline(owner, anchor)
+  local edge = owner:CreateTexture(nil, "OVERLAY", nil, 1)
+  edge:SetTexture(GLOSS)
+  edge:SetPoint("TOPLEFT", anchor, "TOPLEFT", -1, 1)
+  edge:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", 1, -1)
+  edge:SetVertexColor(0.4, 0.35, 0.35)
+  local shadow = CreateFrame("Frame", nil, owner)
+  shadow:SetPoint("TOPLEFT", anchor, "TOPLEFT", -4, 4)
+  shadow:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", 4, -4)
+  local level = owner.GetFrameLevel and owner:GetFrameLevel()
+  if type(level) == "number" and not (issecretvalue and issecretvalue(level))
+      and shadow.SetFrameLevel then
+    shadow:SetFrameLevel(math.max(0, level - 1))
+  end
+  if shadow.EnableMouse then
+    shadow:EnableMouse(false)
+  end
+  local size = 5
+  local function corner(point, left, right)
+    local texture = shadow:CreateTexture(nil, "BACKGROUND")
+    texture:SetTexture(OUTER_SHADOW)
+    texture:SetVertexColor(0, 0, 0, 0.9)
+    texture:SetTexCoord(left, right, 0.0625, 0.9375)
+    texture:SetSize(size, size)
+    texture:SetPoint(point, shadow, point)
+    return texture
+  end
+  local tl = corner("TOPLEFT", 0.5078125, 0.6171875)
+  local tr = corner("TOPRIGHT", 0.6328125, 0.7421875)
+  local bl = corner("BOTTOMLEFT", 0.7578125, 0.8671875)
+  local br = corner("BOTTOMRIGHT", 0.8828125, 0.9921875)
+  local function side(first, firstPoint, last, lastPoint, left, right, horizontal)
+    local texture = shadow:CreateTexture(nil, "BACKGROUND")
+    texture:SetTexture(OUTER_SHADOW)
+    texture:SetVertexColor(0, 0, 0, 0.9)
+    if horizontal then
+      texture:SetHeight(size)
+      texture:SetTexCoord(left, 0.9375, right, 0.9375, left, 0.0625, right, 0.0625)
+      texture:SetPoint("TOPLEFT", first, firstPoint)
+      texture:SetPoint("TOPRIGHT", last, lastPoint)
+    else
+      texture:SetWidth(size)
+      texture:SetTexCoord(left, right, 0.0625, 0.9375)
+      texture:SetPoint("TOPLEFT", first, firstPoint)
+      texture:SetPoint("BOTTOMLEFT", last, lastPoint)
+    end
+  end
+  side(tl, "TOPRIGHT", tr, "TOPLEFT", 0.2578125, 0.3671875, true)
+  side(bl, "TOPRIGHT", br, "TOPLEFT", 0.3828125, 0.4921875, true)
+  side(tl, "BOTTOMLEFT", bl, "TOPLEFT", 0.0078125, 0.1171875)
+  side(tr, "BOTTOMLEFT", br, "TOPLEFT", 0.1328125, 0.2421875)
+  return edge, shadow
+end
+
+local function masqueOwnsButtons()
+  return C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Masque") and true or false
+end
+
+local function showLortiChrome(button, visible)
+  local edge = button.shadowUILortiEdge
+  local shadow = button.shadowUILortiShadow
+  if not edge and not shadow then
     return
-  end
-  if button.shadowUISlotBorder and button.shadowUISlotBorder.Hide then
-    button.shadowUISlotBorder:Hide()
-  end
-  local cover = button.shadowUIRimCover
-  if not cover and CreateFrame then
-    local ok, created = pcall(CreateFrame, "Frame", nil, button)
-    if ok then
-      cover = created
-    end
-    if cover then
-      button.shadowUIRimCover = cover
-      if cover.EnableMouse then
-        cover:EnableMouse(false)
-      end
-    end
-  end
-  if not cover then
-    return
-  end
-  if cover.ClearAllPoints then
-    cover:ClearAllPoints()
-  end
-  if cover.SetPoint then
-    cover:SetPoint("TOPLEFT", button, "TOPLEFT", -RIM_OUTSET, RIM_OUTSET)
-    cover:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", RIM_OUTSET, -RIM_OUTSET)
-  end
-  if button.GetFrameLevel and cover.SetFrameLevel then
-    local level = button:GetFrameLevel()
-    if type(level) == "number" and level > 0
-        and not (issecretvalue and issecretvalue(level)) then
-      pcall(cover.SetFrameLevel, cover, level + 5)
-    end
-  end
-  for i = 1, #SQUARE_RIM do
-    local edge = cover[SQUARE_RIM[i]]
-    if edge and edge.Hide then
-      edge:Hide()
-    end
-  end
-  local bw, bh = buttonSlotSize(button)
-  local ringW, ringH = bw + 2, bh + 2
-  local innerScale = (RING_TEX - RING_STROKE * 2) / RING_TEX
-  local ringKeys = { "shadowUIRingOuter", "shadowUIRingInner", "shadowUIRingCore" }
-  for i = 1, RING_COUNT do
-    paintRoundedRing(cover, ringKeys[i], button, ringW, ringH)
-    ringW = ringW * innerScale
-    ringH = ringH * innerScale
   end
   if visible then
-    if cover.Show then
-      cover:Show()
+    if edge and edge.SetAlpha then
+      edge:SetAlpha(0.35)
     end
-  elseif cover.Hide then
-    cover:Hide()
+    if edge and edge.Show then
+      edge:Show()
+    end
+    if shadow and shadow.Show then
+      shadow:Show()
+    end
+    return
   end
+  if edge and edge.Hide then
+    edge:Hide()
+  end
+  if shadow and shadow.Hide then
+    shadow:Hide()
+  end
+end
+
+local function styleLortiActionButton(button)
+  if masqueOwnsButtons() or not widgetSafe(button) or lortiStyled[button] then
+    return
+  end
+  local icon = lortiChild(button, "icon", "Icon") or button.Icon
+      or lortiChild(button, "IconTexture")
+  if not widgetSafe(icon) or not icon.SetTexCoord or not button.GetNormalTexture then
+    return
+  end
+  local normal = button:GetNormalTexture()
+  if not widgetSafe(normal) then
+    return
+  end
+  lortiStyled[button] = true
+  local changing = false
+  local function normalArt()
+    if changing then
+      return
+    end
+    changing = true
+    normal:SetTexture(GLOSS)
+    if normal.SetTexCoord then
+      normal:SetTexCoord(0, 1, 0, 1)
+    end
+    changing = false
+  end
+  normalArt()
+  if normal.SetAllPoints then
+    normal:SetAllPoints(button)
+  end
+  lortiTint(normal, 0.37, 0.3, 0.3)
+  lortiHook(normal, "SetAtlas", normalArt)
+  local pushed = button.GetPushedTexture and button:GetPushedTexture()
+  if widgetSafe(pushed) and pushed.SetTexture then
+    pushed:SetTexture(PUSHED)
+    if pushed.SetAllPoints then
+      pushed:SetAllPoints(button)
+    end
+  end
+  local flash = lortiChild(button, "Flash")
+  if widgetSafe(flash) and flash.SetTexture then
+    flash:SetTexture(FLASH_TEX)
+  end
+  lortiTint(button.SlotArt, 0.2)
+  local edge, shadow = lortiOutline(button, button)
+  if edge and edge.SetAlpha then
+    edge:SetAlpha(0.35)
+  end
+  button.shadowUILortiEdge = edge
+  button.shadowUILortiShadow = shadow
 end
 
 local function paintOuterEdge(button)
@@ -818,7 +882,6 @@ local function paintOuterEdge(button)
   if outer and outer.Show then
     outer:Show()
   end
-  paintSlotBorder(button, true)
 end
 
 local function paintSlotChrome(button)
@@ -867,11 +930,7 @@ function Addon:PaintEmptySlotVisibility(button)
   local showEmpty = showEmptyActionSlot()
   if isDefaultActionButton(button) then
     local filled = defaultActionSlotIsFilled(button)
-    if filled or showEmpty then
-      paintOuterEdge(button)
-    else
-      hideButtonChrome(button)
-    end
+    showLortiChrome(button, filled or showEmpty)
     paintHotkeyVisibility(button, filled)
     return
   end
@@ -949,266 +1008,14 @@ local function hideMacroName(button)
   end
 end
 
--- A filled icon covers the slot well. Hide that art so its frame does not
--- ring the spell. An empty slot keeps the dimmed well as a drop target.
-local function darkenDefaultArt(button)
-  local filled = defaultActionSlotIsFilled(button)
-  local function well(region)
-    if not region then
-      return
-    end
-    if filled then
-      if region.SetAlpha then
-        region:SetAlpha(0)
-      end
-      if region.Hide then
-        region:Hide()
-      end
-      return
-    end
-    if region.Show then
-      region:Show()
-    end
-    if Addon.LockVertex then
-      Addon:LockVertex(region, Addon.DARKEN_BAR)
-    end
-  end
-  well(button.SlotArt)
-  well(button.SlotBackground)
-end
-
--- Forever ships NormalTexture as atlas UI-HUD-ActionBar-IconFrame. The live
--- client keeps that atlas on top of the icon: the top-left bevel stays bright
--- even after SetAlpha(0). BBF darkModeActionBars then calls SetVertexColor and
--- can put the atlas back on OVERLAY. Park it on BACKGROUND, under the icon,
--- and keep alpha 0. Do not SetAtlas("") — that path redraws the default frame.
-local function silenceBlizzardRim(region)
-  if not region then
-    return
-  end
-  region.bbfDarkColor = nil
-  region.bbfDarkDesat = nil
-  local function mute(self)
-    if not self or self._shadowUIRimPainting then
-      return
-    end
-    self._shadowUIRimPainting = true
-    self.bbfDarkColor = nil
-    self.bbfDarkDesat = nil
-    if self.SetDrawLayer then
-      pcall(self.SetDrawLayer, self, "BACKGROUND", -8)
-    end
-    if self.SetDesaturated then
-      pcall(self.SetDesaturated, self, false)
-    end
-    if self.SetVertexColor then
-      pcall(self.SetVertexColor, self, 0, 0, 0, 0)
-    end
-    if self.SetAlpha then
-      pcall(self.SetAlpha, self, 0)
-    end
-    if self.Hide then
-      pcall(self.Hide, self)
-    end
-    self._shadowUIRimPainting = false
-  end
-  mute(region)
-  if region._shadowUIRimSilenced or not hooksecurefunc then
-    return
-  end
-  region._shadowUIRimSilenced = true
-  if region.Show then
-    hooksecurefunc(region, "Show", mute)
-  end
-  if region.SetShown then
-    hooksecurefunc(region, "SetShown", function(self, shown)
-      if shown then
-        mute(self)
-      end
-    end)
-  end
-  if region.SetDrawLayer then
-    hooksecurefunc(region, "SetDrawLayer", function(self, layer)
-      if self._shadowUIRimPainting or layer == "BACKGROUND" then
-        return
-      end
-      mute(self)
-    end)
-  end
-  if region.SetAtlas then
-    hooksecurefunc(region, "SetAtlas", mute)
-  end
-  if region.SetTexture then
-    hooksecurefunc(region, "SetTexture", function(self, path)
-      if self._shadowUIRimPainting or path == nil or path == "" then
-        return
-      end
-      mute(self)
-    end)
-  end
-  if region.SetAlpha then
-    hooksecurefunc(region, "SetAlpha", function(self, alpha)
-      if self._shadowUIRimPainting or alpha == 0 then
-        return
-      end
-      mute(self)
-    end)
-  end
-  if region.SetVertexColor then
-    hooksecurefunc(region, "SetVertexColor", function(self)
-      if self._shadowUIRimPainting then
-        return
-      end
-      mute(self)
-    end)
-  end
-  if region.SetDesaturated then
-    hooksecurefunc(region, "SetDesaturated", function(self)
-      if self._shadowUIRimPainting then
-        return
-      end
-      mute(self)
-    end)
-  end
-end
-
-local function skinDefaultRim(button)
-  if not button or button._shadowUIPaintingRim then
-    return
-  end
-  button._shadowUIPaintingRim = true
-  -- Leave the live NormalTexture in place. ClearNormalTexture drops the
-  -- reference and the IconFrame keeps drawing with no hook on it.
-  local name = buttonName(button)
-  local normal = (button.GetNormalTexture and button:GetNormalTexture()) or button.NormalTexture
-  if not normal and name then
-    normal = _G[name .. "NormalTexture"]
-  end
-  local pushed = (button.GetPushedTexture and button:GetPushedTexture()) or button.PushedTexture
-  silenceBlizzardRim(normal)
-  silenceBlizzardRim(pushed)
-  local floating = button.FloatingBG
-  if not floating and name then
-    floating = _G[name .. "FloatingBG"]
-  end
-  silenceBlizzardRim(floating)
-  if name then
-    silenceBlizzardRim(_G[name .. "NormalTexture2"])
-    silenceBlizzardRim(_G[name .. "NormalTexture"])
-  end
-  if button.GetRegions then
-    local regions = { button:GetRegions() }
-    for i = 1, #regions do
-      local region = regions[i]
-      if region and region ~= normal and region ~= pushed and region.GetAtlas then
-        local ok, atlas = pcall(region.GetAtlas, region)
-        if ok and type(atlas) == "string" and atlas:find("IconFrame", 1, true) then
-          silenceBlizzardRim(region)
-        end
-      end
-    end
-  end
-  local showBorder = true
-  if button.IsShown and not button:IsShown() then
-    showBorder = false
-  else
-    local icon = defaultIcon(button)
-    if icon and icon.IsShown and not icon:IsShown() then
-      showBorder = false
-    end
-  end
-  if Addon.ShouldShowEmptyActionSlots and Addon:ShouldShowEmptyActionSlots() then
-    showBorder = true
-  end
-  paintSlotBorder(button, showBorder)
-  button._shadowUIPaintingRim = nil
-  if button.shadowUIRimHook or not hooksecurefunc then
-    return
-  end
-  button.shadowUIRimHook = true
-  local function again()
-    skinDefaultRim(button)
-  end
-  if button.SetNormalAtlas then
-    hooksecurefunc(button, "SetNormalAtlas", again)
-  end
-  if button.SetPushedAtlas then
-    hooksecurefunc(button, "SetPushedAtlas", again)
-  end
-  if button.SetNormalTexture then
-    hooksecurefunc(button, "SetNormalTexture", again)
-  end
-  if button.SetPushedTexture then
-    hooksecurefunc(button, "SetPushedTexture", again)
-  end
-  if Addon._iconFrameArtHook then
-    return
-  end
-  local mixin = _G.BaseActionButtonMixin
-  if not mixin or not mixin.UpdateButtonArt then
-    return
-  end
-  Addon._iconFrameArtHook = true
-  hooksecurefunc(mixin, "UpdateButtonArt", function(self)
-    if self and isDefaultActionButton(self) then
-      skinDefaultRim(self)
-    end
-  end)
-end
-
-local function applySlotMask(button)
-  local icon = defaultIcon(button)
-  if not icon then
-    return
-  end
-  if button.IconMask and icon.RemoveMaskTexture then
-    pcall(icon.RemoveMaskTexture, icon, button.IconMask)
-  end
-  local file = Addon.SlotMaskFile and Addon:SlotMaskFile()
-  if not file then
-    return
-  end
-  local mask = button.shadowUISlotMask
-  if not mask and button.CreateMaskTexture then
-    mask = button:CreateMaskTexture()
-    button.shadowUISlotMask = mask
-  end
-  if mask then
-    if mask.SetTexture then
-      mask:SetTexture(file, MASK_WRAP, MASK_WRAP)
-    end
-    if mask.SetAllPoints then
-      mask:SetAllPoints(icon)
-    end
-    if mask.Show then
-      mask:Show()
-    end
-    if icon.AddMaskTexture then
-      if icon.RemoveMaskTexture then
-        pcall(icon.RemoveMaskTexture, icon, mask)
-      end
-      icon:AddMaskTexture(mask)
-    end
-  elseif icon.SetMask then
-    icon:SetMask(file)
-  end
-  if hooksecurefunc and icon.AddMaskTexture and not button.shadowUISlotHook then
-    button.shadowUISlotHook = true
-    hooksecurefunc(icon, "AddMaskTexture", function(self, added)
-      if added and added == button.IconMask and self.RemoveMaskTexture then
-        pcall(self.RemoveMaskTexture, self, button.IconMask)
-      end
-    end)
-  end
-end
-
 -- HookScript, SetPoint, and SetScript on default ActionButtons and their
 -- cooldown frames raise ADDON_ACTION_FORBIDDEN. Cooldown times are secret.
 local function skinDefaultButton(button)
+  if isExtraActionButton(button) or masqueOwnsButtons() then
+    return
+  end
+  styleLortiActionButton(button)
   Addon:PaintEmptySlotVisibility(button)
-  darkenDefaultArt(button)
-  skinDefaultRim(button)
-  applySlotMask(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)
   local count = button.Count
