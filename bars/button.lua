@@ -1,12 +1,9 @@
 --[[
   Purpose: Create LibActionButton action buttons with Action Slot Lock and Lorti-dark icon chrome.
-           Skin Forever Blizzard ActionButtons lightly: the ability icon uses a
-           0.07 zoom so the art is a full square, and it sits 4px inside the
-           button so it stays inside the outer shadow. The rounded IconMask
-           is removed and is not replaced. Cooldowns, hover and checked
-           glows, Flash, equipped Border, and spell alerts stay native.
-           The rounded slot rim is cleared so the square Outer Edge is the border
-           around the icon. Empty-slot art stays dimmed under that edge.
+           Skin Forever Blizzard ActionButtons lightly: the icon, IconMask, cooldowns,
+           hover and checked glows, Flash, equipped Border, and spell alerts stay
+           native. Only the slot rim is blackened and the empty-slot art dimmed,
+           under an Outer Edge.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -786,130 +783,33 @@ local function hideMacroName(button)
   end
 end
 
--- The ability icon uses a 0.07 zoom so the art is a full square, and it
--- sits 4px inside the button so it stays inside the outer shadow. The
--- rounded IconMask is removed. Do not SetTexture that mask: a white 8x8
--- mask clips the icon down to a speck. The Blizzard slot rim is the same
--- rounded frame, drawn on the icon. Vertex alpha 0 clears it. Hide and
--- SetAlpha on that region are protected. The square Outer Edge is the
--- border around the icon. Glows, Flash, Border, and spell alerts stay
--- native. FloatingBG stays darkened for an empty drop target.
--- Extra Action stays a circle.
-local ICON_INSET = 4
-
-local function placeZoomIcon(icon, button)
-  if icon._shadowUIPlacing then
-    return
-  end
-  icon._shadowUIPlacing = true
-  if icon.ClearAllPoints then
-    icon:ClearAllPoints()
-  end
-  if icon.SetPoint then
-    icon:SetPoint("TOPLEFT", button, "TOPLEFT", ICON_INSET, -ICON_INSET)
-    icon:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -ICON_INSET, ICON_INSET)
-  end
-  if icon.SetTexCoord then
-    icon:SetTexCoord(CROP, 1 - CROP, CROP, 1 - CROP)
-  end
-  icon._shadowUIPlacing = nil
-end
-
-local function zoomSquareIcon(button)
-  local name = buttonName(button)
-  if name and name:find("^ExtraActionButton") then
-    return
-  end
-  local icon = button.icon or button.Icon
-  if not icon and name then
-    icon = _G[name .. "Icon"]
-  end
-  if not icon then
-    return
-  end
-  local mask = button.IconMask
-  if not mask and name then
-    mask = _G[name .. "IconMask"]
-  end
-  if mask and icon.RemoveMaskTexture then
-    icon:RemoveMaskTexture(mask)
-  end
-  placeZoomIcon(icon, button)
-  if icon._shadowUIZoom or not hooksecurefunc or not icon.SetTexture then
-    return
-  end
-  icon._shadowUIZoom = true
-  local function keep(self)
-    if mask and self.RemoveMaskTexture then
-      self:RemoveMaskTexture(mask)
-    end
-    placeZoomIcon(self, button)
-  end
-  hooksecurefunc(icon, "SetTexture", keep)
-  if icon.SetPoint then
-    hooksecurefunc(icon, "SetPoint", keep)
-  end
-end
--- The rounded IconFrame sits on the icon. Alpha 0 takes it off the art.
--- The square Outer Edge stays around the icon. Do not Hide or SetAlpha.
-local function clearRoundedRim(region)
-  if not region or not region.SetVertexColor then
-    return
-  end
-  region:SetVertexColor(0, 0, 0, 0)
-  if region._shadowUIRimClear or not hooksecurefunc then
-    return
-  end
-  region._shadowUIRimClear = true
-  local function wipe(self)
-    if self._shadowUIPainting then
-      return
-    end
-    self._shadowUIPainting = true
-    self:SetVertexColor(0, 0, 0, 0)
-    self._shadowUIPainting = nil
-  end
-  hooksecurefunc(region, "SetVertexColor", function(self, r, g, b, a)
-    if self._shadowUIPainting or (r == 0 and g == 0 and b == 0 and a == 0) then
-      return
-    end
-    wipe(self)
-  end)
-  if region.SetTexture then
-    hooksecurefunc(region, "SetTexture", wipe)
-  end
-  if region.SetAtlas then
-    hooksecurefunc(region, "SetAtlas", wipe)
-  end
-end
-
+-- Only the rim and the empty-slot art. The icon, IconMask, glows, Flash,
+-- Border, and spell alerts carry Blizzard feedback and stay native.
+-- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
 local function darkenDefaultArt(button)
   if not Addon.LockVertex then
     return
   end
+  local rim, well = Addon.DARKEN_BLACK, Addon.DARKEN_BAR
   local name = buttonName(button)
-  if not (name and name:find("^ExtraActionButton")) then
-    clearRoundedRim(button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()))
-    clearRoundedRim(button.PushedTexture or (button.GetPushedTexture and button:GetPushedTexture()))
-    if name then
-      clearRoundedRim(_G[name .. "NormalTexture2"])
-    end
-  end
-  local well = Addon.DARKEN_BAR
+  Addon:LockVertex(button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()), rim)
+  Addon:LockVertex(button.PushedTexture or (button.GetPushedTexture and button:GetPushedTexture()), rim)
   Addon:LockVertex(button.SlotArt, well)
   Addon:LockVertex(button.SlotBackground, well)
   local floating = button.FloatingBG
   if not floating and name then
     floating = _G[name .. "FloatingBG"]
   end
-  Addon:LockVertex(floating, Addon.DARKEN_BLACK)
+  Addon:LockVertex(floating, rim)
+  if name then
+    Addon:LockVertex(_G[name .. "NormalTexture2"], rim)
+  end
 end
 
 -- HookScript, SetPoint, and SetScript on default ActionButtons and their
 -- cooldown frames raise ADDON_ACTION_FORBIDDEN. Cooldown times are secret.
 local function skinDefaultButton(button)
   Addon:PaintEmptySlotVisibility(button)
-  zoomSquareIcon(button)
   darkenDefaultArt(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)

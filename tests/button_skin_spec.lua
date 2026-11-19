@@ -2,9 +2,8 @@
 -- hover/press colour overlay, a GCD clock swipe, a 4px Lorti outer edge, and a
 -- press overlay that snaps off on up and stays through a player cast.
 -- The icon must not fill the whole button or the chrome is covered.
--- A Blizzard ActionButton uses a 0.07 zoom and sits 4px inside the outer shadow so the ability
--- art is a full square. The rounded IconMask is removed. Hover, checked,
--- Flash, and equipped Border. The rounded slot rim is cleared. Empty-slot art stays dimmed.
+-- A Blizzard ActionButton keeps its native icon, IconMask, hover, checked,
+-- Flash, and equipped Border. Only the slot rim and slot art are blackened.
 -- It gets the same Outer Edge.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
@@ -582,25 +581,15 @@ local function isTinted(tex, level)
   return tex.shown ~= false and tex.texture == nil
     and tex.r == level and tex.g == level and tex.b == level
 end
-assert(blizz.icon.removedMask == iconMask, "the rounded IconMask is removed")
-assert(iconMask.texture == nil, "the IconMask keeps its size; a new texture would shrink the icon")
-assert(blizz.icon.all == nil, "the ability icon does not use the full button")
-assert(blizz.icon.points[1][1] == "TOPLEFT" and blizz.icon.points[1][4] == 4,
-  "the ability icon sits 4px inside the outer shadow")
-assert(blizz.icon.points[2][1] == "BOTTOMRIGHT" and blizz.icon.points[2][4] == -4,
-  "the ability icon stops 4px before the far shadow")
-assert(blizz.icon.crop and math.abs(blizz.icon.crop[1] - 0.07) < 0.001
-  and math.abs(blizz.icon.crop[2] - 0.93) < 0.001,
-  "the ability icon uses a 0.07 zoom")
-local function rimIsClear(tex)
-  return tex.shown ~= false and not tex.hidden and tex.texture == nil
-    and tex.r == 0 and tex.g == 0 and tex.b == 0 and tex.a == 0
-end
-assert(rimIsClear(blizz.NormalTexture), "the rounded slot rim is clear so the square edge frames the icon")
-assert(rimIsClear(blizz.PushedTexture), "the rounded pressed rim is clear")
+assert(#blizz.icon.points == 0 and not blizz.icon.all,
+  "a Blizzard icon keeps its native size")
+assert(blizz.icon.crop == nil, "a Blizzard icon keeps its native TexCoord (no crop zoom)")
+assert(blizz.icon.removedMask == nil, "a Blizzard icon keeps its IconMask")
+assert(isTinted(blizz.NormalTexture, 0.05), "the Blizzard slot rim is blackened, not stripped")
+assert(isTinted(blizz.PushedTexture, 0.05), "the Blizzard pressed rim is blackened, not stripped")
 assert(isTinted(blizz.FloatingBG, 0.05), "FloatingBG is blackened like DarkMode Forever")
-assert(rimIsClear(_G.ActionButton1NormalTexture2),
-  "NormalTexture2 is clear so it does not sit on the icon")
+assert(isTinted(_G.ActionButton1NormalTexture2, 0.05),
+  "NormalTexture2 is blackened like DarkMode Forever")
 -- Lighter than the rim so an empty drop target still reads as a slot.
 assert(isTinted(blizz.SlotArt, 0.2), "Blizzard empty-slot art is dimmed")
 assert(isTinted(blizz.SlotBackground, 0.2), "the Blizzard slot background is dimmed")

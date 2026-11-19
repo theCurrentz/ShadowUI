@@ -1,5 +1,5 @@
 -- Blizzard Stance Bar buttons get the same chrome as Blizzard ActionButtons:
--- a 0.07 zoom inside the outer shadow, no IconMask, rounded rim cleared, and a 4px Lorti Outer Edge.
+-- native icon and IconMask, blackened rim, and a 4px Lorti Outer Edge.
 -- Unused shapeshift slots stay empty. ShadowUI does not draw a second Stance Bar.
 -- Run: lua tests/stance_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -132,15 +132,13 @@ local shapeshift, shapeshiftIcon = fakeButton("ShapeshiftButton1")
 assert(loadfile(root .. "skin/stance.lua"))()
 Addon:SkinStanceBar()
 
-assert(battleIcon.all == nil, "a stance icon does not use the full button")
-assert(battleIcon.points[1][4] == 4, "a stance icon sits inside the outer shadow")
-assert(battleIcon.crop and math.abs(battleIcon.crop[1] - 0.07) < 0.001,
-  "a stance icon uses a 0.07 zoom")
-assert(battleIcon.removedMask == battle.IconMask, "a stance icon drops the rounded IconMask")
+assert(#battleIcon.points == 0 and battleIcon.all == nil,
+  "a stance icon keeps its native size (no inset zoom)")
+assert(battleIcon.crop == nil, "a stance icon keeps its native TexCoord (no crop zoom)")
+assert(battleIcon.removedMask == nil, "a stance icon keeps its IconMask")
 local rim = battle.NormalTexture
 assert(rim.texture == nil and not rim.hidden, "the stance rim is kept, not stripped")
-assert(rim.r == 0 and rim.g == 0 and rim.b == 0 and rim.a == 0,
-  "the rounded stance rim is clear so the square edge frames the icon")
+assert(rim.r == 0.05 and rim.g == 0.05 and rim.b == 0.05, "the stance rim is blackened")
 assert(battle.chrome == nil, "the blackened rim replaces the Darken fill")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps a Lorti Outer Edge")
@@ -149,7 +147,7 @@ assert(outer.backdrop.edgeFile:find("outer_shadow", 1, true),
 assert(outer.points[1][4] == -4, "Outer Edge extends 4px")
 assert(outer.parent == barHost, "Outer Edge is a sibling of the Stance Button")
 assert(shapeshift.shadowUIOuter, "ShapeshiftButton hosts keep Outer Edge")
-assert(shapeshiftIcon.points[1][4] == 4, "a ShapeshiftButton icon sits inside the outer shadow")
+assert(#shapeshiftIcon.points == 0, "a ShapeshiftButton icon keeps its native size")
 assert(not unused.shadowUIOuter or unused.shadowUIOuter.shown == false,
   "unused stance slots do not keep an Outer Edge")
 assert(_G.StanceBarLeft.texture == "",
@@ -160,7 +158,7 @@ assert(_G.ShapeshiftBarLeft.texture == "",
 local late, lateIcon = fakeButton("StanceButton3")
 _G.ShapeshiftBar_Update()
 assert(late.shadowUIOuter, "a later ShapeshiftBar_Update skins new Stance Buttons")
-assert(lateIcon.points[1][4] == 4, "a later update keeps the icon inside the outer shadow")
+assert(#lateIcon.points == 0, "a later update keeps the native icon")
 
 -- Past the StanceButton1..10 scan, so only StanceBar.actionButtons reaches it.
 local listed = fakeButton("StanceButton11")
@@ -173,6 +171,6 @@ function _G.StanceBar:SetClipsChildren()
 end
 Addon:SkinStanceBar()
 assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
-assert(listed.NormalTexture.a == 0, "1.15 StanceBar.actionButtons clear the rounded rim")
+assert(listed.NormalTexture.r == 0.05, "1.15 StanceBar.actionButtons get the blackened rim")
 
 print("stance_spec OK")
