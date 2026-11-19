@@ -4,7 +4,7 @@
 -- The icon must not fill the whole button or the chrome is covered.
 -- A Blizzard ActionButton keeps its native icon size, hover, checked,
 -- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
--- mask, the Blizzard rim is cleared, and the Outer Edge uses that same corner.
+-- mask, the Blizzard rim is locked to Darken, and the Outer Edge is the Lorti drop.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
 -- Keybind Edit Mode hides slot Keybind labels unless a pickup is active.
@@ -671,23 +671,21 @@ assert(blizz.shadowUISlotMask and blizz.shadowUISlotMask.texture:find("mask_slot
   "a Blizzard icon uses the 2px slot mask")
 assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowUISlotMask,
   "the slot mask is applied to the icon")
-local function isCleared(tex)
-  local emptyFile = tex.texture == nil or tex.texture == ""
-  local emptyAtlas = tex.atlas == nil or tex.atlas == ""
-  return tex.hidden and emptyFile and emptyAtlas and tex.a == 0
-    and tex.r == 0 and tex.g == 0 and tex.b == 0
+local function isBlackRim(tex)
+  return tex.r == 0.05 and tex.g == 0.05 and tex.b == 0.05
+    and tex.hidden ~= true and tex.shown ~= false
 end
-assert(isCleared(blizz.NormalTexture), "the silver IconFrame is removed")
-assert(isCleared(blizz.PushedTexture), "the pressed IconFrame is removed")
-assert(isCleared(blizz.FloatingBG), "FloatingBG is removed with the IconFrame")
-assert(isCleared(_G.ActionButton1NormalTexture2),
-  "NormalTexture2 is removed with the IconFrame")
+assert(isBlackRim(blizz.NormalTexture), "the silver IconFrame is locked to Darken")
+assert(isBlackRim(blizz.PushedTexture), "the pressed IconFrame is locked to Darken")
+assert(isBlackRim(blizz.FloatingBG), "FloatingBG is locked to Darken")
+assert(isBlackRim(_G.ActionButton1NormalTexture2),
+  "NormalTexture2 is locked to Darken")
+blizz.NormalTexture:SetVertexColor(1, 1, 1, 1)
+assert(isBlackRim(blizz.NormalTexture),
+  "SetVertexColor cannot restore the silver IconFrame")
 blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
-assert(isCleared(blizz.NormalTexture),
+assert(isBlackRim(blizz.NormalTexture),
   "SetAtlas cannot restore the silver IconFrame")
-blizz.NormalTexture:SetShown(true)
-assert(isCleared(blizz.NormalTexture),
-  "SetShown cannot restore the silver IconFrame")
 local blizzOuter = blizz.shadowUIOuter
 assert(blizzOuter.backdrop and blizzOuter.backdrop.edgeFile:find("outer_shadow", 1, true)
   and not blizzOuter.backdrop.edgeFile:find("outer_slot", 1, true),

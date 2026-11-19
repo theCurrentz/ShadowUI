@@ -3,9 +3,9 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           The silver IconFrame is removed, including after UpdateButtonArt
-           repaints it. The Outer Edge is the 4px Lorti drop shadow.
-           Empty-slot art is dimmed.
+           The silver IconFrame stays and is locked to Darken (DarkMode-style
+           SetVertexColor), including after SetNormalAtlas. The Outer Edge is
+           the 4px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -816,119 +816,50 @@ local function darkenDefaultArt(button)
 end
 
 -- Forever ships NormalTexture as atlas UI-HUD-ActionBar-IconFrame in XML.
--- Shared UpdateButtonArt is empty, so that atlas stays. SetTexture(nil) does
--- not clear an atlas. The Button also shows NormalTexture again after Hide.
--- Empty the atlas and the file path so nothing draws when the Button shows it.
-local EMPTY_RIM = ""
-
-local function clearRoundedRim(region)
-  if not region then
+-- Shared UpdateButtonArt is empty, so that atlas stays. Clearing the file or
+-- alpha does not remove it. DarkMode keeps the atlas and SetVertexColor's it.
+-- Lock the rim to Darken; Lorti Outer Edge is the drop shadow outside it.
+local function blackenDefaultRim(button)
+  if not button or not Addon.LockVertex then
     return
   end
-  local function keep(self)
-    if not self or self._shadowUIPainting then
-      return
-    end
-    self._shadowUIPainting = true
-    if self.SetAtlas then
-      pcall(self.SetAtlas, self, EMPTY_RIM)
-    end
-    if self.SetTexture then
-      pcall(self.SetTexture, self, EMPTY_RIM)
-    end
-    if self.SetAlpha then
-      pcall(self.SetAlpha, self, 0)
-    end
-    if self.SetVertexColor then
-      pcall(self.SetVertexColor, self, 0, 0, 0, 0)
-    end
-    if self.Hide then
-      pcall(self.Hide, self)
-    end
-    self._shadowUIPainting = nil
-  end
-  keep(region)
-  if region._shadowUIClearRim or not hooksecurefunc then
-    return
-  end
-  region._shadowUIClearRim = true
-  if region.SetVertexColor then
-    hooksecurefunc(region, "SetVertexColor", function(self)
-      keep(self)
-    end)
-  end
-  if region.SetAlpha then
-    hooksecurefunc(region, "SetAlpha", function(self)
-      keep(self)
-    end)
-  end
-  if region.SetTexture then
-    hooksecurefunc(region, "SetTexture", function(self)
-      keep(self)
-    end)
-  end
-  if region.SetAtlas then
-    hooksecurefunc(region, "SetAtlas", function(self)
-      keep(self)
-    end)
-  end
-  if region.Show then
-    hooksecurefunc(region, "Show", function(self)
-      keep(self)
-    end)
-  end
-  if region.SetShown then
-    hooksecurefunc(region, "SetShown", function(self)
-      keep(self)
-    end)
-  end
-end
-
-local function clearDefaultRim(button)
-  if not button or button._shadowUIPaintingRim then
-    return
-  end
-  button._shadowUIPaintingRim = true
-  -- Button APIs re-bind the NormalTexture. Empty them first, then clear the
-  -- region the Button now uses.
-  if button.SetNormalTexture then
-    pcall(button.SetNormalTexture, button, EMPTY_RIM)
-  end
-  if button.SetPushedTexture then
-    pcall(button.SetPushedTexture, button, EMPTY_RIM)
-  end
+  local rim = Addon.DARKEN_BLACK
   local name = buttonName(button)
-  -- Prefer Get*Texture after SetNormalTexture: the Button may rebind the region.
-  clearRoundedRim((button.GetNormalTexture and button:GetNormalTexture()) or button.NormalTexture)
-  clearRoundedRim((button.GetPushedTexture and button:GetPushedTexture()) or button.PushedTexture)
+  -- Forever may omit ActionButtonNNormalTexture; use GetNormalTexture then.
+  local normal = button.NormalTexture
+  if not normal and name then
+    normal = _G[name .. "NormalTexture"]
+  end
+  if not normal and button.GetNormalTexture then
+    normal = button:GetNormalTexture()
+  end
+  local pushed = button.PushedTexture
+  if not pushed and button.GetPushedTexture then
+    pushed = button:GetPushedTexture()
+  end
+  Addon:LockVertex(normal, rim)
+  Addon:LockVertex(pushed, rim)
   local floating = button.FloatingBG
   if not floating and name then
     floating = _G[name .. "FloatingBG"]
   end
-  clearRoundedRim(floating)
+  Addon:LockVertex(floating, rim)
   if name then
-    clearRoundedRim(_G[name .. "NormalTexture2"])
+    Addon:LockVertex(_G[name .. "NormalTexture2"], rim)
   end
-  button._shadowUIPaintingRim = nil
-  -- SetNormalAtlas / SetNormalTexture can restore IconFrame after skin.
+  -- SetNormalAtlas restores a white IconFrame. Re-lock after that returns.
   if button.shadowUIRimHook or not hooksecurefunc then
     return
   end
   button.shadowUIRimHook = true
   local function again()
-    clearDefaultRim(button)
+    blackenDefaultRim(button)
   end
   if button.SetNormalAtlas then
     hooksecurefunc(button, "SetNormalAtlas", again)
   end
   if button.SetPushedAtlas then
     hooksecurefunc(button, "SetPushedAtlas", again)
-  end
-  if button.SetNormalTexture then
-    hooksecurefunc(button, "SetNormalTexture", again)
-  end
-  if button.SetPushedTexture then
-    hooksecurefunc(button, "SetPushedTexture", again)
   end
   if Addon._iconFrameArtHook then
     return
@@ -940,7 +871,7 @@ local function clearDefaultRim(button)
   Addon._iconFrameArtHook = true
   hooksecurefunc(mixin, "UpdateButtonArt", function(self)
     if self and isDefaultActionButton(self) then
-      clearDefaultRim(self)
+      blackenDefaultRim(self)
     end
   end)
 end
@@ -1008,7 +939,7 @@ end
 local function skinDefaultButton(button)
   Addon:PaintEmptySlotVisibility(button)
   darkenDefaultArt(button)
-  clearDefaultRim(button)
+  blackenDefaultRim(button)
   applySlotMask(button)
   hideMacroName(button)
   paintSlotLabel(button.HotKey, HOTKEY_SIZE, SLOT_LABEL_GOLD, HOTKEY_FLAGS)

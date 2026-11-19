@@ -185,11 +185,14 @@ assert(loadfile(root .. "bars/button.lua"))()
 
 local battle, battleIcon = fakeButton("StanceButton1")
 function battle:SetNormalAtlas()
-  -- UpdateButtonArt restores the silver IconFrame without SetVertexColor.
+  -- SetNormalAtlas restores a white IconFrame without SetVertexColor.
   self.NormalTexture.a = 1
   self.NormalTexture.r = 1
   self.NormalTexture.g = 1
   self.NormalTexture.b = 1
+  if self.NormalTexture.SetAtlas then
+    self.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
+  end
 end
 local unused = fakeButton("StanceButton2", false, "")
 unused.shown = false
@@ -212,13 +215,11 @@ assert(dropped, "a stance icon drops the rounded IconMask")
 assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_slot", 1, true),
   "a stance icon uses the 2px slot mask")
 local rim = battle.NormalTexture
-assert(rim.hidden and (rim.texture == nil or rim.texture == ""),
-  "the silver stance IconFrame is removed")
-assert((rim.atlas == nil or rim.atlas == "") and rim.a == 0 and rim.r == 0,
-  "the silver stance IconFrame stays clear")
+assert(rim.r == 0.05 and rim.g == 0.05 and rim.b == 0.05,
+  "the silver stance IconFrame is locked to Darken")
+assert(rim.hidden ~= true, "the Darken stance rim stays shown")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
-assert(battle.NormalTexture.hidden and battle.NormalTexture.a == 0
-  and (battle.NormalTexture.atlas == nil or battle.NormalTexture.atlas == ""),
+assert(battle.NormalTexture.r == 0.05 and battle.NormalTexture.g == 0.05,
   "SetNormalAtlas cannot restore the silver IconFrame")
 assert(battle.chrome == nil, "the shared Outer Edge replaces the Darken fill")
 local outer = battle.shadowUIOuter
@@ -253,7 +254,7 @@ function _G.StanceBar:SetClipsChildren()
 end
 Addon:SkinStanceBar()
 assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
-assert(listed.NormalTexture.a == 0 and listed.NormalTexture.r == 0,
-  "1.15 StanceBar.actionButtons clear the rounded rim")
+assert(listed.NormalTexture.r == 0.05 and listed.NormalTexture.g == 0.05,
+  "1.15 StanceBar.actionButtons lock the rim to Darken")
 
 print("stance_spec OK")
