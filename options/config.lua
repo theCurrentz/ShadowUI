@@ -259,7 +259,7 @@ local options = {
     },
     useShadowUIMinimap = {
       type = "toggle", name = "Use ShadowUI minimap", order = 16.2,
-      desc = "On: square the Forever minimap and replace the compass with a Darken fade. Off: use the default Blizzard map.",
+      desc = "On: square the Forever minimap and add the Lorti drop. Off: use the default Blizzard map.",
       get = function() return settings().useShadowUIMinimap ~= false end,
       set = function(_, value)
         saveSetting("useShadowUIMinimap", value and true or false)

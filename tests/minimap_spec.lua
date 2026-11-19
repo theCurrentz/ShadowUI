@@ -1,6 +1,6 @@
 -- Forever square minimap chrome skins the Blizzard cluster in place. The map
--- uses SexyMap's square mask. A 16px Darken fade plus the Lorti sliced drop
--- replaces the compass ring. Forever DielFrame hides and ignores the mouse so the middle
+-- uses SexyMap's square mask. The Lorti sliced drop sits 4px outside the
+-- square. Forever DielFrame hides and ignores the mouse so the middle
 -- of the map still receives hover. ShadowUI does not SetScript the minimap.
 -- Questie pins and quest blobs stay where their owner put them.
 -- Cluster header widgets (Zone Text, Time,
@@ -400,32 +400,24 @@ local box = _G.ShadowUIMinimapHolder
 local cluster = _G.MinimapCluster
 local map = _G.Minimap
 local container = _G.MinimapContainer
-local rim = box and box.shadowUIRim
-assert(box, "Darken fade lives on a holder behind the Forever map")
+assert(box, "the drop holder sits behind the Forever map")
+assert(box.shadowUIRim == nil, "the square map has no dark rim")
 assert(_G.GetMinimapShape() == "SQUARE", "GetMinimapShape reports SQUARE for LibDBIcon")
-assert(rim and #rim == 4, "Darken fade is a 16px rim")
-assert(rim[1].r == 0.05 and rim[1].g == 0.05 and rim[1].b == 0.05, "minimap chrome is Lorti darkest")
-assert(rim[1].a == 0.6, "Darken fade is translucent")
-for i = 1, #rim do
-  assert(not rim[i].all, "the fade does not cover the map face")
-end
-assert(rim[1].height == 16 and rim[2].height == 16, "top and bottom fade are 16px")
-assert(rim[3].width == 16 and rim[4].width == 16, "side fade is 16px")
-assert(box.level < map:GetFrameLevel(), "fade sits behind the map")
+assert(box.level < map:GetFrameLevel(), "the drop holder sits behind the map")
 assert(map.parent == container, "map stays on the Forever cluster")
 assert(map.width == 198 and map.height == 198, "do not resize the Forever map")
-assert(box.parent == container, "Darken fade follows the map host")
+assert(box.parent == container, "the drop holder follows the map host")
 local park = box.points[#box.points]
-assert(park and park[1] == "CENTER" and park[2] == map, "fade square is centred on the map")
-assert(box.usedPointBase, "fade move uses SetPointBase so Edit Mode does not drag it")
-assert(box.width == 230 and box.height == 230, "16px Darken fade sits around the map")
-assert(box.width - map.width == 32, "16px Darken fade sits on each side")
+assert(park and park[1] == "CENTER" and park[2] == map, "the drop holder is centred on the map")
+assert(box.usedPointBase, "holder move uses SetPointBase so Edit Mode does not drag it")
+assert(box.width == 198 and box.height == 198, "the holder matches the map")
+assert(box.width == map.width, "the holder does not add a box around the map")
 assert(not box.fixedStrata and not box.fixedLevel,
   "the fade does not lock strata; a locked frame draws on the cursor after reload")
 local fadePoints = #box.points
 map:SetPoint("CENTER", container, "CENTER", 1, 1)
 assert(#box.points == fadePoints,
-  "a later Minimap move does not re-anchor the fade")
+  "a later Minimap move does not re-anchor the holder")
 local drop = box.shadowUILortiShadow
 assert(drop and not drop.hidden, "the square minimap keeps the Lorti drop")
 assert(drop.points[1][1] == "TOPLEFT" and drop.points[1][4] == -4,
@@ -440,7 +432,7 @@ assert(not box.shadowUIOuter or box.shadowUIOuter.hidden,
 assert(map.mask == "Interface\\BUTTONS\\WHITE8X8", "SexyMap square mask clips the map")
 assert(_G.HybridMinimap.CircleMask.texture == "Interface\\BUTTONS\\WHITE8X8",
   "HybridMinimap uses the square mask")
-assert(map.width < box.width, "map insets so the dark frame is visible")
+assert(map.width == box.width, "the map is not inset inside a dark frame")
 assert(not cluster.hidden, "do not Hide MinimapCluster")
 assert(cluster.mouse == nil, "do not EnableMouse MinimapCluster")
 assert(_G.MinimapBorder.hidden, "round silver ring stays hidden on the square map")

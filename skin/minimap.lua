@@ -1,8 +1,8 @@
 --[[
   Purpose: Square the Forever Blizzard minimap in place. Hide the compass ring
            and the Forever day/night dial (DielFrame), which sits on the map
-           face and blocks pings. A 16px Darken fade rim plus the Lorti sliced
-           drop shadow sit behind the map. The rim does not cover the map face. Cluster header
+           face and blocks pings. The Lorti sliced drop sits 4px outside the
+           square map. The map face stays clear. Cluster header
            widgets stay: Zone Text, Time, calendar, mail, tracking. Map-edge
            icons sit on the SexyMap square path, including late LFG, ItemRack,
            and LibDBIcon buttons. World Layer from Nova World Buffs sits on
@@ -23,8 +23,6 @@
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local MAP = 160
-local BUFFER = 16
-local FILL = 0.6
 local ICON_PAD = 10
 local ZOOM_DELAY = 5
 -- SexyMap Shapes.lua Square: file 130871 / Interface\BUTTONS\WHITE8X8.
@@ -319,36 +317,6 @@ local function applyMask()
   applyingMask = false
 end
 
-local function paintStrip(tex, black)
-  if tex and tex.SetColorTexture then
-    tex:SetColorTexture(black[1], black[2], black[3], FILL)
-  end
-end
-
-local function placeRim(box)
-  local rim = box and box.shadowUIRim
-  if not rim then
-    return
-  end
-  local top, bottom, left, right = rim[1], rim[2], rim[3], rim[4]
-  top:ClearAllPoints()
-  top:SetPoint("TOPLEFT", box, "TOPLEFT", 0, 0)
-  top:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, 0)
-  top:SetHeight(BUFFER)
-  bottom:ClearAllPoints()
-  bottom:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 0)
-  bottom:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 0)
-  bottom:SetHeight(BUFFER)
-  left:ClearAllPoints()
-  left:SetPoint("TOPLEFT", box, "TOPLEFT", 0, -BUFFER)
-  left:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, BUFFER)
-  left:SetWidth(BUFFER)
-  right:ClearAllPoints()
-  right:SetPoint("TOPRIGHT", box, "TOPRIGHT", 0, -BUFFER)
-  right:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, BUFFER)
-  right:SetWidth(BUFFER)
-end
-
 local function ensureHolder()
   if holder then
     return holder
@@ -367,27 +335,9 @@ local function ensureHolder()
   if holder.SetMouseClickEnabled then
     holder:SetMouseClickEnabled(false)
   end
-  -- A full-square fill sits on the map face once this frame is no longer
-  -- locked behind it. Draw only the 16px rim. Do not SetFixedFrameStrata:
-  -- a locked frame draws on the cursor until the map has a rect.
-  local rim = {}
-  for i = 1, 4 do
-    rim[i] = holder:CreateTexture(nil, "BACKGROUND", nil, -8)
-  end
-  holder.shadowUIRim = rim
-  holder.shadowUIBackdrop = rim[1]
+  -- Do not SetFixedFrameStrata. A locked frame draws on the cursor until
+  -- the map has a rect. The holder matches the map. The drop sits outside it.
   return holder
-end
-
-local function paintHolderFade()
-  if not holder or not holder.shadowUIRim then
-    return
-  end
-  local black = Addon.DARKEN_BLACK or { 0.05, 0.05, 0.05 }
-  for i = 1, #holder.shadowUIRim do
-    paintStrip(holder.shadowUIRim[i], black)
-  end
-  placeRim(holder)
 end
 
 local function seatBehindMap()
@@ -412,7 +362,7 @@ keepHolder = function()
     holder._shadowUIAnchored = nil
   end
   local width, height = mapSize()
-  local wantW, wantH = width + BUFFER * 2, height + BUFFER * 2
+  local wantW, wantH = width, height
   local curW = holder.GetWidth and holder:GetWidth() or 0
   local curH = holder.GetHeight and holder:GetHeight() or 0
   if curW ~= wantW or curH ~= wantH then
@@ -1000,7 +950,6 @@ function Addon:SkinMinimap()
   end
 
   local box = ensureHolder()
-  paintHolderFade()
   keepHolder()
   native(box, "Show")
   if box.shadowUIOuter and box.shadowUIOuter.Hide then
