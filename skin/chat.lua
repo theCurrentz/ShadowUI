@@ -12,6 +12,8 @@
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local FONT_SIZE = 16
+-- Line box equals the em. A taller box makes WoW stretch the letters and
+-- open the gap between lines.
 local FONT_FILES = {
   hyperlegible = "Interface\\AddOns\\ShadowUI\\media\\AtkinsonHyperlegibleNext-Regular.ttf",
 }

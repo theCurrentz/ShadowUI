@@ -519,10 +519,38 @@ assert(chat.fontFile == "Fonts\\FRIZQT__.TTF", "an unknown face keeps the client
 assert(chat.fontSize == 16, "clearing size restores 16")
 assert(chat.fontFlags == "", "an unknown outline keeps the client outline")
 local fontPath = root .. "media/AtkinsonHyperlegibleNext-Regular.ttf"
-local fontBytes = assert(io.open(fontPath, "rb"))
-local magic = fontBytes:read(4)
-fontBytes:close()
-assert(magic == "\0\1\0\0", "Atkinson Hyperlegible Next is a TrueType font")
+local fontBytes = assert(io.open(fontPath, "rb")):read("*a")
+assert(fontBytes:sub(1, 4) == "\0\1\0\0", "Atkinson Hyperlegible Next is a TrueType font")
+local function be16(buf, offset)
+  local hi, lo = buf:byte(offset + 1, offset + 2)
+  local n = hi * 256 + lo
+  if n >= 32768 then
+    n = n - 65536
+  end
+  return n
+end
+local function beu16(buf, offset)
+  local hi, lo = buf:byte(offset + 1, offset + 2)
+  return hi * 256 + lo
+end
+local function beu32(buf, offset)
+  local a, b, c, d = buf:byte(offset + 1, offset + 4)
+  return ((a * 256 + b) * 256 + c) * 256 + d
+end
+local tables = {}
+local count = beu16(fontBytes, 4)
+for i = 0, count - 1 do
+  local at = 12 + i * 16
+  tables[fontBytes:sub(at + 1, at + 4)] = beu32(fontBytes, at + 8)
+end
+local upem = beu16(fontBytes, tables["head"] + 18)
+local asc = be16(fontBytes, tables["hhea"] + 4)
+local desc = be16(fontBytes, tables["hhea"] + 6)
+local gap = be16(fontBytes, tables["hhea"] + 8)
+local winA = beu16(fontBytes, tables["OS/2"] + 74)
+local winD = beu16(fontBytes, tables["OS/2"] + 76)
+assert(asc - desc + gap == upem, "chat font line box matches the em")
+assert(winA + winD == upem, "chat font Win line box matches the em")
 local license = assert(io.open(root .. "media/AtkinsonHyperlegible-OFL.txt", "r")):read("*a")
 assert(license:find("SIL OPEN FONT LICENSE", 1, true), "Atkinson Hyperlegible keeps its OFL license")
 local fadePath = root .. "media/chat_fade.tga"
