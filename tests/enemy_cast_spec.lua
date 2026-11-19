@@ -109,7 +109,10 @@ function Addon:Print(text)
   lines[#lines + 1] = text
 end
 
+local blizzAdjust = _G.TargetSpellBarMixin.AdjustPosition
 assert(loadfile(root .. "skin/castbar.lua"))()
+assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
+  "no saved place leaves Blizzard AdjustPosition in place")
 
 _G.TargetSpellBarMixin.AdjustPosition(boss)
 assert(boss.adjusted == 1, "a boss spell bar still uses Blizzard place")
@@ -122,6 +125,8 @@ assert(parked.points[1][1] == "CENTER", "a saved place anchors the target spell 
 assert(parked.points[1][2] == _G.UIParent, "the anchor is UIParent")
 assert(parked.points[1][4] == 12 and parked.points[1][5] == 34, "the saved offsets apply")
 assert(parked.adjusted == 0, "a saved place skips Blizzard AdjustPosition")
+assert(_G.TargetSpellBarMixin.AdjustPosition ~= blizzAdjust,
+  "a saved place hooks AdjustPosition")
 
 _G.TargetSpellBarMixin.AdjustPosition(parked)
 assert(parked.adjusted == 0, "later Blizzard adjust keeps the saved place")
@@ -145,6 +150,10 @@ Addon:ClearEnemyCastBar()
 assert(settings.enemyCastBar == nil, "Use Blizzard place clears the account place")
 assert(parked.parent == _G.TargetFrame, "Use Blizzard place parents the bar to the Target Frame")
 assert(parked.adjusted == 1, "Use Blizzard place runs Blizzard AdjustPosition")
+assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
+  "Use Blizzard place restores AdjustPosition")
+assert(_G.TargetFrameSpellBar.AdjustPosition == blizzAdjust,
+  "Use Blizzard place restores the spell bar method")
 
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == true, "Move enemy cast bar unlocks a drag")

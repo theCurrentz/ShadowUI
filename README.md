@@ -73,6 +73,7 @@ lua tests/stance_spec.lua
 lua tests/time_spec.lua
 lua tests/tracking_spec.lua
 lua tests/taint_spec.lua
+lua tests/unit_secret_spec.lua
 lua tests/version_spec.lua
 ```
 

@@ -10,7 +10,7 @@
         media/frameart border-shadow TGAs
   Public: ShadowUI:SkinUnitFrames(), ShadowUI:SkinRaidFrames(),
           ShadowUI:WatchBlizzardUnitEdit(), ShadowUI:OnEditModeLayoutsUpdated(),
-          ShadowUI:GuardCompactFrameSecrets()
+          ShadowUI:GuardCompactFrameSecrets(), ShadowUI:GuardUnitFrameSecrets()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
@@ -255,32 +255,69 @@ local function runSecure(orig, self, ...)
   return orig(self, ...)
 end
 
+local function guardMethod(owner, key)
+  if type(owner) ~= "table" then
+    return
+  end
+  local orig = owner[key]
+  if type(orig) ~= "function" or secureResets[orig] then
+    return
+  end
+  local function wrapped(self, ...)
+    return runSecure(orig, self, ...)
+  end
+  secureResets[orig] = true
+  secureResets[wrapped] = true
+  owner[key] = wrapped
+end
+
 function Addon:GuardCompactFrameSecrets()
   local mixin = _G.EditModeAccountSettingsMixin
   if type(mixin) ~= "table" then
     return
   end
   for _, name in ipairs(COMPACT_RESETS) do
-    local orig = mixin[name]
-    if type(orig) == "function" and not secureResets[orig] then
-      local function wrapped(self, ...)
-        return runSecure(orig, self, ...)
-      end
-      secureResets[orig] = true
-      secureResets[wrapped] = true
-      mixin[name] = wrapped
-    end
+    guardMethod(mixin, name)
+  end
+end
+
+-- Target of Target calls AdjustPosition, then UnitFrame_Update.
+-- UnitFrameHealthBar_Update then compares UnitHealthMax (forever UnitFrame.lua:814).
+-- A saved enemy cast bar replaces AdjustPosition, so that compare is tainted.
+-- Fetched https://warcraft.wiki.gg/wiki/Secret_Values : an untainted path may compare secrets.
+-- securecallfunction starts that path. CheckClassification's hook taints CheckDead next.
+local UNIT_SECRET_FUNCS = {
+  "UnitFrameHealthBar_Update",
+  "UnitFrameHealthBar_OnUpdate",
+  "UnitFrameManaBar_Update",
+  "UnitFrameHealPredictionBars_Update",
+}
+local TOT_SECRET_METHODS = { "Update", "CheckDead", "HealthCheck" }
+local TARGET_SECRET_METHODS = { "CheckDead", "CheckLevel" }
+
+function Addon:GuardUnitFrameSecrets()
+  for _, name in ipairs(UNIT_SECRET_FUNCS) do
+    guardMethod(_G, name)
+  end
+  for _, name in ipairs(TOT_SECRET_METHODS) do
+    guardMethod(_G.TargetOfTargetMixin, name)
+  end
+  for _, name in ipairs(TARGET_SECRET_METHODS) do
+    guardMethod(_G.TargetFrameMixin, name)
   end
 end
 
 function Addon:OnCompactFrameAddon(_, name)
   if name == "Blizzard_EditMode" then
     self:GuardCompactFrameSecrets()
+  elseif name == "Blizzard_UnitFrame" then
+    self:GuardUnitFrameSecrets()
   end
 end
 
 function Addon:WatchBlizzardUnitEdit()
   self:GuardCompactFrameSecrets()
+  self:GuardUnitFrameSecrets()
   wrapFocusTot()
   if hooksecurefunc and _G.EditModeManagerFrame and not self._unitEditModeHook then
     self._unitEditModeHook = true
@@ -364,6 +401,7 @@ end
 
 wrapFocusTot()
 Addon:GuardCompactFrameSecrets()
+Addon:GuardUnitFrameSecrets()
 if Addon.RegisterEvent and not Addon._compactResetEvent then
   Addon._compactResetEvent = true
   pcall(Addon.RegisterEvent, Addon, "ADDON_LOADED", "OnCompactFrameAddon")

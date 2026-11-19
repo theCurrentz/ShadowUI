@@ -11,15 +11,21 @@
           ShadowUI:SaveEnemyCastBar()
   Notes: TargetSpellBarMixin:AdjustPosition and Target_Spellbar_AdjustPosition
          run again on aura and target changes. A saved place skips that
-         anchor. SetParent waits until combat ends. Fetched pitfall page
+         anchor. The replace is installed only while the account owns the
+         bar. Target of Target calls AdjustPosition before it compares a
+         secret health max, so an idle replace taints that compare.
+         SetParent waits until combat ends. Fetched pitfall page
          https://wowforeverguides.com/addons/pitfalls (build 69913 notes;
-         no cast-bar API there).
+         no cast-bar API there). Fetched UnitFrame.lua and TargetFrame.lua
+         (forever): UnitFrameHealthBar_Update line 814, TargetOfTargetMixin
+         :Update line 913.
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
 local originals = {}
 local hookedFor = {}
+local replaced = {}
 
 local function enemyBar()
   local bar = _G.TargetFrameSpellBar
@@ -69,6 +75,7 @@ local function remember(owner, key)
   end
   if hookedFor[orig] then
     owner[key] = hookedFor[orig]
+    replaced[#replaced + 1] = { owner, key }
     return
   end
   if originals[orig] and originals[orig] ~= orig then
@@ -84,6 +91,20 @@ local function remember(owner, key)
   originals[hooked] = orig
   hookedFor[orig] = hooked
   owner[key] = hooked
+  replaced[#replaced + 1] = { owner, key }
+end
+
+local function restoreAdjust()
+  for i = #replaced, 1, -1 do
+    local row = replaced[i]
+    local owner, key = row[1], row[2]
+    local current = owner[key]
+    local orig = current and originals[current]
+    if type(orig) == "function" then
+      owner[key] = orig
+    end
+  end
+  replaced = {}
 end
 
 function Addon:WatchEnemyCastBar()
@@ -385,14 +406,20 @@ function Addon:ApplyEnemyCastBar(frame)
   end
   self._enemyCastApplying = true
   local ok, err = pcall(function()
-    Addon:WatchEnemyCastBar()
     frame = frame or enemyBar()
+    local spec = Addon:EnemyCastBarSpec()
+    local owns = Addon._enemyCastUnlocked or spec
+    if owns then
+      Addon:WatchEnemyCastBar()
+    end
     if not frame then
+      if not owns then
+        restoreAdjust()
+      end
       return
     end
-    watchShow(frame)
-    local spec = Addon:EnemyCastBarSpec()
-    if Addon._enemyCastUnlocked or spec then
+    if owns then
+      watchShow(frame)
       if spec then
         park(frame, spec)
       end
@@ -404,6 +431,7 @@ function Addon:ApplyEnemyCastBar(frame)
     if frame._shadowUIEnemyParked then
       release(frame)
     end
+    restoreAdjust()
   end)
   self._enemyCastApplying = nil
   if not ok then
@@ -479,6 +507,5 @@ function Addon:ClearEnemyCastBar()
   if frame and frame._shadowUIEnemyParked then
     release(frame)
   end
+  restoreAdjust()
 end
-
-Addon:WatchEnemyCastBar()
