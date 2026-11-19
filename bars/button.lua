@@ -3,10 +3,10 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           A child frame above the button paints two rounded outer_slot rings.
-           Together they cover the IconFrame. The corners follow the icon mask,
-           so the rim does not bite the icon with a square. The Outer Edge is
-           a 6px Lorti drop shadow. Empty-slot art is dimmed.
+           A child frame above the button paints three rounded outer_slot rings.
+           Two rings left the IconFrame visible inside the stroke. The third
+           ring covers that frame. The corners follow the icon mask. The Outer
+           Edge is a 6px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -41,11 +41,11 @@ local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
 -- outer_slot.tga is 176px with an 8px rounded stroke. One ring is about 2px
--- on a slot and leaves the IconFrame visible. A second ring, inset by that
--- stroke, stacks the cover to about 4px and keeps the mask corner.
--- Square corner caps bit the ability art.
+-- on a slot. Two rings still left the IconFrame inside the stroke. A third
+-- ring, inset by the same stroke, covers that frame. Corners stay rounded.
 local RING_TEX = 176
 local RING_STROKE = 8
+local RING_COUNT = 3
 local DEFAULT_SLOT = 45
 local RIM_OUTSET = 0
 local ACTION_SHADOW_PAD = 6
@@ -795,10 +795,14 @@ local function paintSlotBorder(button, visible)
     end
   end
   local bw, bh = buttonSlotSize(button)
-  local outerW, outerH = bw + 2, bh + 2
+  local ringW, ringH = bw + 2, bh + 2
   local innerScale = (RING_TEX - RING_STROKE * 2) / RING_TEX
-  paintRoundedRing(cover, "shadowUIRingOuter", button, outerW, outerH)
-  paintRoundedRing(cover, "shadowUIRingInner", button, outerW * innerScale, outerH * innerScale)
+  local ringKeys = { "shadowUIRingOuter", "shadowUIRingInner", "shadowUIRingCore" }
+  for i = 1, RING_COUNT do
+    paintRoundedRing(cover, ringKeys[i], button, ringW, ringH)
+    ringW = ringW * innerScale
+    ringH = ringH * innerScale
+  end
   if visible then
     if cover.Show then
       cover:Show()

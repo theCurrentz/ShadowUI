@@ -1,7 +1,7 @@
 --[[
   Purpose: On Forever, skin Blizzard ActionButtons in place. Do not create
            LibActionButton Bars. Do not SetPoint, Hide, or EnableMouse on
-           those hosts.            Chrome is a 2px icon mask, two rounded outer_slot rings, and a
+           those hosts.            Chrome is a 2px icon mask, three rounded outer_slot rings, and a
            6px Lorti drop shadow. The rings cover the Blizzard frame. The
            corners follow the icon mask.
            Empty-slot art stays dimmed.

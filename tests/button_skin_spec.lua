@@ -4,7 +4,7 @@
 -- The icon must not fill the whole button or the chrome is covered.
 -- A Blizzard ActionButton keeps its native icon size, hover, checked,
 -- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
--- mask, IconFrame is silenced, two rounded outer_slot rings cover the frame,
+-- mask, IconFrame is silenced, three rounded outer_slot rings cover the frame,
 -- and a 6px Lorti drop outside that rim.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
@@ -738,6 +738,9 @@ assert(outerRing.r == 0 and outerRing.g == 0 and outerRing.b == 0,
 assert(outerRing.w == 42 and outerRing.h == 42, "the outer ring is the slot plus 2px")
 assert(innerRing and math.abs(innerRing.w - 42 * 160 / 176) < 0.01,
   "the inner ring stacks under the outer stroke")
+local coreRing = cover.shadowUIRingCore
+assert(coreRing and math.abs(coreRing.w - 42 * (160 / 176) * (160 / 176)) < 0.01,
+  "the core ring covers the IconFrame inside the stroke")
 assert(outerRing.points[1] and outerRing.points[1][1] == "CENTER",
   "the rounded rim is centered on the icon")
 blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
