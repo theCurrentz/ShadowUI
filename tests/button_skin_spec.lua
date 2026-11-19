@@ -4,8 +4,8 @@
 -- The icon must not fill the whole button or the chrome is covered.
 -- A Blizzard ActionButton keeps its native icon size, hover, checked,
 -- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
--- mask, IconFrame is buried under the icon and locked black, action_border
--- OVERLAY covers it, and the Outer Edge is the Lorti drop.
+-- mask, IconFrame is silenced, outer_slot OVERLAY (~1.1x) is the black border,
+-- and the Outer Edge is the Lorti drop.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
 -- Keybind Edit Mode hides slot Keybind labels unless a pickup is active.
@@ -638,6 +638,9 @@ end
 function blizz:GetWidth()
   return 40
 end
+function blizz:GetHeight()
+  return 40
+end
 function blizz:GetNormalTexture()
   return self.NormalTexture
 end
@@ -706,30 +709,31 @@ assert(blizz.shadowUISlotMask and blizz.shadowUISlotMask.texture:find("mask_slot
   "a Blizzard icon uses the 2px slot mask")
 assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowUISlotMask,
   "the slot mask is applied to the icon")
-assert(blizz.NormalTexture.r == 0 and blizz.NormalTexture.g == 0 and blizz.NormalTexture.b == 0,
-  "IconFrame is locked black")
-assert(blizz.NormalTexture.layer == "BACKGROUND",
-  "IconFrame is buried under the icon")
-assert(blizz.PushedTexture.r == 0 and blizz.PushedTexture.layer == "BACKGROUND",
-  "pressed IconFrame is buried and locked black")
+assert(blizz.NormalTexture.a == 0 and blizz.NormalTexture.hidden == true,
+  "IconFrame is silenced")
+assert(blizz.NormalTexture.texture == "" or blizz.NormalTexture.atlas == nil
+    or blizz.NormalTexture.atlas == "",
+  "IconFrame atlas is cleared")
+assert(blizz.PushedTexture.a == 0 and blizz.PushedTexture.hidden == true,
+  "pressed IconFrame is silenced")
 assert(blizz.FloatingBG.a == 0 and blizz.FloatingBG.hidden == true,
   "FloatingBG is cleared")
 assert(_G.ActionButton1NormalTexture2.a == 0 and _G.ActionButton1NormalTexture2.hidden == true,
   "NormalTexture2 is cleared")
 local slotBorder = blizz.shadowUISlotBorder
-assert(slotBorder and slotBorder.texture and slotBorder.texture:find("action_border", 1, true),
-  "the black border is the DarkMode action_border OVERLAY")
+assert(slotBorder and slotBorder.texture and slotBorder.texture:find("outer_slot", 1, true),
+  "the black border is the outer_slot OVERLAY")
 assert(slotBorder.r == 0 and slotBorder.g == 0 and slotBorder.b == 0 and slotBorder.a == 1,
   "the slot border is solid black")
-assert(slotBorder.points[1] and slotBorder.points[1][4] == -3,
-  "slot border pads 3px to cover IconFrame")
-assert(slotBorder.points[2] and slotBorder.points[2][4] == 3,
-  "slot border pads 3px on the bottom-right")
+assert(slotBorder.points[1] and slotBorder.points[1][1] == "CENTER",
+  "slot border is centered on the button")
+assert(slotBorder.w == 44 and slotBorder.h == 44,
+  "slot border scales ~1.1x from GetWidth when not secret")
 blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
-assert(blizz.NormalTexture.r == 0 and blizz.NormalTexture.layer == "BACKGROUND",
+assert(blizz.NormalTexture.a == 0 and blizz.NormalTexture.hidden == true,
   "SetAtlas cannot restore the silver IconFrame")
-assert(slotBorder.texture:find("action_border", 1, true),
-  "action_border stays after SetAtlas")
+assert(slotBorder.texture:find("outer_slot", 1, true),
+  "outer_slot stays after SetAtlas")
 local blizzOuter = blizz.shadowUIOuter
 assert(blizzOuter.backdrop and blizzOuter.backdrop.edgeFile:find("outer_shadow", 1, true)
   and not blizzOuter.backdrop.edgeFile:find("outer_slot", 1, true),

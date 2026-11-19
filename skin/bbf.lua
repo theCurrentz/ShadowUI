@@ -3,8 +3,11 @@
            That option is hidePrestigeBadge. It parents the player, target, and
            focus PvP icons onto a hidden frame. Writes to the key are dropped,
            and the checkbox cannot stay checked.
-  Deps: optional BetterBlizzFrames (BBF.HideFrames, BBF.LoadGUI)
-  Public: ShadowUI:KeepBlizzardPvpIcons()
+           Reskin action buttons after BBF DarkmodeFrames and ActionBarSlotArt.
+           BBF darkModeActionBars tints NormalTexture and restores the silver
+           IconFrame after ShadowUI skins.
+  Deps: optional BetterBlizzFrames (BBF.HideFrames, BBF.LoadGUI, BBF.DarkmodeFrames)
+  Public: ShadowUI:KeepBlizzardPvpIcons(), ShadowUI:KeepActionBarChrome()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
@@ -13,6 +16,8 @@ local KEY = "hidePrestigeBadge"
 local needRestore = false
 local hideWrapped = false
 local loadWrapped = false
+local darkModeWrapped = false
+local slotArtWrapped = false
 
 local lockMeta = {
   __index = function(_, key)
@@ -108,6 +113,35 @@ local function wrapLoad(BBF)
   end
 end
 
+local function reskinActionButtons()
+  if Addon.SkinBlizzardActionBars then
+    Addon:SkinBlizzardActionBars()
+  end
+end
+
+local function wrapActionBarChrome(BBF)
+  if type(BBF) ~= "table" or not hooksecurefunc then
+    return
+  end
+  if not darkModeWrapped and type(BBF.DarkmodeFrames) == "function" then
+    darkModeWrapped = true
+    hooksecurefunc(BBF, "DarkmodeFrames", reskinActionButtons)
+  end
+  if not slotArtWrapped and type(BBF.ActionBarSlotArt) == "function" then
+    slotArtWrapped = true
+    hooksecurefunc(BBF, "ActionBarSlotArt", reskinActionButtons)
+  end
+end
+
+function Addon:KeepActionBarChrome(event, name)
+  if event == "ADDON_LOADED" and name ~= "BetterBlizzFrames" then
+    return
+  end
+  local BBF = _G.BBF
+  wrapActionBarChrome(BBF)
+  reskinActionButtons()
+end
+
 function Addon:KeepBlizzardPvpIcons(event, name)
   if event == "ADDON_LOADED" and name ~= "BetterBlizzFrames" then
     return
@@ -118,6 +152,7 @@ function Addon:KeepBlizzardPvpIcons(event, name)
   local BBF = _G.BBF
   wrapHide(BBF)
   wrapLoad(BBF)
+  wrapActionBarChrome(BBF)
   local root = _G.BetterBlizzFrames
   if type(root) == "table" and root.guiLoaded then
     lockBoxes(root, {})
@@ -143,3 +178,5 @@ end
 
 pcall(Addon.RegisterEvent, Addon, "ADDON_LOADED", "KeepBlizzardPvpIcons")
 pcall(Addon.RegisterEvent, Addon, "PLAYER_LOGIN", "KeepBlizzardPvpIcons")
+pcall(Addon.RegisterEvent, Addon, "ADDON_LOADED", "KeepActionBarChrome")
+pcall(Addon.RegisterEvent, Addon, "PLAYER_LOGIN", "KeepActionBarChrome")
