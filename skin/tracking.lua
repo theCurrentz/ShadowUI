@@ -3,7 +3,8 @@
            Leave the Experience bar with Blizzard and give it a Lorti Outer Edge.
            Desaturate the frame, empty well, notches, and rested pip, then lock
            them to bar Darken. Do not tint the fill, hide notches, hide Status
-           Text, hide rested XP, or fade the bar.
+           Text, or hide rested XP. Fade owns idle alpha when the Experience
+           bar toggle is on.
   Deps: SecondaryStatusTrackingBarContainer; ReputationWatchBar fallback;
         MainStatusTrackingBarContainer; MainMenuExpBar fallback;
         ShadowUI:ApplyOuterChrome(); ShadowUI:LockVertex(); ShadowUI.DARKEN_BAR

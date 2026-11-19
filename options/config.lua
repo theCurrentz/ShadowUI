@@ -143,6 +143,8 @@ end
 local FADE_ELEMENTS = {
   { key = "stance", name = "Stance bar", order = 7,
     desc = "On: fade the Stance Bar. A child of a faded action bar already follows that bar." },
+  { key = "experience", name = "Experience bar", order = 7.5,
+    desc = "On: fade the Experience bar. Place, fill, Status Text, rested XP, and gain flashes stay with Blizzard. This does not call SetAlpha on StatusTrackingBarManager." },
   { key = "minimap", name = "Minimap", order = 8,
     desc = "On: fade the minimap cluster. Header widgets fade with the cluster." },
   { key = "chat", name = "Chat", order = 9, defaultOn = true,

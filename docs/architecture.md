@@ -30,7 +30,7 @@ ShadowUI/
     manager.lua                 ApplyBars skins Blizzard ActionButtons in place; does not hide default action hosts
   skin/
     chrome.lua                  Lorti outer edge; ParkFrame; ApplySkins; status-bar gradient helper
-    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay per element, including Bar 1–Bar 10; no SetAlpha on ActionButtons or MainMenuBar art
+    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay per element, including Bar 1–Bar 10 and the Experience bar; no SetAlpha on ActionButtons, MainMenuBar art, or StatusTrackingBarManager
     darken.lua                  Lorti SetVertexColor lock helper
     frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard
     windows.lua                 bags, character, vendor, XP art
@@ -206,7 +206,9 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   (or `SecondaryStatusTrackingBarContainer`) to `UIParent` at `TOP` with offset 0.
   The Experience bar stays with Blizzard. The fill, Status Text, rested XP, and gain flashes stay.
   ShadowUI desaturates the frame, the empty well, the notches, and the rested pip, then locks
-  them to bar Darken. ShadowUI gives that bar a Lorti Outer Edge. `MainMenuTrackingBar_Configure` would
+  them to bar Darken. ShadowUI gives that bar a Lorti Outer Edge. When the Experience bar Fade
+  toggle is on, Fade sets idle alpha on `MainStatusTrackingBarContainer` or `MainMenuExpBar`.
+  `StatusTrackingBarManager` is not SetAlpha'd. `MainMenuTrackingBar_Configure` would
   otherwise pin reputation to `MainMenuBar`.
 - **Chat fill stays on ChatFrame1.** Place and size stay with Blizzard Chat and
   Blizzard Edit Mode, including after reload. The fill is a bottom-left corner

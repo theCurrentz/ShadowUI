@@ -1,6 +1,7 @@
 --[[
   Purpose: One OnUpdate FadeDriver for Chat, Bars, the Micro Bar,
-           the Bag Bar, Details Windows, and the Fade toggles in /shadowui.
+           the Bag Bar, the Experience bar, Details Windows, and the Fade
+           toggles in /shadowui.
            Enter is a 0.017s bezier. Leave is 0.4s bezier. Account fadeDelay
            holds full alpha after hover, combat, or Edit Mode, then leave runs.
            Each Fade target can use those global values or its own idle and
@@ -482,6 +483,9 @@ local ELEMENT_FRAMES = {
   cast = { "PlayerCastingBarFrame", "CastingBarFrame" },
   extra = { "ExtraAbilityContainer", "ExtraActionBarFrame" },
   tracker = { "ObjectiveTrackerFrame", "QuestWatchFrame", "WatchFrame" },
+  -- StatusTrackingBarManager SetAlpha raises ADDON_ACTION_FORBIDDEN.
+  -- Fade the Experience bar container, or the classic bar, instead.
+  experience = { "MainStatusTrackingBarContainer", "MainMenuExpBar" },
 }
 
 local chromeHosts = {}

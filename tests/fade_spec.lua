@@ -209,6 +209,13 @@ _G.MinimapCluster = fakeFrame("MinimapCluster")
 _G.PartyMemberFrame1 = fakeFrame("PartyMemberFrame1")
 _G.EssentialCooldownViewer = fakeFrame("EssentialCooldownViewer")
 _G.StanceBar = fakeFrame("StanceBar")
+_G.MainStatusTrackingBarContainer = fakeFrame("MainStatusTrackingBarContainer")
+_G.MainMenuExpBar = fakeFrame("MainMenuExpBar")
+_G.StatusTrackingBarManager = fakeFrame("StatusTrackingBarManager")
+local trackingCalls = 0
+function _G.StatusTrackingBarManager:SetAlpha()
+  trackingCalls = trackingCalls + 1
+end
 function _G.StanceBar:GetParent()
   return _G.MainMenuBar
 end
@@ -224,6 +231,7 @@ local fadeChar = {
     cooldowns = true,
     stance = true,
     micro = true,
+    experience = true,
   },
 }
 function Addon:GetSettings()
@@ -249,13 +257,19 @@ assert(math.abs(_G.MinimapCluster.alpha - 0.2) < 0.001, "minimap fades")
 assert(math.abs(_G.PartyMemberFrame1.alpha - 0.2) < 0.001, "party frame fades")
 assert(math.abs(_G.EssentialCooldownViewer.alpha - 0.2) < 0.001, "cooldown viewer fades")
 assert(_G.StanceBar.alpha == 1, "a stance bar inside a faded action bar is not faded twice")
+assert(math.abs(_G.MainStatusTrackingBarContainer.alpha - 0.2) < 0.001, "experience bar fades")
+assert(math.abs(_G.MainMenuExpBar.alpha - 0.2) < 0.001, "classic experience bar fades")
+assert(trackingCalls == 0, "fade does not SetAlpha StatusTrackingBarManager")
 assert(math.abs(_G.MicroMenuContainer.alpha - 0.2) < 0.001, "micro toggle uses Fade idle")
 
 fadeChar.fades.bars = false
 fadeChar.fades.minimap = false
+fadeChar.fades.experience = false
 Addon:ApplyElementFades()
 assert(math.abs(_G.MainMenuBar.alpha - 1) < 0.001, "action bar toggle off restores the bar")
 assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "minimap toggle off restores the cluster")
+assert(math.abs(_G.MainStatusTrackingBarContainer.alpha - 1) < 0.001, "experience toggle off restores the bar")
+assert(trackingCalls == 0, "restoring the experience bar does not SetAlpha the manager")
 assert(math.abs(_G.StanceBar.alpha - 0.2) < 0.001, "stance toggle fades the stance bar on its own")
 assert(not Addon:FadeEnabled("player"), "a missing Fade toggle stays off")
 assert(Addon:FadeEnabled("chat", true), "Chat fade stays on until the toggle is off")
