@@ -1,11 +1,12 @@
 --[[
   Purpose: Dock the Blizzard reputation bar at the top of the screen.
            Leave the Experience bar with Blizzard and give it a Lorti Outer Edge.
-           Do not tint the fill, hide notches, hide Status Text, hide rested XP,
-           or fade the bar.
+           Desaturate the frame, empty well, notches, and rested pip, then lock
+           them to bar Darken. Do not tint the fill, hide notches, hide Status
+           Text, hide rested XP, or fade the bar.
   Deps: SecondaryStatusTrackingBarContainer; ReputationWatchBar fallback;
         MainStatusTrackingBarContainer; MainMenuExpBar fallback;
-        ShadowUI:ApplyOuterChrome()
+        ShadowUI:ApplyOuterChrome(); ShadowUI:LockVertex(); ShadowUI.DARKEN_BAR
   Public: ShadowUI:SkinTrackingBars()
 ]]
 
@@ -113,6 +114,137 @@ local function edgeXP(frame)
   end
 end
 
+-- Gold HUD art stays readable after desaturate. The fill atlas does not.
+local function shade(tex)
+  if not tex or not tex.SetVertexColor or not Addon.LockVertex or not Addon.DARKEN_BAR then
+    return
+  end
+  if tex.SetDesaturated and not tex._shadowUIXpShade and hooksecurefunc then
+    tex._shadowUIXpShade = true
+    local function keepGrey(self)
+      if self._shadowUIXpShading or not self.SetDesaturated then
+        return
+      end
+      self._shadowUIXpShading = true
+      self:SetDesaturated(true)
+      self._shadowUIXpShading = nil
+    end
+    hooksecurefunc(tex, "SetDesaturated", function(self, on)
+      if on then
+        return
+      end
+      keepGrey(self)
+    end)
+    if tex.SetAtlas then
+      hooksecurefunc(tex, "SetAtlas", keepGrey)
+    end
+    if tex.SetTexture then
+      hooksecurefunc(tex, "SetTexture", keepGrey)
+    end
+  end
+  if tex.SetDesaturated then
+    tex._shadowUIXpShading = true
+    tex:SetDesaturated(true)
+    tex._shadowUIXpShading = nil
+  end
+  Addon:LockVertex(tex, Addon.DARKEN_BAR)
+end
+
+local function isExperience(bar)
+  if type(bar) ~= "table" then
+    return false
+  end
+  if bar.isExpBar or bar.ExhaustionLevelFillBar then
+    return true
+  end
+  local name = bar.GetName and bar:GetName()
+  return name == "MainMenuExpBar"
+end
+
+local function shadeExperience(bar)
+  local status = bar.StatusBar
+  if status then
+    shade(status.Background)
+  end
+  local tick = bar.ExhaustionTick
+  if not tick then
+    return
+  end
+  shade(tick.Normal)
+  if tick.GetNormalTexture then
+    shade(tick:GetNormalTexture())
+  end
+end
+
+local function shadeDividers(container)
+  local pool = container.HorizontalDividersPool
+  if not pool or not pool.EnumerateActive then
+    return
+  end
+  for divider in pool:EnumerateActive() do
+    if type(divider) == "table" then
+      shade(divider.BarDividerTexture)
+    end
+  end
+end
+
+local function shadeClassicArt()
+  for i = 0, 3 do
+    shade(_G["MainMenuXPBarTexture" .. i])
+  end
+  for i = 1, 19 do
+    shade(_G["MainMenuXPBarDiv" .. i])
+  end
+  shade(_G.ExhaustionTickNormal)
+  local bar = _G.MainMenuExpBar
+  if not bar or not bar.GetRegions then
+    return
+  end
+  local fill = bar.GetStatusBarTexture and bar:GetStatusBarTexture()
+  for _, region in ipairs({ bar:GetRegions() }) do
+    if region ~= fill and region.SetVertexColor then
+      local skip = region.IsObjectType and not region:IsObjectType("Texture")
+      local name = region.GetName and region:GetName() or ""
+      if not skip and not name:find("ExhaustionLevelFillBar", 1, true)
+          and not name:find("Text", 1, true) then
+        shade(region)
+      end
+    end
+  end
+end
+
+local function shadeList(list)
+  if not list then
+    return
+  end
+  for i = 1, #list do
+    shade(list[i])
+  end
+end
+
+local function shadeXP(container)
+  if not container then
+    return
+  end
+  shade(container.BarFrameTexture)
+  shadeList(container.StandaloneTextures)
+  shadeList(container.MainMenuBarTextures)
+  shadeDividers(container)
+  watchMethod(container, "UpdateDividers")
+  local shown = container.GetShownBar and container:GetShownBar()
+  if isExperience(shown) then
+    shadeExperience(shown)
+  end
+  if type(container.bars) ~= "table" then
+    return
+  end
+  for _, bar in pairs(container.bars) do
+    if isExperience(bar) then
+      shadeExperience(bar)
+    end
+  end
+end
+
 function Addon:SkinTrackingBars()
   if self._skinTrackingThen then
     return
@@ -135,9 +267,14 @@ function Addon:SkinTrackingBars()
 
   if main then
     edgeXP(main)
+    shadeXP(main)
   elseif exp then
     edgeXP(exp)
+    if isExperience(exp) then
+      shadeExperience(exp)
+    end
   end
+  shadeClassicArt()
 
   if secondary and isShown(secondary) then
     place(secondary, UIParent, "TOP")

@@ -173,7 +173,7 @@ Minimal per-character state only:
 | Unit frames, raid, party, pet | Vertex color 0.05, 0.05, 0.05; color stays after Blizzard resets; Target Frame keeps native Status Text; rare-elite uses the Rare-Elite dragon; Threat Bar bubble tab on the portrait |
 | Window chrome (bags, character, vendor, bank, spellbook) | Vertex color 0.35, 0.35, 0.35; portraits stay native |
 | Bags | Parked. Files stay. Blizzard bag and bank windows stay. Darken still tints those windows. |
-| XP / reputation art | Experience bar stays with Blizzard; fill, notches, Status Text, and rested XP stay; Lorti Outer Edge on the bar; reputation art vertex color 0.2, 0.2, 0.2 |
+| XP / reputation art | Experience bar stays with Blizzard; fill, Status Text, rested XP, and gain flashes stay; frame, empty well, notches, and rested pip desaturate and lock to bar Darken 0.2; Lorti Outer Edge on the bar; reputation art vertex color 0.2, 0.2, 0.2 |
 | Buffs / debuffs | Player icons use a 0.07 zoom and hide their border; no Darken ring and no Outer Edge; unused slots stay empty; player BuffFrame and DebuffFrame keep Blizzard Edit Mode place; Target Frame, Target of Target, Focus, and party auras stay Blizzard |
 | Tooltips | Dark backdrop border |
 | Minimap | Square Forever cluster in place, 16px 0.05 Darken fade at 0.6 alpha instead of the compass, header Zone Text / Time / calendar / mail / tracking stay, World Layer on the bottom from Nova World Buffs, Time is Blizzard TimeManagerClockButton on the header (hover Time Info, click Stopwatch), mouse-wheel zoom and 5s auto zoom-out, Outer Edge; map-edge icons on the square path 10px outside the map and draggable |

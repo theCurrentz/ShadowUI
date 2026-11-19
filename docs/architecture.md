@@ -37,7 +37,7 @@ ShadowUI/
     auras.lua                   player buff and debuff 0.07 zoom, no border (BuffButton and BuffFrame.auraFrames)
     chat.lua                    parked General chat with Currentz fill
     micro.lua                   Micro menu stays; One Bag replaces the bag bar; Outer Edge on those borders
-    tracking.lua                reputation bar at screen top; Experience bar stays with Blizzard and gets a Lorti Outer Edge
+    tracking.lua                reputation bar at screen top; Experience bar stays with Blizzard, bar-Darken frame and well, Lorti Outer Edge
     minimap.lua                 Forever cluster in place: SexyMap square mask, Darken fade instead of the compass, square icon path, mouse-wheel zoom, auto zoom-out; header widgets stay; World Layer; draggable map-edge icons; `/shadowui` can restore the Blizzard map
     time.lua                    keep TimeManagerClockButton on the cluster header; hover Time Info; Blizzard Stopwatch; calendar stays
     details.lua                 parked Details! damage and threat charts
@@ -204,8 +204,9 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   pops ADDON_ACTION_FORBIDDEN. `ShapeshiftBarFrame`/`StanceBarFrame` stay shown.
 - **Reputation sits at screen top.** `SkinTrackingBars` parents `ReputationWatchBar`
   (or `SecondaryStatusTrackingBarContainer`) to `UIParent` at `TOP` with offset 0.
-  The Experience bar stays with Blizzard. The fill, notches, Status Text, and rested XP stay.
-  ShadowUI gives that bar a Lorti Outer Edge. `MainMenuTrackingBar_Configure` would
+  The Experience bar stays with Blizzard. The fill, Status Text, rested XP, and gain flashes stay.
+  ShadowUI desaturates the frame, the empty well, the notches, and the rested pip, then locks
+  them to bar Darken. ShadowUI gives that bar a Lorti Outer Edge. `MainMenuTrackingBar_Configure` would
   otherwise pin reputation to `MainMenuBar`.
 - **Chat and Details charts are parked.** `SkinChat` docks `ChatFrame1`
   at `BOTTOMLEFT` (36, 32) with fill `0,0,0,202/255` and font size 16.

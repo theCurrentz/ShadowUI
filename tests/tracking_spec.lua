@@ -1,5 +1,6 @@
 -- Reputation docks to UIParent TOP. The Experience bar stays with Blizzard:
 -- notches, Status Text, and rested XP stay. The fill stays Blizzard.
+-- The frame, empty well, notches, and rested pip desaturate and lock to bar Darken.
 -- The bar gets a Lorti Outer Edge.
 -- Run: lua tests/tracking_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -42,11 +43,15 @@ local function fakeTex(name)
   function tex:Show() self.hidden = false end
   function tex:SetAlpha(a) self.alpha = a end
   function tex:SetTexture(path) self.path = path end
+  function tex:SetAtlas(atlas) self.atlas = atlas end
   function tex:SetColorTexture(r, g, b, a)
     self.r, self.g, self.b, self.a = r, g, b, a or 1
   end
   function tex:SetVertexColor(r, g, b, a)
     self.r, self.g, self.b, self.a = r, g, b, a or 1
+  end
+  function tex:SetDesaturated(on)
+    self.desaturated = on and true or false
   end
   function tex:SetAllPoints(rel) self.all = rel end
   function tex:ClearAllPoints() self.points = {} end
@@ -153,6 +158,7 @@ end
 
 local blizzardParent = { name = "MainMenuBar" }
 local status = fakeBar("ExpStatusBar", true)
+status.Background = fakeTex("ExpBackground")
 local xpBorder = fakeTex("MainMenuXPBarTexture0")
 local xpDiv = fakeTex("MainMenuXPBarDiv1")
 _G.MainMenuXPBarTexture0 = xpBorder
@@ -161,6 +167,10 @@ _G.MainMenuXPBarDiv1 = xpDiv
 local rest = fakeTex("ExhaustionLevelFillBar")
 local tick = fakeBar("ExhaustionTick", true)
 local tickArt = fakeTex("ExhaustionTickNormal")
+local tickHover = fakeTex("ExhaustionTickHighlight")
+tick.Normal = tickArt
+tick.Highlight = tickHover
+_G.ExhaustionTickNormal = tickArt
 local overlayTick = fakeTex(nil)
 local overlayText = fakeFont()
 local expFrame = fakeBar("ExpStatusFrame", true)
@@ -177,11 +187,29 @@ end
 local main = fakeContainer("MainStatusTrackingBarContainer", true)
 main.parent = blizzardParent
 main.points = { { "BOTTOM", blizzardParent, "TOP", 0, 0 } }
+main.BarFrameTexture = fakeTex("XPBarFrame")
+local xpDivider = fakeTex("XPDivider")
+local divider = { BarDividerTexture = xpDivider }
+function main:UpdateDividers()
+  self.divUpdates = (self.divUpdates or 0) + 1
+end
+main.HorizontalDividersPool = {
+  EnumerateActive = function()
+    local i = 0
+    return function()
+      i = i + 1
+      if i == 1 then
+        return divider
+      end
+    end
+  end,
+}
 function main:GetShownBar()
   return expFrame
 end
 
 local secondary = fakeContainer("SecondaryStatusTrackingBarContainer", true)
+secondary.BarFrameTexture = fakeTex("RepBarFrame")
 _G.MainStatusTrackingBarContainer = main
 _G.SecondaryStatusTrackingBarContainer = secondary
 _G.StatusTrackingBarManager = fakeBar("StatusTrackingBarManager", true)
@@ -192,6 +220,7 @@ _G.ExhaustionTick = tick
 _G.ExhaustionLevelFillBar = rest
 
 assert(loadfile(root .. "skin/chrome.lua"))()
+assert(loadfile(root .. "skin/darken.lua"))()
 assert(loadfile(root .. "skin/tracking.lua"))()
 Addon:SkinTrackingBars()
 
@@ -236,6 +265,38 @@ assert(overlayText.alpha ~= 0, "XP Status Text stays visible")
 assert(not rest.hidden, "rested XP fill stays")
 assert(not tick.hidden, "ExhaustionTick stays")
 assert(not tickArt.hidden, "ExhaustionTick art stays")
+
+local function shaded(tex, msg)
+  assert(tex.desaturated == true, msg .. " desaturates")
+  assert(tex.r == 0.2 and tex.g == 0.2 and tex.b == 0.2, msg .. " locks to bar Darken")
+end
+
+shaded(main.BarFrameTexture, "XP frame")
+shaded(main.StandaloneTextures[1], "XP standalone art")
+shaded(main.MainMenuBarTextures[1], "XP MainMenuBar art")
+shaded(status.Background, "XP empty well")
+shaded(xpDivider, "XP notch")
+shaded(xpBorder, "classic XP border")
+shaded(xpDiv, "classic XP divider")
+shaded(tickArt, "rested pip")
+assert(tickHover.desaturated ~= true, "rested pip hover stays Blizzard")
+assert(rest.desaturated ~= true, "rested XP fill stays Blizzard")
+assert(status.fill.desaturated ~= true, "XP fill texture stays Blizzard")
+assert(status.fill.path == "Interface\\TargetingFrame\\UI-StatusBar",
+  "XP fill atlas stays Blizzard")
+assert(secondary.BarFrameTexture.desaturated ~= true, "reputation frame stays Blizzard")
+
+xpBorder:SetDesaturated(false)
+assert(xpBorder.desaturated == true, "Blizzard cannot restore XP border color")
+xpBorder:SetAtlas("UI-HUD-ExperienceBar-Frame")
+assert(xpBorder.desaturated == true, "SetAtlas keeps the XP border grey")
+xpBorder:SetVertexColor(1, 1, 1)
+shaded(xpBorder, "XP border after SetVertexColor")
+
+local fresh = fakeTex("freshDivider")
+divider.BarDividerTexture = fresh
+main:UpdateDividers()
+shaded(fresh, "notch after UpdateDividers")
 
 _G.MainStatusTrackingBarContainer = nil
 local classic = fakeBar("MainMenuExpBar", true)
