@@ -205,8 +205,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
 - **Reputation sits at screen top.** `SkinTrackingBars` parents `ReputationWatchBar`
   (or `SecondaryStatusTrackingBarContainer`) to `UIParent` at `TOP` with offset 0.
   The Experience bar stays with Blizzard. The fill, Status Text, rested XP, and gain flashes stay.
-  ShadowUI desaturates the frame, the empty well, the notches, and the rested pip, then locks
-  them to bar Darken. It does not shade Main Menu Bar textures or action button art. ShadowUI gives that bar a Lorti Outer Edge. When the Experience bar Fade
+  The frame stays Blizzard. ShadowUI gives that bar a Lorti Outer Edge and does not desaturate it or lock it to Darken. When the Experience bar Fade
   toggle is on, Fade sets idle alpha on `MainStatusTrackingBarContainer` or `MainMenuExpBar`.
   `StatusTrackingBarManager` is not SetAlpha'd. `MainMenuTrackingBar_Configure` would
   otherwise pin reputation to `MainMenuBar`.
@@ -216,7 +215,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   edge, font, font size, and outline. Shipped values keep the full gradient, a black
   fill, the client font at size 16, the client outline, input fill 0.7, and input
   Outer Edge 0.55. Atkinson Hyperlegible Next ships in `media/` for the readable
-  face. Its line box matches the em and the letters are condensed 15% so WoW does not stretch them. Links, tabs, and message fade stay. The fill stops at the
+  face. Its line box matches the em and the letters are about a third narrower so WoW does not stretch them. Links, tabs, and message fade stay. The fill stops at the
   window top so the tab row stays above it. The Social button and the tabs
   start on the left edge of the chat fill. The right side stays 4px in.
 - **Details charts are parked.** Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art
@@ -244,9 +243,8 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Player, Target, and Focus Frame Art use a border-shadow atlas (`media/frameart`). The border
   keeps its outer shadow. The inner shadow on the health and mana wells is gone, including
   elite, rare, rare-elite, minus, and no-level art.
-  Blizzard action buttons (including pet, stance, and override) keep the native icon size.
-  The IconMask stays. The rounded mask is removed, its texture is a full white square, and the mask is applied again.
-  Cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts stay native.
+  Blizzard action buttons (including pet, stance, and override) keep the native icon,
+  IconMask, cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts.
   `LockVertex` tints only the slot and pressed rim (0.05) and the empty-slot art (0.2).
   Action buttons that have a spell or item get a 4px black Outer Edge (`media/outer_shadow.tga`).
   Player buff and debuff icons use a 0.07 zoom and hide their border. They do not get a

@@ -1,7 +1,7 @@
 -- Reputation docks to UIParent TOP. The Experience bar stays with Blizzard:
 -- notches, Status Text, and rested XP stay. The fill stays Blizzard.
--- The frame, empty well, notches, and rested pip desaturate and lock to bar Darken.
--- Main Menu Bar textures and action button art stay with the action bar.
+-- The frame, fill, notches, Status Text, and rested XP stay Blizzard.
+-- The bar gets a Lorti Outer Edge. It does not desaturate or Darken.
 -- The bar gets a Lorti Outer Edge.
 -- Run: lua tests/tracking_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -267,39 +267,25 @@ assert(not rest.hidden, "rested XP fill stays")
 assert(not tick.hidden, "ExhaustionTick stays")
 assert(not tickArt.hidden, "ExhaustionTick art stays")
 
-local function shaded(tex, msg)
-  assert(tex.desaturated == true, msg .. " desaturates")
-  assert(tex.r == 0.2 and tex.g == 0.2 and tex.b == 0.2, msg .. " locks to bar Darken")
+local function staysBlizzard(tex, msg)
+  assert(tex.desaturated ~= true, msg .. " stays Blizzard color")
+  assert(tex.r == nil, msg .. " is not locked to Darken")
 end
 
-shaded(main.BarFrameTexture, "XP frame")
-assert(main.StandaloneTextures[1].desaturated ~= true,
-  "action bar standalone art stays with the action bar")
-assert(main.MainMenuBarTextures[1].desaturated ~= true,
-  "action bar MainMenuBar art stays with the action bar")
-shaded(status.Background, "XP empty well")
-shaded(xpDivider, "XP notch")
-shaded(xpBorder, "classic XP border")
-shaded(xpDiv, "classic XP divider")
-shaded(tickArt, "rested pip")
+staysBlizzard(main.BarFrameTexture, "XP frame")
+staysBlizzard(main.StandaloneTextures[1], "XP standalone art")
+staysBlizzard(main.MainMenuBarTextures[1], "XP MainMenuBar art")
+staysBlizzard(status.Background, "XP empty well")
+staysBlizzard(xpDivider, "XP notch")
+staysBlizzard(xpBorder, "classic XP border")
+staysBlizzard(xpDiv, "classic XP divider")
+staysBlizzard(tickArt, "rested pip")
 assert(tickHover.desaturated ~= true, "rested pip hover stays Blizzard")
 assert(rest.desaturated ~= true, "rested XP fill stays Blizzard")
 assert(status.fill.desaturated ~= true, "XP fill texture stays Blizzard")
 assert(status.fill.path == "Interface\\TargetingFrame\\UI-StatusBar",
   "XP fill atlas stays Blizzard")
 assert(secondary.BarFrameTexture.desaturated ~= true, "reputation frame stays Blizzard")
-
-xpBorder:SetDesaturated(false)
-assert(xpBorder.desaturated == true, "Blizzard cannot restore XP border color")
-xpBorder:SetAtlas("UI-HUD-ExperienceBar-Frame")
-assert(xpBorder.desaturated == true, "SetAtlas keeps the XP border grey")
-xpBorder:SetVertexColor(1, 1, 1)
-shaded(xpBorder, "XP border after SetVertexColor")
-
-local fresh = fakeTex("freshDivider")
-divider.BarDividerTexture = fresh
-main:UpdateDividers()
-shaded(fresh, "notch after UpdateDividers")
 
 _G.MainStatusTrackingBarContainer = nil
 local classic = fakeBar("MainMenuExpBar", true)
@@ -315,6 +301,6 @@ assert(classic.shadowUIMeter == nil, "Classic Experience bar fill stays Blizzard
 assert(classic.shadowUIOuter, "Classic Experience bar keeps a Lorti Outer Edge")
 assert(classic.shadowUIOuter.backdrop.edgeFile:find("outer_shadow", 1, true),
   "Classic Outer Edge uses the Lorti shadow texture")
-assert(actionRim.desaturated ~= true, "an action button rim on the Experience bar stays with the action bar")
+assert(actionRim.desaturated ~= true, "an action button rim stays with the action bar")
 
 print("tracking_spec OK")

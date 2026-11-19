@@ -147,7 +147,7 @@ Minimal per-character state only:
 ### Visual button rules
 
 - Action Slot Lock: click uses the action. Shift-drag moves a spell or item and does not use the action. A pickup shows every standard Bar and empty Action Slot as a drop target, including each Keybind label.
-- Square Blizzard ability icons (no zoom; the IconMask stays, the rounded mask is removed, and a full white square mask is applied again) with a Lorti-dark rim (0.05, 0.05, 0.05) and a 4px black outer edge; every Blizzard effect stays fully visible
+- Native Blizzard ability icons (no zoom, Blizzard icon mask kept) with a Lorti-dark rim (0.05, 0.05, 0.05) and a 4px black outer edge; every Blizzard effect stays fully visible
 - No margin between buttons (button frames abut; icons do not)
 - Bar backdrop: none. An Action Slot with no spell, macro, or item stays hidden, including its Keybind label, except during Keybind Edit Mode or a pickup (slots and Keybind labels both show).
 
@@ -169,11 +169,11 @@ Minimal per-character state only:
 
 | Element | Treatment |
 |---------|-----------|
-| Action bars (Blizzard) | No bar fill; 0.05 Darken rim on each Blizzard slot and 0.2 on empty-slot art; native icon size, a full white square IconMask, cooldown swipe, hover and checked glows, attack Flash, equipped border, and proc, cast, and interrupt effects; empty Action Slots stay hidden, including Keybind labels, except during Keybind Edit Mode or a Shift-drag pickup; 4px black outer edge on bound slots and on empty slots while a pickup is active; Keybind labels show on those empty slots while a pickup is active; gold thick-outlined uppercase Keybind labels at size 16; pale lime outlined item counts at size 15, inset inside the slot |
+| Action bars (Blizzard) | No bar fill; 0.05 Darken rim on each Blizzard slot and 0.2 on empty-slot art; native icon, IconMask, cooldown swipe, hover and checked glows, attack Flash, equipped border, and proc, cast, and interrupt effects; empty Action Slots stay hidden, including Keybind labels, except during Keybind Edit Mode or a Shift-drag pickup; 4px black outer edge on bound slots and on empty slots while a pickup is active; Keybind labels show on those empty slots while a pickup is active; gold thick-outlined uppercase Keybind labels at size 16; pale lime outlined item counts at size 15, inset inside the slot |
 | Unit frames, raid, party, pet | Vertex color 0.05, 0.05, 0.05; color stays after Blizzard resets; Target Frame keeps native Status Text; rare-elite uses the Rare-Elite dragon; Threat Bar bubble tab on the portrait |
 | Window chrome (bags, character, vendor, bank, spellbook) | Vertex color 0.35, 0.35, 0.35; portraits stay native |
 | Bags | Parked. Files stay. Blizzard bag and bank windows stay. Darken still tints those windows. |
-| XP / reputation art | Experience bar stays with Blizzard; fill, Status Text, rested XP, and gain flashes stay; frame, empty well, notches, and rested pip desaturate and lock to bar Darken 0.2; Lorti Outer Edge on the bar; reputation art vertex color 0.2, 0.2, 0.2 |
+| XP / reputation art | Experience bar stays with Blizzard; fill, Status Text, rested XP, gain flashes, and the frame stay Blizzard; Lorti Outer Edge on the bar; the bar is not desaturated and is not locked to Darken; reputation art vertex color 0.2, 0.2, 0.2 |
 | Buffs / debuffs | Player icons use a 0.07 zoom and hide their border; no Darken ring and no Outer Edge; unused slots stay empty; player BuffFrame and DebuffFrame keep Blizzard Edit Mode place; Target Frame, Target of Target, Focus, and party auras stay Blizzard |
 | Tooltips | Dark backdrop border |
 | Minimap | Square Forever cluster in place, 16px 0.05 Darken fade at 0.6 alpha instead of the compass, header Zone Text / Time / calendar / mail / tracking stay, World Layer on the bottom from Nova World Buffs, Time is Blizzard TimeManagerClockButton on the header (hover Time Info, click Stopwatch), mouse-wheel zoom and 5s auto zoom-out, Outer Edge; map-edge icons on the square path 10px outside the map and draggable |
