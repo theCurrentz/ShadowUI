@@ -1,8 +1,6 @@
 --[[
-  Purpose: Fill General chat with a bottom-left corner alpha gradient. Fade the
-           background only. After 20s with no mouse or edit-box use, slow-fade
-           to idle. Messages in every chat window more than 1 minute stale fade
-           to invisible until mouse or edit-box use. Size stays with
+  Purpose: Fill General chat with a bottom-left corner alpha gradient. The
+           fill stays visible. Messages stay visible. Size stays with
            Blizzard Chat / Edit Mode. /shadowui Chat sets fill darkness,
            gradient, font, size, outline, input fill, and input edge.
            The fill stops at the window top so the tab row stays above it.
@@ -10,7 +8,7 @@
            12px in so that edge is flush. Login and a window resize keep it.
            The Social button and the tabs share one row. That row starts
            on the left edge of the chat fill.
-  Deps: Blizzard chat frames; ShadowUI:RegisterFadeHost()
+  Deps: Blizzard chat frames
   Public: ShadowUI:SkinChat()
 ]]
 
@@ -26,11 +24,7 @@ local FONT_FLAGS = {
   outline = "OUTLINE",
   thick = "THICKOUTLINE",
 }
-local IDLE = 0.92
 local ACTIVE = 1
-local LINGER = 20
-local LEAVE = 2.5
-local MESSAGE_STALE = 60
 local INNER_PAD = 12
 local EDIT_ALPHA = 0.7
 local EDIT_SHADOW = 0.55
@@ -722,93 +716,11 @@ local function forEachChatFrame(fn)
   end
 end
 
-local function applyMessageFade(chat)
-  if not chat then
-    return
-  end
-  if chat.SetTimeVisible then
-    chat:SetTimeVisible(MESSAGE_STALE)
-  end
-  if chat.SetFadeDuration then
-    chat:SetFadeDuration(LEAVE)
-  end
-  if chat.SetFading then
-    chat:SetFading(true)
-  end
-  if not chat._shadowUIMessageFade then
-    chat._shadowUIMessageFade = true
-    if chat.AtBottom and chat.ScrollToBottom and chat:AtBottom() then
-      chat:ScrollToBottom()
-    elseif chat.GetScrollOffset and chat.SetScrollOffset then
-      chat:SetScrollOffset(chat:GetScrollOffset())
-    end
-  end
-end
-
-local function revealMessages(chat)
-  applyMessageFade(chat)
-  if chat and chat.ResetAllFadeTimes then
-    chat:ResetAllFadeTimes()
-  end
-end
-
-local function revealAllMessages()
-  forEachChatFrame(revealMessages)
-end
-
-local function hookChat(chat, zen)
-  if chat._shadowUIFadeHook or not chat.HookScript then
-    return
-  end
-  chat._shadowUIFadeHook = true
-  if chat.EnableMouse then
-    chat:EnableMouse(true)
-  end
-  chat:HookScript("OnEnter", function()
-    revealMessages(chat)
-    if zen then
-      Addon:SetFadeMouseOver(chat, true)
-    end
-  end)
-  chat:HookScript("OnLeave", function()
-    if not zen then
-      return
-    end
-    local edit = _G.ChatFrame1EditBox or chat.editBox
-    if edit and edit.IsShown and edit:IsShown() then
-      return
-    end
-    Addon:SetFadeMouseOver(chat, false)
-  end)
-  chat:HookScript("OnMouseDown", function()
-    revealMessages(chat)
-    if zen then
-      Addon:SetFadeMouseOver(chat, true)
-    end
-  end)
-  if not zen then
-    return
-  end
-  local edit = _G.ChatFrame1EditBox or chat.editBox
-  if edit and edit.HookScript then
-    edit:HookScript("OnShow", function()
-      revealAllMessages()
-      Addon:SetFadeMouseOver(chat, true)
-    end)
-    edit:HookScript("OnHide", function()
-      if chat.IsMouseOver and chat:IsMouseOver() then
-        return
-      end
-      Addon:SetFadeMouseOver(chat, false)
-    end)
-  end
-end
-
 local function watchNewChatWindows()
-  if Addon._chatMessageFadeHook or not hooksecurefunc then
+  if Addon._chatWindowHook or not hooksecurefunc then
     return
   end
-  Addon._chatMessageFadeHook = true
+  Addon._chatWindowHook = true
   if FCF_OpenTemporaryWindow then
     hooksecurefunc("FCF_OpenTemporaryWindow", function()
       Addon:SkinChat()
@@ -847,48 +759,15 @@ function Addon:SkinChat()
   local edit = skinEditBox(chat)
   watchBackgroundAnchors()
   local fade, flat = ensureFade(chat, edit)
-  local fadeOn = true
-  if self.FadeEnabled then
-    fadeOn = self:FadeEnabled("chat", true)
+  if self.UnregisterFadeHost then
+    self:UnregisterFadeHost(chat)
   end
+  setWashAlpha(fade, flat, ACTIVE)
   forEachChatFrame(function(frame)
     applyChatFont(frame)
-    if fadeOn then
-      applyMessageFade(frame)
-    elseif frame.SetFading then
+    if frame.SetFading then
       frame:SetFading(false)
     end
-    hookChat(frame, frame == chat)
   end)
   watchNewChatWindows()
-  if not fadeOn then
-    if self.UnregisterFadeHost then
-      self:UnregisterFadeHost(chat)
-    end
-    setWashAlpha(fade, flat, ACTIVE)
-    return
-  end
-  if fade and self.RegisterFadeHost then
-    local idle = IDLE
-    local delay = LINGER
-    local leave = LEAVE
-    if self.FadeIdleAlpha then
-      idle = self:FadeIdleAlpha("chat")
-      delay = self:FadeDelay("chat")
-      if self.FadeUsesGlobal and self:FadeUsesGlobal("chat") then
-        leave = nil
-      end
-    end
-    self:RegisterFadeHost({
-      frame = chat,
-      idleAlpha = idle,
-      activeAlpha = ACTIVE,
-      delay = delay,
-      leaveDur = leave,
-      useForced = false,
-      setAlpha = function(alpha)
-        setWashAlpha(fade, flat, alpha)
-      end,
-    })
-  end
 end

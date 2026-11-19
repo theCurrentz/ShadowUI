@@ -3,8 +3,8 @@
 -- driver is off when every host is at rest. Character fadeDelay holds full
 -- alpha after the pointer leaves, then the 0.4s leave runs. A polled micro menu or bag bar
 -- keeps the driver on, and a button under the pointer counts as hover. Per-Bar
--- fadeIdle and the micro menu and bag bar microFadeIdle register as hosts. Empty
--- Action Slots stay at alpha 0.
+-- fadeIdle and the micro menu and bag bar microFadeIdle register as hosts.
+-- Fade settings do not replace those idles. Empty Action Slots stay at alpha 0.
 -- Run: lua tests/fade_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -94,7 +94,7 @@ assert(math.abs(delayed.alpha - 0.35) < 0.001, "after delay, leave reaches idle 
 _G.InCombatLockdown = function() return true end
 Addon:WakeFadeDriver()
 Addon:TickFade(0.6)
-assert(math.abs(delayed.alpha - 0.35) < 0.001, "Chat fade does not use combat")
+assert(math.abs(delayed.alpha - 0.35) < 0.001, "a host that ignores combat stays at idle")
 _G.InCombatLockdown = function() return false end
 
 local combat = fakeFrame("bar2")
@@ -208,6 +208,11 @@ _G.DebuffFrame = fakeFrame("DebuffFrame")
 _G.MinimapCluster = fakeFrame("MinimapCluster")
 _G.PartyMemberFrame1 = fakeFrame("PartyMemberFrame1")
 _G.EssentialCooldownViewer = fakeFrame("EssentialCooldownViewer")
+_G.TargetFrame = fakeFrame("TargetFrame")
+_G.FocusFrame = fakeFrame("FocusFrame")
+_G.PlayerCastingBarFrame = fakeFrame("PlayerCastingBarFrame")
+_G.ExtraActionBarFrame = fakeFrame("ExtraActionBarFrame")
+_G.ObjectiveTrackerFrame = fakeFrame("ObjectiveTrackerFrame")
 _G.StanceBar = fakeFrame("StanceBar")
 _G.MainStatusTrackingBarContainer = fakeFrame("MainStatusTrackingBarContainer")
 _G.MainMenuExpBar = fakeFrame("MainMenuExpBar")
@@ -225,13 +230,23 @@ local fadeChar = {
   fadeIdle = 0.2,
   fades = {
     bars = true,
+    bar1 = true,
     buffs = true,
     minimap = true,
     party = true,
     cooldowns = true,
+    target = true,
+    focus = true,
+    cast = true,
+    extra = true,
+    tracker = true,
     stance = true,
     micro = true,
     experience = true,
+  },
+  fadeElements = {
+    bar1 = { useGlobal = false, idle = 0.15, delay = 0 },
+    micro = { useGlobal = false, idle = 0.1, delay = 4 },
   },
 }
 function Addon:GetSettings()
@@ -245,22 +260,27 @@ Addon:ApplyChromeFades({
   },
 })
 Addon:TickFade(0.6)
-assert(math.abs(bar1.alpha - 0.2) < 0.001, "Action bar toggle uses Fade idle")
-assert(math.abs(bar2.alpha - 0.2) < 0.001, "Action bar toggle fades a bar whose Layout idle is 1")
-assert(math.abs(_G.MainMenuBar.alpha - 0.2) < 0.001, "main bar frame fades")
-assert(math.abs(_G.MultiBarBottomLeft.alpha - 0.2) < 0.001, "bottom-left bar fades")
+assert(math.abs(bar1.alpha - 0.25) < 0.001, "Bar 1 keeps its Layout fadeIdle")
+assert(math.abs(bar2.alpha - 1) < 0.001, "Bar 2 keeps its Layout fadeIdle")
+assert(_G.MainMenuBar.alpha == 1, "Fade settings do not fade the main bar")
+assert(_G.MultiBarBottomLeft.alpha == 1, "Fade settings do not fade the bottom-left bar")
 assert(artCalls == 0, "fade does not SetAlpha MainMenuBar art")
 assert(buttonCalls == 0, "fade does not SetAlpha an ActionButton")
 assert(math.abs(_G.BuffFrame.alpha - 0.2) < 0.001, "buffs fade")
 assert(math.abs(_G.DebuffFrame.alpha - 0.2) < 0.001, "debuffs fade")
 assert(math.abs(_G.MinimapCluster.alpha - 0.2) < 0.001, "minimap fades")
-assert(math.abs(_G.PartyMemberFrame1.alpha - 0.2) < 0.001, "party frame fades")
-assert(math.abs(_G.EssentialCooldownViewer.alpha - 0.2) < 0.001, "cooldown viewer fades")
-assert(_G.StanceBar.alpha == 1, "a stance bar inside a faded action bar is not faded twice")
+assert(_G.PartyMemberFrame1.alpha == 1, "party frames stay visible")
+assert(_G.EssentialCooldownViewer.alpha == 1, "cooldown viewers stay visible")
+assert(_G.TargetFrame.alpha == 1, "the Target Frame stays visible")
+assert(_G.FocusFrame.alpha == 1, "the Focus Frame stays visible")
+assert(_G.PlayerCastingBarFrame.alpha == 1, "the cast bar stays visible")
+assert(_G.ExtraActionBarFrame.alpha == 1, "the Extra Action Button stays visible")
+assert(_G.ObjectiveTrackerFrame.alpha == 1, "the objective tracker stays visible")
+assert(math.abs(_G.StanceBar.alpha - 0.2) < 0.001, "the stance bar fades on its own")
 assert(math.abs(_G.MainStatusTrackingBarContainer.alpha - 0.2) < 0.001, "experience bar fades")
 assert(math.abs(_G.MainMenuExpBar.alpha - 0.2) < 0.001, "classic experience bar fades")
 assert(trackingCalls == 0, "fade does not SetAlpha StatusTrackingBarManager")
-assert(math.abs(_G.MicroMenuContainer.alpha - 0.2) < 0.001, "micro toggle uses Fade idle")
+assert(math.abs(_G.MicroMenuContainer.alpha - 0.5) < 0.001, "micro bar keeps Micro and bag fade idle")
 
 fadeChar.fades.bars = false
 fadeChar.fades.minimap = false
@@ -270,9 +290,9 @@ assert(math.abs(_G.MainMenuBar.alpha - 1) < 0.001, "action bar toggle off restor
 assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "minimap toggle off restores the cluster")
 assert(math.abs(_G.MainStatusTrackingBarContainer.alpha - 1) < 0.001, "experience toggle off restores the bar")
 assert(trackingCalls == 0, "restoring the experience bar does not SetAlpha the manager")
-assert(math.abs(_G.StanceBar.alpha - 0.2) < 0.001, "stance toggle fades the stance bar on its own")
+assert(math.abs(_G.StanceBar.alpha - 0.2) < 0.001, "stance toggle keeps the stance bar faded")
 assert(not Addon:FadeEnabled("player"), "a missing Fade toggle stays off")
-assert(Addon:FadeEnabled("chat", true), "Chat fade stays on until the toggle is off")
+assert(not Addon:FadeEnabled("chat"), "Chat has no Fade toggle")
 
 fadeChar.fadeDelay = 2
 fadeChar.fades.buffs = true
@@ -335,7 +355,7 @@ fadeChar.fadeElements.bar1 = { useGlobal = false, idle = 0.15, delay = 0 }
 Addon:ApplyBarFades({
   layout = {
     bar1 = { fadeIdle = 1 },
-    bar2 = { fadeIdle = 1 },
+    bar2 = { fadeIdle = 0.4 },
   },
 })
 Addon:ApplyElementFades()
@@ -344,9 +364,9 @@ Addon:SetFadeMouseOver(bar2, false)
 _G.MainMenuBar.mouseOver = false
 _G.MultiBarBottomLeft.mouseOver = false
 Addon:TickFade(0.4)
-assert(math.abs(bar1.alpha - 0.15) < 0.001, "Bar 1 uses its own idle")
-assert(math.abs(_G.MainMenuBar.alpha - 0.15) < 0.001, "the main bar follows Bar 1")
-assert(math.abs(bar2.alpha - 0.2) < 0.001, "Bar 2 keeps Fade idle")
-assert(math.abs(_G.MultiBarBottomLeft.alpha - 0.2) < 0.001, "the bottom-left bar follows Bar 2")
+assert(math.abs(bar1.alpha - 1) < 0.001, "Bar 1 ignores Fade idle")
+assert(_G.MainMenuBar.alpha == 1, "the main bar ignores Fade idle")
+assert(math.abs(bar2.alpha - 0.4) < 0.001, "Bar 2 keeps Layout fade idle")
+assert(_G.MultiBarBottomLeft.alpha == 1, "the bottom-left bar ignores Fade idle")
 
 print("fade_spec OK")

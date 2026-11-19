@@ -45,7 +45,6 @@ local ACCOUNT_DEFAULTS = {
     fadeDelay = 0,
     fadeElements = {},
     fades = {
-      chat = true,
       details = true,
     },
     minimapIcons = {},

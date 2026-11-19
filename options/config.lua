@@ -108,7 +108,7 @@ local function usesGlobal(key)
   if type(row) == "table" and row.useGlobal ~= nil then
     return row.useGlobal and true or false
   end
-  return key ~= "chat" and key ~= "details"
+  return key ~= "details"
 end
 
 local function ensureFadeElement(key)
@@ -124,9 +124,6 @@ local function ensureFadeElement(key)
 end
 
 local function ownIdle(key)
-  if key == "chat" then
-    return 0.92
-  end
   if key == "details" then
     return 0.35
   end
@@ -134,7 +131,7 @@ local function ownIdle(key)
 end
 
 local function ownDelay(key)
-  if key == "chat" or key == "details" then
+  if key == "details" then
     return 20
   end
   return nil
@@ -142,35 +139,17 @@ end
 
 local FADE_ELEMENTS = {
   { key = "stance", name = "Stance bar", order = 7,
-    desc = "On: fade the Stance Bar. A child of a faded action bar already follows that bar." },
+    desc = "On: fade the Stance Bar." },
   { key = "experience", name = "Experience bar", order = 7.5,
     desc = "On: fade the Experience bar. Place, fill, Status Text, rested XP, and gain flashes stay with Blizzard. This does not call SetAlpha on StatusTrackingBarManager." },
   { key = "minimap", name = "Minimap", order = 8,
     desc = "On: fade the minimap cluster. Header widgets fade with the cluster." },
-  { key = "chat", name = "Chat", order = 9, defaultOn = true,
-    desc = "On: fade the chat background, and fade messages after 1 minute. Off: keep the fill and the text visible. Combat does not raise chat." },
   { key = "buffs", name = "Buffs and debuffs", order = 10,
     desc = "On: fade player buffs and debuffs. Place stays with Blizzard." },
-  { key = "cooldowns", name = "Cooldown manager", order = 11,
-    desc = "On: fade the Blizzard cooldown viewers when those frames exist." },
-  { key = "party", name = "Party frames", order = 12,
-    desc = "On: fade party frames. A frame inside another faded frame is not faded twice." },
   { key = "player", name = "Player frame", order = 13,
     desc = "On: fade the Player Frame." },
-  { key = "target", name = "Target frame", order = 14,
-    desc = "On: fade the Target Frame and Target of Target." },
-  { key = "focus", name = "Focus frame", order = 15,
-    desc = "On: fade the Focus Frame and Focus Target." },
   { key = "pet", name = "Pet frame", order = 16,
     desc = "On: fade the Pet Frame." },
-  { key = "cast", name = "Cast bar", order = 17,
-    desc = "On: fade the Blizzard cast bar." },
-  { key = "extra", name = "Extra action button", order = 18,
-    desc = "On: fade the Extra Action Button bar." },
-  { key = "tracker", name = "Objective tracker", order = 19,
-    desc = "On: fade the objective tracker." },
-  { key = "micro", name = "Micro menu and bags", order = 20,
-    desc = "On: fade the micro menu and bag bar. Off: use Micro and bag fade idle in General." },
   { key = "details", name = "Details windows", order = 21, defaultOn = true,
     desc = "On: fade Details windows. Off: keep those windows visible." },
 }
@@ -341,7 +320,7 @@ local options = {
       args = {
         about = {
           type = "description", order = 0,
-          name = "Fill, gradient, font, and input chrome for chat text. Place and window size stay with Blizzard Chat. Links, tabs, and message fade stay.",
+          name = "Fill, gradient, font, and input chrome for chat text. Place and window size stay with Blizzard Chat. Links and tabs stay. The fill stays visible.",
         },
         chatDarkness = unitSlider(
           "chatDarkness", "Fill darkness", 1,
@@ -503,15 +482,6 @@ local function addFadeSpec(spec)
   }
 end
 
-for i = 1, 10 do
-  local order = 2 + (i - 1) * 0.4
-  addFadeSpec({
-    key = "bar" .. i,
-    name = "Bar " .. i,
-    order = order,
-    desc = "On: fade Bar " .. i .. ". This does not call SetAlpha on a Blizzard ActionButton or on Main Menu Bar art.",
-  })
-end
 for _, spec in ipairs(FADE_ELEMENTS) do
   addFadeSpec(spec)
 end

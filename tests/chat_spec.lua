@@ -1,7 +1,5 @@
--- General chat fill sits on the left screen edge. Fill is a bottom-left
--- background fades after 20s with no mouse or edit-box use. Messages
--- more than 1 minute stale fade to invisible until the frame is used.
--- Size stays with Blizzard Chat.
+-- General chat fill sits on the left screen edge. The fill stays visible.
+-- Messages stay visible. Size stays with Blizzard Chat.
 -- Run: lua tests/chat_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -413,7 +411,7 @@ assert(_G.ChatFrame1EditBoxLeft.shown == false, "Blizzard chat input left art st
 assert(_G.ChatFrame1EditBoxMid.shown == false, "Blizzard chat input mid art stays hidden")
 assert(_G.ChatFrame1EditBoxRight.shown == false, "Blizzard chat input right art stays hidden")
 assert(edit.fontSize == 16, "chat input font size matches chat")
-assert(math.abs(fade.a - 0.92) < 0.001, "chat fill starts at idle alpha")
+assert(math.abs(fade.a - 1) < 0.001, "chat fill stays fully visible")
 assert(chat.alpha == 1, "chat text does not fade with the background")
 assert(chat.clamped == true, "chat stays clamped to the screen")
 assert(chat.clampInsets[1] == 35 and chat.clampInsets[2] == -35
@@ -446,13 +444,12 @@ assert(chat.buttonFrame.shown == false and chat.buttonFrame.mouse == false,
   "chat button frame does not keep an invisible left margin")
 assert(chat.resizeButton.shown == false and chat.resizeButton.mouse == false,
   "chat resize grip does not keep an invisible corner margin")
-assert(chat.fading == true, "stale chat messages fade when the frame is idle")
-assert(chat.timeVisible == 60, "chat messages fade after 1 minute")
-assert(math.abs(chat.fadeDuration - 2.5) < 0.001, "chat messages fade out over the leave duration")
-assert(chat.scrollToBottom == 1, "existing chat lines pick up the 1 minute fade")
-assert(_G.ChatFrame2.fading == true, "Combat Log messages fade after 1 minute")
-assert(_G.ChatFrame2.timeVisible == 60, "Combat Log uses the same stale time")
-assert(_G.ChatFrame2.scrollToBottom == 1, "existing Combat Log lines pick up the 1 minute fade")
+assert(chat.fading == false, "chat messages stay visible")
+assert(chat.timeVisible == nil, "chat does not set a message fade time")
+assert(chat.fadeDuration == nil, "chat does not set a message fade duration")
+assert(chat.scrollToBottom == nil, "SkinChat does not scroll chat for a message fade")
+assert(_G.ChatFrame2.fading == false, "Combat Log messages stay visible")
+assert(chat.scripts.OnEnter == nil, "chat does not hook hover for a fade")
 assert(chat.points[#chat.points][1] == "BOTTOMLEFT"
   and chat.points[#chat.points][2] == _G.UIParent
   and chat.points[#chat.points][3] == "BOTTOMLEFT"
@@ -496,70 +493,21 @@ Addon:SkinChat()
 assert(chat.points[#chat.points][4] == 12 and chat.points[#chat.points][5] == 80,
   "later SkinChat keeps the corner and the vertical place")
 assert(chat.width == 400 and chat.height == 200, "later SkinChat must keep the Edit Mode size")
-assert(chat.scrollToBottom == 1, "later SkinChat must not re-scroll chat")
-assert(chat.fading == true, "later SkinChat keeps message fade on")
+assert(chat.scrollToBottom == nil, "later SkinChat does not scroll chat")
+assert(chat.fading == false, "later SkinChat keeps messages visible")
 
 chat.userPlaced = false
 Addon:SkinChat()
 assert(chat.width == 400 and chat.height == 200, "reload SkinChat must keep Blizzard Chat size")
 
-chat.mouseOver = true
-Addon:SkinChat()
-assert(chat.fading == true, "SkinChat does not disable fade while the mouse is over chat")
-chat.mouseOver = false
-
-for _, fn in ipairs(chat.scripts.OnEnter) do
-  fn(chat)
-end
-Addon:TickFade(0.6)
-assert(math.abs(fade.a - 1) < 0.001, "mouse enter darkens the chat fill")
-assert(chat.alpha == 1, "mouse enter does not fade chat text")
-assert(chat.fading == true, "mouse enter does not disable chat message fade")
-assert(chat.resetFades == 1, "mouse enter shows faded chat messages")
-
-for _, fn in ipairs(chat.scripts.OnLeave) do
-  fn(chat)
-end
-Addon:TickFade(20)
-Addon:TickFade(2.5)
-assert(math.abs(fade.a - 0.92) < 0.001, "after 20s with no use, chat fill slow-fades to idle")
-assert(chat.fading == true, "chat messages fade again when the frame is not in use")
-
-for _, fn in ipairs(chat.scripts.OnMouseDown) do
-  fn(chat)
-end
-Addon:TickFade(0.6)
-assert(math.abs(fade.a - 1) < 0.001, "mouse down darkens the chat fill")
-assert(chat.fading == true, "mouse down does not disable chat message fade")
-assert(chat.resetFades == 2, "mouse down shows faded chat messages")
-
-_G.ChatFrame1EditBox:Show()
-Addon:TickFade(0)
-assert(math.abs(fade.a - 1) < 0.001, "edit box keeps the chat fill active")
-assert(chat.fading == true, "edit box does not disable chat message fade")
-assert(chat.resetFades == 3, "edit box shows faded chat messages")
-assert(_G.ChatFrame2.resetFades == 1, "edit box shows faded messages in every chat window")
-for _, fn in ipairs(chat.scripts.OnLeave) do
-  fn(chat)
-end
-Addon:TickFade(20)
-assert(math.abs(fade.a - 1) < 0.001, "edit box blocks the linger fade")
-_G.ChatFrame1EditBox:Hide()
-Addon:TickFade(20)
-Addon:TickFade(2.5)
-assert(math.abs(fade.a - 0.92) < 0.001, "hiding the edit box starts the linger fade")
-assert(chat.fading == true, "hiding the edit box lets stale chat messages fade")
-
-for _, fn in ipairs(_G.ChatFrame2.scripts.OnEnter) do
-  fn(_G.ChatFrame2)
-end
-assert(_G.ChatFrame2.resetFades == 2, "Combat Log mouse enter shows faded messages")
-assert(_G.ChatFrame2.fading == true, "Combat Log mouse enter does not disable fade")
-assert(math.abs(fade.a - 0.92) < 0.001, "Combat Log enter does not darken General fill")
+Addon:TickFade(30)
+assert(math.abs(fade.a - 1) < 0.001, "the chat fill does not fade while idle")
+assert(chat.alpha == 1, "chat text stays visible")
+assert(chat.fading == false, "idle chat does not fade messages")
 
 local whisper = _G.FCF_OpenTemporaryWindow()
-assert(whisper.fading == true, "whisper window messages fade after 1 minute")
-assert(whisper.timeVisible == 60, "whisper window uses the same stale time")
+assert(whisper.fading == false, "a new chat window does not fade messages")
+assert(whisper.timeVisible == nil, "a new chat window has no message fade time")
 
 _G.FloatingChatFrame_UpdateBackgroundAnchors(chat)
 assert(chat.clampInsets[1] == 35 and chat.clampInsets[4] == 50,
@@ -605,7 +553,7 @@ assert(edit.fontFile == hyperlegible and edit.fontSize == 18,
   "input uses the same face and size")
 assert(_G.ChatFrame2.fontFile == hyperlegible and _G.ChatFrame2.fontSize == 18,
   "other chat windows use the same face and size")
-assert(chat.fading == true, "a font change keeps message fade")
+assert(chat.fading == false, "a font change does not fade messages")
 chatSettings.chatFont = "missing"
 chatSettings.chatFontFlags = "missing"
 chatSettings.chatFontSize = nil

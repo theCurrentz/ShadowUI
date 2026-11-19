@@ -30,7 +30,7 @@ ShadowUI/
     manager.lua                 ApplyBars skins Blizzard ActionButtons in place; does not hide default action hosts
   skin/
     chrome.lua                  Lorti outer edge; ParkFrame; ApplySkins; status-bar gradient helper
-    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay per element, including Bar 1–Bar 10 and the Experience bar; no SetAlpha on ActionButtons, MainMenuBar art, or StatusTrackingBarManager
+    fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay per element; Bars use Layout fadeIdle; the Micro Bar uses microFadeIdle; no SetAlpha on ActionButtons, MainMenuBar art, or StatusTrackingBarManager
     darken.lua                  Lorti SetVertexColor lock helper
     frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard; Edit Mode party and raid reset run secure; no synchronous EDIT_MODE_LAYOUTS_UPDATED handler; unit-frame and compact health updates stay Blizzard so secret health can compare
     windows.lua                 bags, character, vendor, XP art
@@ -98,11 +98,11 @@ Shared across characters on the account.
   useOneBag = true,            -- false shows the Blizzard bag bar
   useShadowUIMinimap = true,   -- false restores the default Blizzard map
   darkness = 1,                -- scales the Darken palette
-  microFadeIdle = 1,           -- Micro Bar and Bag Bar idle when their Fade toggle is off
+  microFadeIdle = 1,           -- Micro Bar and Bag Bar idle
   fadeIdle = 0,                -- idle alpha when an element uses global fade settings
   fadeDelay = 0,               -- seconds at full alpha before fade to idle
   fadeElements = {},           -- per element: useGlobal, idle, delay
-  fades = { chat = true, details = true }, -- other keys default off
+  fades = { details = true },  -- other Fade keys default off
   minimapIcons = {},           -- dragged Minimap Icon angles
 }
 ```
@@ -217,7 +217,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   edge, font, font size, and outline. Shipped values keep the full gradient, a black
   fill, the client font at size 16, the client outline, input fill 0.7, and input
   Outer Edge 0.55. Atkinson Hyperlegible Next ships in `media/` for the readable
-  face. Its line box matches the em and the letters are a fifth narrower so WoW does not stretch them. Links, tabs, and message fade stay. The fill stops at the
+  face. Its line box matches the em and the letters are a fifth narrower so WoW does not stretch them. Links and tabs stay. The fill and the messages stay visible. The fill stops at the
   window top so the tab row stays above it. The Social button and the tabs
   start on the left edge of the chat fill. The right side stays 4px in.
 - **Details charts are parked.** Player Frame and Target Frame stay Blizzard. `SkinUnitFrames` Darkens their art

@@ -1,16 +1,19 @@
 --[[
-  Purpose: One OnUpdate FadeDriver for Chat, Bars, the Micro Bar,
-           the Bag Bar, the Experience bar, Details Windows, and the Fade
-           toggles in /shadowui.
-           Enter is a 0.017s bezier. Leave is 0.4s bezier. Account fadeDelay
-           holds full alpha after hover, combat, or Edit Mode, then leave runs.
-           Each Fade target can use those global values or its own idle and
-           delay. Chat and Details start with their own values. The driver is
-           off when every host is at rest,
-           except a polled host: that poll stays on so a hover is seen while
-           the frame is idle. The poll includes children. Fade the host frame,
-           not a Blizzard ActionButton: SetAlpha on those hosts, their cooldown
-           frames, and MainMenuBar art raises ADDON_ACTION_FORBIDDEN.
+  Purpose: One OnUpdate FadeDriver for Bars, the Micro Bar, the Bag Bar,
+           the Experience bar, Details Windows, and the Fade toggles in
+           /shadowui. Enter is a 0.017s bezier. Leave is 0.4s bezier.
+           Account fadeDelay holds full alpha after hover, combat, or Edit
+           Mode, then leave runs. Each Fade target can use those global
+           values or its own idle and delay. Details starts with its own
+           values. A Bar uses Layout fadeIdle. The Micro Bar and the Bag Bar
+           use microFadeIdle. Chat, cooldown viewers, party frames, the
+           Target Frame, the Focus Frame, the cast bar, the Extra Action
+           Button, and the objective tracker stay at full alpha. The driver
+           is off when every host is at rest, except a polled host: that
+           poll stays on so a hover is seen while the frame is idle. The
+           poll includes children. Fade the host frame, not a Blizzard
+           ActionButton: SetAlpha on those hosts, their cooldown frames, and
+           MainMenuBar art raises ADDON_ACTION_FORBIDDEN.
   Deps: ShadowUI:Ease()
   Public: ShadowUI:RegisterFadeHost(), ShadowUI:UnregisterFadeHost(),
           ShadowUI:SetFadeMouseOver(), ShadowUI:TickFade(), ShadowUI:WakeFadeDriver(),
@@ -318,12 +321,8 @@ function Addon:ApplyBarFades(cfg)
     if shown then
       local barCfg = layout[barId] or {}
       local idle = barCfg.fadeIdle
-      local delay = self:FadeDelay()
-      if self.FadeEnabled and self:FadeEnabled(barId) then
-        idle = self:FadeIdleAlpha(barId)
-        delay = self:FadeDelay(barId)
-      elseif Addon.ResolveBarVisual then
-        idle = Addon:ResolveBarVisual(layout, barId, barCfg).fadeIdle
+      if self.ResolveBarVisual then
+        idle = self:ResolveBarVisual(layout, barId, barCfg).fadeIdle
       elseif idle == nil then
         idle = 1
       end
@@ -331,7 +330,6 @@ function Addon:ApplyBarFades(cfg)
         frame = bar,
         idleAlpha = idle,
         activeAlpha = 1,
-        delay = delay,
       })
       for _, button in ipairs(bar.buttons or {}) do
         if not button._shadowUIFadeMouse then
@@ -407,18 +405,12 @@ function Addon:ApplyMicroFade()
   if idle == nil then
     idle = 1
   end
-  local delay = self:FadeDelay()
-  if self.FadeEnabled and self:FadeEnabled("micro") then
-    idle = self:FadeIdleAlpha("micro")
-    delay = self:FadeDelay("micro")
-  end
   for frame in pairs(active) do
     self:RegisterFadeHost({
       frame = frame,
       idleAlpha = idle,
       activeAlpha = 1,
       pollMouse = true,
-      delay = delay,
     })
   end
   self:WakeFadeDriver()
@@ -436,53 +428,12 @@ local FORBIDDEN_ALPHA = {
   KeyRingButton = true,
 }
 
--- Bar 1 is the main bar. Bar 2–Bar 10 follow the Blizzard multi-bar order.
-local NUMBERED_BARS = {
-  bar1 = { "MainMenuBar", "MainActionBar" },
-  bar2 = { "MultiBarBottomLeft" },
-  bar3 = { "MultiBarBottomRight" },
-  bar4 = { "MultiBarRight" },
-  bar5 = { "MultiBarLeft" },
-  bar6 = { "MultiBar5" },
-  bar7 = { "MultiBar6" },
-  bar8 = { "MultiBar7" },
-  bar9 = { "MultiBar8" },
-  bar10 = { "MultiBar9" },
-}
-
-local PET_POSSESS_FRAMES = {
-  "PetActionBar",
-  "PetActionBarFrame",
-  "PossessBarFrame",
-  "PossessActionBar",
-}
-
 local ELEMENT_FRAMES = {
   stance = { "StanceBar", "StanceBarFrame", "ShapeshiftBarFrame" },
   minimap = { "MinimapCluster" },
   buffs = { "BuffFrame", "DebuffFrame" },
-  cooldowns = {
-    "EssentialCooldownViewer",
-    "UtilityCooldownViewer",
-    "BuffIconCooldownViewer",
-    "BuffBarCooldownViewer",
-  },
-  party = {
-    "PartyFrame",
-    "CompactPartyFrame",
-    "PartyMemberFrame1",
-    "PartyMemberFrame2",
-    "PartyMemberFrame3",
-    "PartyMemberFrame4",
-    "PartyMemberFrame5",
-  },
   player = { "PlayerFrame" },
-  target = { "TargetFrame", "TargetFrameToT" },
-  focus = { "FocusFrame", "FocusFrameToT" },
   pet = { "PetFrame" },
-  cast = { "PlayerCastingBarFrame", "CastingBarFrame" },
-  extra = { "ExtraAbilityContainer", "ExtraActionBarFrame" },
-  tracker = { "ObjectiveTrackerFrame", "QuestWatchFrame", "WatchFrame" },
   -- StatusTrackingBarManager SetAlpha raises ADDON_ACTION_FORBIDDEN.
   -- Fade the Experience bar container, or the classic bar, instead.
   experience = { "MainStatusTrackingBarContainer", "MainMenuExpBar" },
@@ -506,15 +457,11 @@ function Addon:FadeEnabled(key, defaultOn)
   if type(fades) == "table" and fades[key] ~= nil then
     return fades[key] and true or false
   end
-  if type(key) == "string" and key:match("^bar%d+$")
-      and type(fades) == "table" and fades.bars ~= nil then
-    return fades.bars and true or false
-  end
   return defaultOn and true or false
 end
 
-local OWN_IDLE = { chat = 0.92, details = 0.35 }
-local OWN_DELAY = { chat = 20, details = 20 }
+local OWN_IDLE = { details = 0.35 }
+local OWN_DELAY = { details = 20 }
 
 local function fadeElement(key)
   local store = Addon.GetSettings and Addon:GetSettings()
@@ -534,13 +481,7 @@ function Addon:FadeUsesGlobal(key)
   if row and row.useGlobal ~= nil then
     return row.useGlobal and true or false
   end
-  if type(key) == "string" and key:match("^bar%d+$") then
-    local group = fadeElement("bars")
-    if group and group.useGlobal ~= nil then
-      return group.useGlobal and true or false
-    end
-  end
-  if key == "chat" or key == "details" then
+  if key == "details" then
     return false
   end
   return true
@@ -571,13 +512,6 @@ function Addon:FadeIdleAlpha(key)
     if type(idle) == "number" then
       return idle
     end
-    if key:match("^bar%d+$") then
-      local group = fadeElement("bars")
-      local groupIdle = group and group.idle
-      if group and group.useGlobal == false and type(groupIdle) == "number" then
-        return groupIdle
-      end
-    end
     if OWN_IDLE[key] then
       return OWN_IDLE[key]
     end
@@ -591,13 +525,6 @@ function Addon:FadeDelay(key)
     local delay = row and row.delay
     if type(delay) == "number" and delay >= 0 then
       return delay
-    end
-    if key:match("^bar%d+$") then
-      local group = fadeElement("bars")
-      local groupDelay = group and group.delay
-      if group and group.useGlobal == false and type(groupDelay) == "number" and groupDelay >= 0 then
-        return groupDelay
-      end
     end
     if OWN_DELAY[key] then
       return OWN_DELAY[key]
@@ -653,10 +580,6 @@ function Addon:ApplyElementFades()
       end
     end
   end
-  for key, names in pairs(NUMBERED_BARS) do
-    addFrames(key, names)
-  end
-  addFrames("bars", PET_POSSESS_FRAMES)
   for key, names in pairs(ELEMENT_FRAMES) do
     addFrames(key, names)
   end
