@@ -31,7 +31,7 @@ ShadowUI/
     db.lua                      -- AceDB schema, defaults registration
     resolve.lua                 -- merge Base → Class → Variant into effective config
   bars/
-    button.lua                  -- Blizzard button Darken rim and Outer Edge; LAB buttons with 2px Lorti-dark icon chrome
+    button.lua                  -- Blizzard button square Outer Edge, rounded rim cleared; LAB buttons with 2px Lorti-dark icon chrome
     cooldown.lua                -- remaining cooldown seconds on ShadowUI action buttons
     grid.lua                    -- snap a Bar size to columns and rows
     bar.lua                     -- bar frame: grid, scale, columns
@@ -169,7 +169,7 @@ Minimal per-character state only:
 
 | Element | Treatment |
 |---------|-----------|
-| Action bars (Blizzard) | No bar fill; 0.05 Darken rim on each Blizzard slot and 0.2 on empty-slot art; 0.07 zoom, no IconMask, cooldown swipe, hover and checked glows, attack Flash, equipped border, and proc, cast, and interrupt effects; empty Action Slots stay hidden, including Keybind labels, except during Keybind Edit Mode or a Shift-drag pickup; 4px black outer edge on bound slots and on empty slots while a pickup is active; Keybind labels show on those empty slots while a pickup is active; gold thick-outlined uppercase Keybind labels at size 16; pale lime outlined item counts at size 15, inset inside the slot |
+| Action bars (Blizzard) | No bar fill; rounded slot rim cleared so the square Outer Edge frames the icon; 0.2 on empty-slot art; 0.07 zoom, no IconMask, cooldown swipe, hover and checked glows, attack Flash, equipped border, and proc, cast, and interrupt effects; empty Action Slots stay hidden, including Keybind labels, except during Keybind Edit Mode or a Shift-drag pickup; 4px black outer edge on bound slots and on empty slots while a pickup is active; Keybind labels show on those empty slots while a pickup is active; gold thick-outlined uppercase Keybind labels at size 16; pale lime outlined item counts at size 15, inset inside the slot |
 | Unit frames, raid, party, pet | Vertex color 0.05, 0.05, 0.05; color stays after Blizzard resets; Target Frame keeps native Status Text; rare-elite uses the Rare-Elite dragon; Threat Bar bubble tab on the portrait |
 | Window chrome (bags, character, vendor, bank, spellbook) | Vertex color 0.35, 0.35, 0.35; portraits stay native |
 | Bags | Parked. Files stay. Blizzard bag and bank windows stay. Darken still tints those windows. |

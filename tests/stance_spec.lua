@@ -1,5 +1,5 @@
 -- Blizzard Stance Bar buttons get the same chrome as Blizzard ActionButtons:
--- a 0.07 zoom inside the outer shadow, no IconMask, blackened rim, and a 4px Lorti Outer Edge.
+-- a 0.07 zoom inside the outer shadow, no IconMask, rounded rim cleared, and a 4px Lorti Outer Edge.
 -- Unused shapeshift slots stay empty. ShadowUI does not draw a second Stance Bar.
 -- Run: lua tests/stance_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
@@ -139,7 +139,8 @@ assert(battleIcon.crop and math.abs(battleIcon.crop[1] - 0.07) < 0.001,
 assert(battleIcon.removedMask == battle.IconMask, "a stance icon drops the rounded IconMask")
 local rim = battle.NormalTexture
 assert(rim.texture == nil and not rim.hidden, "the stance rim is kept, not stripped")
-assert(rim.r == 0.05 and rim.g == 0.05 and rim.b == 0.05, "the stance rim is blackened")
+assert(rim.r == 0 and rim.g == 0 and rim.b == 0 and rim.a == 0,
+  "the rounded stance rim is clear so the square edge frames the icon")
 assert(battle.chrome == nil, "the blackened rim replaces the Darken fill")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps a Lorti Outer Edge")
@@ -172,6 +173,6 @@ function _G.StanceBar:SetClipsChildren()
 end
 Addon:SkinStanceBar()
 assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
-assert(listed.NormalTexture.r == 0.05, "1.15 StanceBar.actionButtons get the blackened rim")
+assert(listed.NormalTexture.a == 0, "1.15 StanceBar.actionButtons clear the rounded rim")
 
 print("stance_spec OK")

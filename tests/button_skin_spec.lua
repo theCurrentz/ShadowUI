@@ -4,7 +4,7 @@
 -- The icon must not fill the whole button or the chrome is covered.
 -- A Blizzard ActionButton uses a 0.07 zoom and sits 1px inside the outer shadow so the ability
 -- art is a full square. The rounded IconMask is removed. Hover, checked,
--- Flash, and equipped Border. Only the slot rim and slot art are blackened.
+-- Flash, and equipped Border. The rounded slot rim is cleared. Empty-slot art stays dimmed.
 -- It gets the same Outer Edge.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
@@ -592,11 +592,15 @@ assert(blizz.icon.points[2][1] == "BOTTOMRIGHT" and blizz.icon.points[2][4] == -
 assert(blizz.icon.crop and math.abs(blizz.icon.crop[1] - 0.07) < 0.001
   and math.abs(blizz.icon.crop[2] - 0.93) < 0.001,
   "the ability icon uses a 0.07 zoom")
-assert(isTinted(blizz.NormalTexture, 0.05), "the Blizzard slot rim is blackened, not stripped")
-assert(isTinted(blizz.PushedTexture, 0.05), "the Blizzard pressed rim is blackened, not stripped")
+local function rimIsClear(tex)
+  return tex.shown ~= false and not tex.hidden and tex.texture == nil
+    and tex.r == 0 and tex.g == 0 and tex.b == 0 and tex.a == 0
+end
+assert(rimIsClear(blizz.NormalTexture), "the rounded slot rim is clear so the square edge frames the icon")
+assert(rimIsClear(blizz.PushedTexture), "the rounded pressed rim is clear")
 assert(isTinted(blizz.FloatingBG, 0.05), "FloatingBG is blackened like DarkMode Forever")
-assert(isTinted(_G.ActionButton1NormalTexture2, 0.05),
-  "NormalTexture2 is blackened like DarkMode Forever")
+assert(rimIsClear(_G.ActionButton1NormalTexture2),
+  "NormalTexture2 is clear so it does not sit on the icon")
 -- Lighter than the rim so an empty drop target still reads as a slot.
 assert(isTinted(blizz.SlotArt, 0.2), "Blizzard empty-slot art is dimmed")
 assert(isTinted(blizz.SlotBackground, 0.2), "the Blizzard slot background is dimmed")

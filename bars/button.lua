@@ -5,7 +5,8 @@
            button so it stays inside the outer shadow. The rounded IconMask
            is removed and is not replaced. Cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native.
-           Only the slot rim is blackened and the empty-slot art dimmed, under an Outer Edge.
+           The rounded slot rim is cleared so the square Outer Edge is the border
+           around the icon. Empty-slot art stays dimmed under that edge.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -785,12 +786,14 @@ local function hideMacroName(button)
   end
 end
 
--- Only the rim and the empty-slot art. The ability icon uses a 0.07 zoom
--- so the art is a full square, and it sits 1px inside the button so it
--- stays inside the outer shadow. The rounded IconMask is removed. Do not
--- SetTexture that mask: a white 8x8 mask clips the icon down to a speck.
--- Glows, Flash, Border, and spell alerts stay native.
--- FloatingBG and NormalTexture2 match DarkMode Forever slot chrome.
+-- The ability icon uses a 0.07 zoom so the art is a full square, and it
+-- sits 1px inside the button so it stays inside the outer shadow. The
+-- rounded IconMask is removed. Do not SetTexture that mask: a white 8x8
+-- mask clips the icon down to a speck. The Blizzard slot rim is the same
+-- rounded frame, drawn on the icon. Vertex alpha 0 clears it. Hide and
+-- SetAlpha on that region are protected. The square Outer Edge is the
+-- border around the icon. Glows, Flash, Border, and spell alerts stay
+-- native. FloatingBG stays darkened for an empty drop target.
 -- Extra Action stays a circle.
 local ICON_INSET = 1
 
@@ -838,24 +841,59 @@ local function zoomSquareIcon(button)
     placeZoomIcon(self, button)
   end)
 end
+-- The rounded IconFrame sits on the icon. Alpha 0 takes it off the art.
+-- The square Outer Edge stays around the icon. Do not Hide or SetAlpha.
+local function clearRoundedRim(region)
+  if not region or not region.SetVertexColor then
+    return
+  end
+  region:SetVertexColor(0, 0, 0, 0)
+  if region._shadowUIRimClear or not hooksecurefunc then
+    return
+  end
+  region._shadowUIRimClear = true
+  local function wipe(self)
+    if self._shadowUIPainting then
+      return
+    end
+    self._shadowUIPainting = true
+    self:SetVertexColor(0, 0, 0, 0)
+    self._shadowUIPainting = nil
+  end
+  hooksecurefunc(region, "SetVertexColor", function(self, r, g, b, a)
+    if self._shadowUIPainting or (r == 0 and g == 0 and b == 0 and a == 0) then
+      return
+    end
+    wipe(self)
+  end)
+  if region.SetTexture then
+    hooksecurefunc(region, "SetTexture", wipe)
+  end
+  if region.SetAtlas then
+    hooksecurefunc(region, "SetAtlas", wipe)
+  end
+end
+
 local function darkenDefaultArt(button)
   if not Addon.LockVertex then
     return
   end
-  local rim, well = Addon.DARKEN_BLACK, Addon.DARKEN_BAR
   local name = buttonName(button)
-  Addon:LockVertex(button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()), rim)
-  Addon:LockVertex(button.PushedTexture or (button.GetPushedTexture and button:GetPushedTexture()), rim)
+  if not (name and name:find("^ExtraActionButton")) then
+    clearRoundedRim(button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()))
+    clearRoundedRim(button.PushedTexture or (button.GetPushedTexture and button:GetPushedTexture()))
+    if name then
+      clearRoundedRim(_G[name .. "NormalTexture2"])
+    end
+  end
+  local well = Addon.DARKEN_BAR
   Addon:LockVertex(button.SlotArt, well)
   Addon:LockVertex(button.SlotBackground, well)
   local floating = button.FloatingBG
   if not floating and name then
     floating = _G[name .. "FloatingBG"]
   end
-  Addon:LockVertex(floating, rim)
-  if name then
-    Addon:LockVertex(_G[name .. "NormalTexture2"], rim)
-  end
+  Addon:LockVertex(floating, Addon.DARKEN_BLACK)
 end
 
 -- HookScript, SetPoint, and SetScript on default ActionButtons and their

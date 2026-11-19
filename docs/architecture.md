@@ -20,7 +20,7 @@ ShadowUI/
     catalog.lua                 generated Warrior deck macro bodies
     classes/*.lua               sparse class deltas (mage firstSlot, Warrior stance layout, keys, and deck)
   bars/
-    button.lua                  Blizzard ActionButton chrome (Darken rim, Outer Edge, native icon and effects); empty Action Slots stay hidden except during Keybind Edit Mode or an Action Slot pickup; a pickup shows every Keybind
+    button.lua                  Blizzard ActionButton chrome (square Outer Edge around the icon, rounded rim cleared, native icon and effects); empty Action Slots stay hidden except during Keybind Edit Mode or an Action Slot pickup; a pickup shows every Keybind
     grid.lua                    snap a Bar size to columns and rows that fill the slot count
     bar.lua                     unused LAB bar frames (CreateBarButton returns nil)
     slotshift.lua               Shift and Prune packs Keybinds left; does not read Action Slots
@@ -32,7 +32,7 @@ ShadowUI/
     chrome.lua                  Lorti outer edge; ParkFrame; ApplySkins; status-bar gradient helper
     fade.lua                    one FadeDriver; `/shadowui` Fade toggles idle alpha and a delay per element, including Bar 1–Bar 10 and the Experience bar; no SetAlpha on ActionButtons, MainMenuBar art, or StatusTrackingBarManager
     darken.lua                  Lorti SetVertexColor lock helper
-    frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard; Edit Mode party and raid reset runs secure so secret health colors can compare
+    frames.lua                  unit, raid, party, pet, tooltip Darken; Stance Bar repark; Focus/ToT edit guard; Edit Mode party and raid reset, compact heal prediction, and compact health color run secure so secret health can compare
     castbar.lua                 drag preview of the Blizzard target spell bar on UIParent; locked bar stays a child of the Target Frame
     windows.lua                 bags, character, vendor, XP art
     auras.lua                   player buff and debuff 0.07 zoom, no border (BuffButton and BuffFrame.auraFrames)
@@ -247,7 +247,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Blizzard action buttons (including pet, stance, and override) use a 0.07 zoom
   so the ability art is a full square, and the icon sits 1px inside the outer shadow. The rounded IconMask is removed and is not replaced.
   Cooldowns, hover and checked glows, Flash, equipped Border, and spell alerts stay native.
-  `LockVertex` tints only the slot and pressed rim (0.05) and the empty-slot art (0.2).
+  The rounded slot and pressed rim use vertex alpha 0 so they do not sit on the icon. `LockVertex` still tints empty-slot art (0.2).
   Action buttons that have a spell or item get a 4px black Outer Edge (`media/outer_shadow.tga`).
   Player buff and debuff icons use a 0.07 zoom and hide their border. They do not get a
   Darken ring or an Outer Edge. Target Frame, Target of Target, Focus, and party auras stay Blizzard.

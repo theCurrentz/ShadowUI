@@ -1,6 +1,6 @@
 --[[
   Purpose: Give Blizzard Stance Bar buttons the same chrome as Blizzard
-           ActionButtons: native icon and glows, blackened rim, Outer Edge.
+           ActionButtons: native icon and glows, rounded rim cleared, square Outer Edge.
            Unused shapeshift slots stay empty. Strip the Stance Bar art.
            ShadowUI does not replace StanceBar / StanceBarFrame / ShapeshiftBarFrame.
   Deps: ShadowUI:SkinBarButton()
