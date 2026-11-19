@@ -30,6 +30,17 @@ _G.EditModeAccountSettingsMixin = {
   RefreshRaidFrames = function() end,
 }
 
+-- XML Mixin copies the method onto the frame before the guard runs.
+local accountSecure = false
+_G.EditModeManagerFrame = {
+  AccountSettings = {
+    ResetPartyFrames = function(self)
+      accountSecure = sawSecure
+      self.hit = true
+    end,
+  },
+}
+
 assert(loadfile(root .. "skin/frames.lua"))()
 
 local mixin = _G.EditModeAccountSettingsMixin
@@ -39,9 +50,16 @@ assert(settings.hit, "party reset still runs")
 assert(ran, "party reset runs inside the secure call")
 assert(calls == 1, "one secure call for one reset")
 
+local account = _G.EditModeManagerFrame.AccountSettings
+account:ResetPartyFrames()
+assert(account.hit, "copied party reset still runs")
+assert(accountSecure, "copied party reset runs inside the secure call")
+assert(calls == 2, "copied method gets its own secure call")
+
 Addon:GuardCompactFrameSecrets()
 mixin.ResetPartyFrames(settings)
-assert(calls == 2, "a second guard does not wrap twice")
+account:ResetPartyFrames()
+assert(calls == 4, "a second guard does not wrap twice")
 
 local direct = 0
 _G.securecallfunction = function(fn, self, ...)
@@ -53,10 +71,21 @@ _G.EditModeAccountSettingsMixin = {
     self.raid = true
   end,
 }
+_G.EditModeManagerFrame = {
+  AccountSettings = {
+    ResetRaidFrames = function(self)
+      self.copied = true
+    end,
+  },
+}
 Addon:OnCompactFrameAddon("ADDON_LOADED", "Blizzard_EditMode")
 local raid = {}
 _G.EditModeAccountSettingsMixin.ResetRaidFrames(raid)
 assert(raid.raid, "raid reset still runs after Edit Mode loads")
 assert(direct == 1, "raid reset runs inside the secure call")
+local copied = {}
+_G.EditModeManagerFrame.AccountSettings.ResetRaidFrames(copied)
+assert(copied.copied, "copied raid reset still runs after Edit Mode loads")
+assert(direct == 2, "copied raid reset runs inside the secure call")
 
 print("compact_reset_spec OK")

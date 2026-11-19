@@ -272,18 +272,23 @@ local function guardMethod(owner, key)
 end
 
 function Addon:GuardCompactFrameSecrets()
+  -- XML Mixin copies these methods onto AccountSettings before this guard runs.
+  -- Exit Edit Mode calls the copy. Wrapping only the mixin leaves that call tainted.
   local mixin = _G.EditModeAccountSettingsMixin
-  if type(mixin) ~= "table" then
-    return
-  end
+  local manager = _G.EditModeManagerFrame
+  local account = type(manager) == "table" and manager.AccountSettings or nil
   for _, name in ipairs(COMPACT_RESETS) do
     guardMethod(mixin, name)
+    guardMethod(account, name)
   end
 end
 
 -- Target of Target calls AdjustPosition, then UnitFrame_Update.
 -- UnitFrameHealthBar_Update then compares UnitHealthMax (forever UnitFrame.lua:814).
 -- A saved enemy cast bar replaces AdjustPosition, so that compare is tainted.
+-- CompactUnitFrame_OnUpdate calls CompactUnitFrame_UpdateHealPrediction.
+-- That function compares secret health (forever CompactUnitFrame.lua:1225).
+-- The same OnUpdate calls CompactUnitFrame_UpdateHealth, which compares a secret color.
 -- Fetched https://warcraft.wiki.gg/wiki/Secret_Values : an untainted path may compare secrets.
 -- securecallfunction starts that path. CheckClassification's hook taints CheckDead next.
 local UNIT_SECRET_FUNCS = {
@@ -291,6 +296,9 @@ local UNIT_SECRET_FUNCS = {
   "UnitFrameHealthBar_OnUpdate",
   "UnitFrameManaBar_Update",
   "UnitFrameHealPredictionBars_Update",
+  "CompactUnitFrame_UpdateHealPrediction",
+  "CompactUnitFrame_UpdateHealth",
+  "CompactUnitFrame_UpdateHealthColor",
 }
 local TOT_SECRET_METHODS = { "Update", "CheckDead", "HealthCheck" }
 local TARGET_SECRET_METHODS = { "CheckDead", "CheckLevel" }

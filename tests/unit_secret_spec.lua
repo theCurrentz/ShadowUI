@@ -1,5 +1,6 @@
 -- A tainted target update must still compare secret health.
 -- UnitFrameHealthBar_Update compares UnitHealthMax.
+-- CompactUnitFrame_UpdateHealPrediction compares secret health on party frames.
 -- That compare errors when the caller is tainted by ShadowUI.
 -- securecallfunction runs the Blizzard function on an untainted path.
 -- Run: lua tests/unit_secret_spec.lua
@@ -70,17 +71,36 @@ _G.UnitFrameHealthBar_Update(bar)
 assert(calls == before + 1, "a second guard does not wrap twice")
 
 local fresh = 0
+local freshSecure = false
 _G.securecallfunction = function(fn, self, ...)
   fresh = fresh + 1
-  return fn(self, ...)
+  freshSecure = true
+  local result = fn(self, ...)
+  freshSecure = false
+  return result
 end
 _G.UnitFrameHealPredictionBars_Update = function(frame)
-  frame.heal = true
+  frame.heal = freshSecure
+end
+_G.CompactUnitFrame_UpdateHealPrediction = function(frame)
+  frame.compactHeal = freshSecure
+end
+_G.CompactUnitFrame_UpdateHealth = function(frame)
+  frame.compactHealth = freshSecure
+end
+_G.CompactUnitFrame_UpdateHealthColor = function(frame)
+  frame.compactColor = freshSecure
 end
 Addon:OnCompactFrameAddon("ADDON_LOADED", "Blizzard_UnitFrame")
 local frame = {}
 _G.UnitFrameHealPredictionBars_Update(frame)
-assert(frame.heal, "heal prediction still runs after the unit frame addon loads")
-assert(fresh == 1, "heal prediction runs inside the secure call")
+_G.CompactUnitFrame_UpdateHealPrediction(frame)
+_G.CompactUnitFrame_UpdateHealth(frame)
+_G.CompactUnitFrame_UpdateHealthColor(frame)
+assert(frame.heal, "heal prediction runs inside the secure call")
+assert(frame.compactHeal, "compact heal prediction runs inside the secure call")
+assert(frame.compactHealth, "compact health update runs inside the secure call")
+assert(frame.compactColor, "compact health color runs inside the secure call")
+assert(fresh == 4, "each secret update runs inside one secure call")
 
 print("unit_secret_spec OK")
