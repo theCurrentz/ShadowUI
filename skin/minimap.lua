@@ -7,11 +7,11 @@
            icons sit on the SexyMap square path, including late LFG, ItemRack,
            and LibDBIcon buttons. World Layer from Nova World Buffs sits on
            the bottom of the holder. The mouse wheel zooms. After 5 seconds
-           the map zooms out. Blizzard still owns minimap clicks and hover.
-           ShadowUI does not SetScript or HookScript those handlers: Forever
-           rejects OnClick, and an OnMouseUp hook stops the middle of the map
-           from taking the mouse. The day/night dial stays hidden and ignores
-           the mouse so it cannot cover that middle. The player can drag every
+           the map zooms out. Blizzard still owns clicks and hover inside the
+           circle. A plate on each square corner passes the mouse through and
+           pings that corner. Quest and arch blob rings stay off so they do
+           not eat spots on the map. The day/night dial stays hidden and
+           ignores the mouse so it cannot cover the middle. The player can drag every
            map-edge icon. The fade anchors once. A later Minimap SetPoint must
            not move it: Forever Edit Mode
            treats SetPoint as a drag and would stick the square to the cursor.
@@ -45,6 +45,7 @@ local HIDE = {
   "MinimapBorder",
   "MinimapNorthTag",
   "MinimapCompassTexture",
+  "MinimapCompassTextureUnderlay",
   "MiniMapWorldMapButton",
 }
 local DARKEN = {
@@ -101,6 +102,10 @@ local IGNORE = {
   MinimapLayerFrameFS = true,
   NWBVersionDragTooltip = true,
   ShadowUIMinimapIconDrag = true,
+  ShadowUIMinimapCornerTL = true,
+  ShadowUIMinimapCornerTR = true,
+  ShadowUIMinimapCornerBL = true,
+  ShadowUIMinimapCornerBR = true,
   GameTimeFrame = true,
   GameTimeTexture = true,
   TimeManagerClockButton = true,
@@ -315,14 +320,40 @@ local function applyMask()
   applyingMask = false
 end
 
+local mutingBlob
 local function muteBlobRing()
-  if not Minimap then
+  if mutingBlob or not Minimap or not useShadowUIMinimap() then
     return
   end
+  -- The quest and arch rings sit on the map and eat hover and pings in spots.
+  mutingBlob = true
   pcall(Minimap.SetArchBlobRingScalar, Minimap, 0)
   pcall(Minimap.SetArchBlobRingAlpha, Minimap, 0)
   pcall(Minimap.SetQuestBlobRingScalar, Minimap, 0)
   pcall(Minimap.SetQuestBlobRingAlpha, Minimap, 0)
+  mutingBlob = false
+end
+
+local function hookBlobMute()
+  if not Minimap or not hooksecurefunc then
+    return
+  end
+  local methods = {
+    "SetArchBlobRingScalar",
+    "SetArchBlobRingAlpha",
+    "SetQuestBlobRingScalar",
+    "SetQuestBlobRingAlpha",
+  }
+  for i = 1, #methods do
+    local method = methods[i]
+    local flag = "_shadowUIBlob" .. method
+    if type(Minimap[method]) == "function" and not Minimap[flag] then
+      Minimap[flag] = true
+      hooksecurefunc(Minimap, method, function()
+        muteBlobRing()
+      end)
+    end
+  end
 end
 
 local function paintStrip(tex, black)
@@ -552,6 +583,113 @@ local function eachChild(frame, fn)
   end
 end
 
+-- The square mask draws past the inscribed circle. Blizzard still hit-tests
+-- that circle, so each corner is a dead spot. A plate on that corner passes
+-- hover and clicks to the map and pings there. It does not cover the circle.
+local CORNER_KEYS = {
+  { name = "ShadowUIMinimapCornerTL", point = "TOPLEFT" },
+  { name = "ShadowUIMinimapCornerTR", point = "TOPRIGHT" },
+  { name = "ShadowUIMinimapCornerBL", point = "BOTTOMLEFT" },
+  { name = "ShadowUIMinimapCornerBR", point = "BOTTOMRIGHT" },
+}
+local cornerPlates
+
+local function pingCorner(_, button)
+  if not useShadowUIMinimap() or (button and button ~= "LeftButton") then
+    return
+  end
+  local map = Minimap
+  if not map or not map.PingLocation or not GetCursorPosition or not map.GetCenter then
+    return
+  end
+  local cx, cy = map:GetCenter()
+  if not cx or not cy then
+    return
+  end
+  local x, y = GetCursorPosition()
+  local scale = 1
+  if map.GetEffectiveScale then
+    scale = map:GetEffectiveScale() or 1
+  end
+  if not scale or scale == 0 then
+    scale = 1
+  end
+  x, y = (x / scale) - cx, (y / scale) - cy
+  local halfW, halfH = 0, 0
+  if map.GetWidth then
+    halfW = (map:GetWidth() or 0) / 2
+  end
+  if map.GetHeight then
+    halfH = (map:GetHeight() or 0) / 2
+  end
+  if math.abs(x) > halfW or math.abs(y) > halfH then
+    return
+  end
+  local radius = math.min(halfW, halfH)
+  if (x * x + y * y) <= (radius * radius) then
+    return
+  end
+  map:PingLocation(x, y)
+end
+
+local function cornerSpan()
+  local width, height = mapSize()
+  local half = math.min(width, height) / 2
+  return half * (1 - (1 / math.sqrt(2)))
+end
+
+local function hideCornerPlates()
+  if not cornerPlates then
+    return
+  end
+  for i = 1, #cornerPlates do
+    local plate = cornerPlates[i]
+    if plate.Hide then
+      plate:Hide()
+    end
+  end
+end
+
+local function placeCornerPlates()
+  if not Minimap or not CreateFrame then
+    return
+  end
+  if not cornerPlates then
+    cornerPlates = {}
+    for i = 1, #CORNER_KEYS do
+      local spec = CORNER_KEYS[i]
+      local plate = CreateFrame("Frame", spec.name, Minimap)
+      plate.shadowUICorner = spec.point
+      if plate.EnableMouse then
+        plate:EnableMouse(true)
+      end
+      if plate.SetPropagateMouseClicks then
+        plate:SetPropagateMouseClicks(true)
+      end
+      if plate.SetPropagateMouseMotion then
+        plate:SetPropagateMouseMotion(true)
+      end
+      if plate.SetScript then
+        plate:SetScript("OnMouseUp", pingCorner)
+      end
+      cornerPlates[i] = plate
+    end
+  end
+  local span = cornerSpan()
+  for i = 1, #cornerPlates do
+    local plate = cornerPlates[i]
+    native(plate, "ClearAllPoints")
+    native(plate, "SetPoint", plate.shadowUICorner, Minimap, plate.shadowUICorner, 0, 0)
+    native(plate, "SetSize", span, span)
+    if plate.SetFrameLevel and Minimap.GetFrameLevel then
+      plate:SetFrameLevel((Minimap:GetFrameLevel() or 1) + 1)
+    end
+    if plate.Show then
+      plate:Show()
+    end
+  end
+end
+
 local function hideDielFrame()
   local diel = MinimapCluster and MinimapCluster.DielFrame
   hideStay(diel)
@@ -584,6 +722,7 @@ local function watchMinimap()
   if Minimap.HookScript then
     Minimap:HookScript("OnShow", applyMask)
   end
+  hookBlobMute()
 end
 
 local function savedIcons()
@@ -975,6 +1114,7 @@ local function restoreBlizzardMinimap()
   end
   applyHybridMask(MASK_ROUND)
   applyingMask = false
+  hideCornerPlates()
   restoreDielFrame()
   for _, name in ipairs(HIDE) do
     restoreStay(_G[name])
@@ -1002,6 +1142,7 @@ function Addon:SkinMinimap()
   applyMask()
   muteBlobRing()
   watchMinimap()
+  placeCornerPlates()
   watchZoom()
   watchLateIcons()
   parkAllIcons()
