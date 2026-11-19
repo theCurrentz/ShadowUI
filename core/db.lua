@@ -27,6 +27,11 @@ local CHAR_DEFAULTS = {
     useShadowUIMinimap = true,
     darkness = 1,
     microFadeIdle = 1,
+    fadeIdle = 0,
+    fades = {
+      chat = true,
+      details = true,
+    },
     minimapIcons = {},
   },
 }

@@ -463,11 +463,28 @@ function Addon:SkinChat()
   local edit = skinEditBox(chat)
   watchBackgroundAnchors()
   local fade = ensureFade(chat, edit)
+  local fadeOn = true
+  if self.FadeEnabled then
+    fadeOn = self:FadeEnabled("chat", true)
+  end
   forEachChatFrame(function(frame)
-    applyMessageFade(frame)
+    if fadeOn then
+      applyMessageFade(frame)
+    elseif frame.SetFading then
+      frame:SetFading(false)
+    end
     hookChat(frame, frame == chat)
   end)
   watchNewChatWindows()
+  if not fadeOn then
+    if self.UnregisterFadeHost then
+      self:UnregisterFadeHost(chat)
+    end
+    if fade and fade.SetAlpha then
+      fade:SetAlpha(ACTIVE)
+    end
+    return
+  end
   if fade and self.RegisterFadeHost then
     self:RegisterFadeHost({
       frame = chat,

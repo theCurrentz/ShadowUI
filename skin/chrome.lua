@@ -293,7 +293,7 @@ function Addon:SkinBarChrome()
   end
 end
 
-function Addon:ApplySkins()
+function Addon:ApplySkins(cfg)
   if InCombatLockdown() then
     self.pendingApplyAll = true
     return
@@ -316,5 +316,8 @@ function Addon:ApplySkins()
   end
   if self.SkinBlizzardActionBars then
     self:SkinBlizzardActionBars()
+  end
+  if self.ApplyChromeFades then
+    self:ApplyChromeFades(cfg)
   end
 end

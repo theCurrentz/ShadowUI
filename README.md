@@ -92,7 +92,8 @@ maps Bartender and Blizzard binding names onto ShadowUI action slots.
 `button_create_spec` asserts Classic LAB create sets `MasqueSkinned` and pcalls click registration.
 `button_lock_spec` asserts Action Slot Lock: click uses the action, Shift-drag moves, hard lock blocks the move.
 `slotshift_spec` asserts Shift and Prune packs Keybinds left across gaps, rows, and Bars, and that Shift+Alt insert shifts a row right.
-`options_bars_spec` asserts `/shadowui` has no Action bars group and no Profiles group. Action Slot icons stay square. General can turn the square minimap off. Loadouts are gone.
+`options_bars_spec` asserts `/shadowui` has no Action bars group and no Profiles group. Action Slot icons stay square. General can turn the square minimap off. Loadouts are gone. Fade toggles idle alpha per major frame. Chat and Details stay on. The other toggles stay off until the player turns them on.
+`fade_spec` asserts hover, combat, and Edit Mode raise a host, and that a Fade toggle does not SetAlpha an ActionButton or Main Menu Bar art.
 `options_scroll_spec` asserts AceGUI options wheel steps 18px of content.
 `options_chrome_spec` asserts the `/shadowui` AceConfigDialog host uses ChatFrame fill and Darken colours, not DialogBox parchment.
 `micro_bags_spec` asserts One Bag hides `BagsBar`, shows one bag icon on the backpack, and opens every bag on click. Extra bag slots and the keyring stay on `BagsBar` and are not hidden directly. Turning One Bag off restores the bag bar and its Outer Edge.
@@ -123,6 +124,7 @@ Manual in-game verification (Forever):
 - [ ] **Warrior stance pages** — `bar1` shows Battle 73–84, Defensive 85–96, and Berserker 97–108; `1`–`7`, `Z`, and `X` stay on the same physical buttons in combat
 - [ ] **Pet bar** — token actions (Attack, Follow, stances) show icons rather than blanks
 - [ ] **Combat deferral** — enter combat, run `/shadowui variant <name>`; no taint error, layout applies when combat drops
+- [ ] **Fade** — `/shadowui` Fade. Turn on Action bars, Minimap, Buffs, Cooldown manager, and Party frames. Each drops to Fade idle out of combat and returns on hover. Chat still fades on its own timer. Main Menu Bar art and ActionButtons are not SetAlpha'd.
 - [ ] **Chrome** — Darken rim and Outer Edge on bound action buttons and Stance Bar buttons, with the native icon and every Blizzard effect (proc, cast, cooldown, attack Flash, equipped border) fully visible; a 0.07 zoom and no border on player buffs and debuffs; Target Frame auras stay Blizzard; empty Action Slots stay hidden, including Keybind labels, except during Keybind Edit Mode or a Shift-drag pickup (every standard Bar and empty Action Slot is then a drop target; a pickup shows every Keybind; Keybind Edit Mode hides slot Keybind labels unless a pickup is active); square Forever minimap with a 16px Darken fade at 0.6 alpha instead of the compass, header widgets stay, World Layer on the bottom, mouse-wheel zoom, and an Outer Edge; parked Currentz chat; Blizzard micro menu and bag bar, with a border shadow only
 - [ ] **Lorti darken** — player and target chrome are near-black; party and pet frames are near-black; player buffs and debuffs zoom with no border; character/bag windows are grey; portraits stay native colour; target health numbers stay Blizzard Status Text
 - [ ] **Details** — with Details! loaded, the damage chart is flush right and the threat chart sits above the micro row

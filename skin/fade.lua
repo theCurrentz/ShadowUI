@@ -1,17 +1,19 @@
 --[[
   Purpose: One OnUpdate FadeDriver for Chat, Bars, the Micro Bar,
-           the Bag Bar, and Details Windows. Enter is a 0.017s bezier.
-           Leave is 0.4s bezier, with an optional delay before leave.
-           The driver is off when every host is
-           at rest, except a polled host (micro menu and bag bar): that poll
-           stays on so a hover is seen while the bar is idle. The poll includes
-           the bar and its buttons. Fade the host frame, not LAB buttons:
-           empty Action Slots already use button alpha.
+           the Bag Bar, Details Windows, and the Fade toggles in /shadowui.
+           Enter is a 0.017s bezier. Leave is 0.4s bezier, with an optional
+           delay before leave. The driver is off when every host is at rest,
+           except a polled host: that poll stays on so a hover is seen while
+           the frame is idle. The poll includes children. Fade the host frame,
+           not a Blizzard ActionButton: SetAlpha on those hosts, their cooldown
+           frames, and MainMenuBar art raises ADDON_ACTION_FORBIDDEN.
   Deps: ShadowUI:Ease()
   Public: ShadowUI:RegisterFadeHost(), ShadowUI:UnregisterFadeHost(),
           ShadowUI:SetFadeMouseOver(), ShadowUI:TickFade(), ShadowUI:WakeFadeDriver(),
-          ShadowUI:FadeDriverRunning(),           ShadowUI:ApplyBarFades(),
-          ShadowUI:ApplyMicroFade()
+          ShadowUI:FadeDriverRunning(), ShadowUI:FadeEnabled(),
+          ShadowUI:FadeIdleAlpha(), ShadowUI:ApplyBarFades(),
+          ShadowUI:ApplyMicroFade(), ShadowUI:ApplyElementFades(),
+          ShadowUI:ApplyChromeFades()
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
@@ -23,9 +25,13 @@ local driver = CreateFrame("Frame")
 if driver.RegisterEvent then
   pcall(driver.RegisterEvent, driver, "PLAYER_REGEN_DISABLED")
   pcall(driver.RegisterEvent, driver, "PLAYER_REGEN_ENABLED")
+  pcall(driver.RegisterEvent, driver, "ADDON_LOADED")
 end
 if driver.SetScript then
-  driver:SetScript("OnEvent", function()
+  driver:SetScript("OnEvent", function(_, event)
+    if event == "ADDON_LOADED" and Addon.ApplyElementFades then
+      Addon:ApplyElementFades()
+    end
     Addon:WakeFadeDriver()
   end)
 end
@@ -95,7 +101,7 @@ local function driverNeeded()
 end
 
 local function mouseOverTree(frame, depth)
-  if not frame or depth > 4 then
+  if not frame or depth > 8 then
     return false
   end
   if frame.IsShown and not frame:IsShown() then
@@ -303,7 +309,9 @@ function Addon:ApplyBarFades(cfg)
     if shown then
       local barCfg = layout[barId] or {}
       local idle = barCfg.fadeIdle
-      if Addon.ResolveBarVisual then
+      if self.FadeEnabled and self:FadeEnabled("bars") then
+        idle = self:FadeIdleAlpha()
+      elseif Addon.ResolveBarVisual then
         idle = Addon:ResolveBarVisual(layout, barId, barCfg).fadeIdle
       elseif idle == nil then
         idle = 1
@@ -387,6 +395,9 @@ function Addon:ApplyMicroFade()
   if idle == nil then
     idle = 1
   end
+  if self.FadeEnabled and self:FadeEnabled("micro") then
+    idle = self:FadeIdleAlpha()
+  end
   for frame in pairs(active) do
     self:RegisterFadeHost({
       frame = frame,
@@ -396,4 +407,174 @@ function Addon:ApplyMicroFade()
     })
   end
   self:WakeFadeDriver()
+end
+
+-- SetAlpha on these frames, or on a Blizzard ActionButton, pops the
+-- ADDON_ACTION_FORBIDDEN dialog. Fade their parent bar instead.
+local FORBIDDEN_ALPHA = {
+  MainMenuBarArtFrame = true,
+  MainMenuBarLeftEndCap = true,
+  MainMenuBarRightEndCap = true,
+  MainMenuBarOverlayFrame = true,
+  StatusTrackingBarManager = true,
+  MainMenuBarBackpackButton = true,
+  KeyRingButton = true,
+}
+
+local BAR_FRAMES = {
+  "MainMenuBar",
+  "MainActionBar",
+  "MultiBarBottomLeft",
+  "MultiBarBottomRight",
+  "MultiBarRight",
+  "MultiBarLeft",
+  "MultiBar5",
+  "MultiBar6",
+  "MultiBar7",
+  "PetActionBar",
+  "PetActionBarFrame",
+  "PossessBarFrame",
+  "PossessActionBar",
+}
+
+local ELEMENT_FRAMES = {
+  bars = BAR_FRAMES,
+  stance = { "StanceBar", "StanceBarFrame", "ShapeshiftBarFrame" },
+  minimap = { "MinimapCluster" },
+  buffs = { "BuffFrame", "DebuffFrame" },
+  cooldowns = {
+    "EssentialCooldownViewer",
+    "UtilityCooldownViewer",
+    "BuffIconCooldownViewer",
+    "BuffBarCooldownViewer",
+  },
+  party = {
+    "PartyFrame",
+    "CompactPartyFrame",
+    "PartyMemberFrame1",
+    "PartyMemberFrame2",
+    "PartyMemberFrame3",
+    "PartyMemberFrame4",
+    "PartyMemberFrame5",
+  },
+  player = { "PlayerFrame" },
+  target = { "TargetFrame", "TargetFrameToT" },
+  focus = { "FocusFrame", "FocusFrameToT" },
+  pet = { "PetFrame" },
+  cast = { "PlayerCastingBarFrame", "CastingBarFrame" },
+  extra = { "ExtraAbilityContainer", "ExtraActionBarFrame" },
+  tracker = { "ObjectiveTrackerFrame", "QuestWatchFrame", "WatchFrame" },
+}
+
+local chromeHosts = {}
+
+local function frameName(frame)
+  if not frame then
+    return nil
+  end
+  if frame.GetName then
+    return frame:GetName()
+  end
+  return frame.name
+end
+
+function Addon:FadeEnabled(key, defaultOn)
+  local char = self.GetCharDB and self:GetCharDB()
+  local fades = char and char.fades
+  if type(fades) == "table" and fades[key] ~= nil then
+    return fades[key] and true or false
+  end
+  return defaultOn and true or false
+end
+
+function Addon:FadeIdleAlpha()
+  local char = self.GetCharDB and self:GetCharDB()
+  local idle = char and char.fadeIdle
+  if type(idle) ~= "number" then
+    return 0
+  end
+  return idle
+end
+
+local function alphaForbidden(frame)
+  local name = frameName(frame)
+  if not name or name == "" then
+    return false
+  end
+  if FORBIDDEN_ALPHA[name] then
+    return true
+  end
+  if name:find("ActionButton", 1, true)
+      or name:find("MicroButton", 1, true)
+      or name:find("BagSlot", 1, true) then
+    return true
+  end
+  return false
+end
+
+local function parentInSet(frame, set)
+  local parent = frame.GetParent and frame:GetParent()
+  while parent do
+    if set[parent] then
+      return true
+    end
+    parent = parent.GetParent and parent:GetParent()
+  end
+  return false
+end
+
+local function showOpaque(frame)
+  Addon:UnregisterFadeHost(frame)
+  if frame and frame.SetAlpha and not alphaForbidden(frame) then
+    frame:SetAlpha(1)
+  end
+end
+
+function Addon:ApplyElementFades()
+  local want = {}
+  for key, names in pairs(ELEMENT_FRAMES) do
+    if self:FadeEnabled(key) then
+      for _, name in ipairs(names) do
+        local frame = _G[name]
+        if frame and not alphaForbidden(frame) then
+          want[frame] = true
+        end
+      end
+    end
+  end
+  local fade = {}
+  for frame in pairs(want) do
+    if not parentInSet(frame, want) then
+      fade[frame] = true
+    end
+  end
+  for frame in pairs(chromeHosts) do
+    if not fade[frame] then
+      showOpaque(frame)
+      chromeHosts[frame] = nil
+    end
+  end
+  local idle = self:FadeIdleAlpha()
+  for frame in pairs(fade) do
+    chromeHosts[frame] = true
+    self:RegisterFadeHost({
+      frame = frame,
+      idleAlpha = idle,
+      activeAlpha = 1,
+      pollMouse = true,
+    })
+  end
+  if next(fade) then
+    self:WakeFadeDriver()
+  end
+end
+
+function Addon:ApplyChromeFades(cfg)
+  if self.ApplyBarFades then
+    self:ApplyBarFades(cfg)
+  end
+  if self.ApplyMicroFade then
+    self:ApplyMicroFade()
+  end
+  self:ApplyElementFades()
 end

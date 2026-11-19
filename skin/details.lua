@@ -104,6 +104,17 @@ local function applyFade(inst, frame)
   if not host or not Addon.RegisterFadeHost then
     return
   end
+  if Addon.FadeEnabled and not Addon:FadeEnabled("details", true) then
+    Addon:UnregisterFadeHost(host)
+    local frames = fadeFrames(inst, host)
+    for _, f in ipairs(frames) do
+      f._shadowUIFadeAlpha = 1
+      if f.SetAlpha then
+        f:SetAlpha(1)
+      end
+    end
+    return
+  end
   local frames = fadeFrames(inst, host)
   if host.EnableMouse then
     host:EnableMouse(true)

@@ -190,4 +190,73 @@ Addon:TickFade(0.017)
 assert(math.abs(_G.BagsBar.alpha - 1) < 0.001, "a bag button hover shows the bag bar")
 assert(Addon:FadeDriverRunning(), "bag button hover leaves the poll running")
 
+local artCalls = 0
+_G.MainMenuBarArtFrame = fakeFrame("MainMenuBarArtFrame")
+function _G.MainMenuBarArtFrame:SetAlpha()
+  artCalls = artCalls + 1
+end
+local buttonCalls = 0
+_G.ActionButton1 = fakeFrame("ActionButton1")
+function _G.ActionButton1:SetAlpha()
+  buttonCalls = buttonCalls + 1
+end
+_G.MainMenuBar = fakeFrame("MainMenuBar")
+_G.MultiBarBottomLeft = fakeFrame("MultiBarBottomLeft")
+_G.BuffFrame = fakeFrame("BuffFrame")
+_G.DebuffFrame = fakeFrame("DebuffFrame")
+_G.MinimapCluster = fakeFrame("MinimapCluster")
+_G.PartyMemberFrame1 = fakeFrame("PartyMemberFrame1")
+_G.EssentialCooldownViewer = fakeFrame("EssentialCooldownViewer")
+_G.StanceBar = fakeFrame("StanceBar")
+function _G.StanceBar:GetParent()
+  return _G.MainMenuBar
+end
+local fadeChar = {
+  useShadowUIMenu = true,
+  microFadeIdle = 0.5,
+  fadeIdle = 0.2,
+  fades = {
+    bars = true,
+    buffs = true,
+    minimap = true,
+    party = true,
+    cooldowns = true,
+    stance = true,
+    micro = true,
+  },
+}
+function Addon:GetCharDB()
+  return fadeChar
+end
+Addon:SetFadeMouseOver(bar1, false)
+Addon:ApplyChromeFades({
+  layout = {
+    bar1 = { fadeIdle = 0.25 },
+    bar2 = { fadeIdle = 1 },
+  },
+})
+Addon:TickFade(0.6)
+assert(math.abs(bar1.alpha - 0.2) < 0.001, "Action bar toggle uses Fade idle")
+assert(math.abs(bar2.alpha - 0.2) < 0.001, "Action bar toggle fades a bar whose Layout idle is 1")
+assert(math.abs(_G.MainMenuBar.alpha - 0.2) < 0.001, "main bar frame fades")
+assert(math.abs(_G.MultiBarBottomLeft.alpha - 0.2) < 0.001, "bottom-left bar fades")
+assert(artCalls == 0, "fade does not SetAlpha MainMenuBar art")
+assert(buttonCalls == 0, "fade does not SetAlpha an ActionButton")
+assert(math.abs(_G.BuffFrame.alpha - 0.2) < 0.001, "buffs fade")
+assert(math.abs(_G.DebuffFrame.alpha - 0.2) < 0.001, "debuffs fade")
+assert(math.abs(_G.MinimapCluster.alpha - 0.2) < 0.001, "minimap fades")
+assert(math.abs(_G.PartyMemberFrame1.alpha - 0.2) < 0.001, "party frame fades")
+assert(math.abs(_G.EssentialCooldownViewer.alpha - 0.2) < 0.001, "cooldown viewer fades")
+assert(_G.StanceBar.alpha == 1, "a stance bar inside a faded action bar is not faded twice")
+assert(math.abs(_G.MicroMenuContainer.alpha - 0.2) < 0.001, "micro toggle uses Fade idle")
+
+fadeChar.fades.bars = false
+fadeChar.fades.minimap = false
+Addon:ApplyElementFades()
+assert(math.abs(_G.MainMenuBar.alpha - 1) < 0.001, "action bar toggle off restores the bar")
+assert(math.abs(_G.MinimapCluster.alpha - 1) < 0.001, "minimap toggle off restores the cluster")
+assert(math.abs(_G.StanceBar.alpha - 0.2) < 0.001, "stance toggle fades the stance bar on its own")
+assert(not Addon:FadeEnabled("player"), "a missing Fade toggle stays off")
+assert(Addon:FadeEnabled("chat", true), "Chat fade stays on until the toggle is off")
+
 print("fade_spec OK")
