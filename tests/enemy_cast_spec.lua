@@ -128,9 +128,13 @@ assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
 _G.TargetSpellBarMixin.AdjustPosition(boss)
 assert(boss.adjusted == 1, "a boss spell bar still uses Blizzard place")
 
+_G.TargetFrame.spellbar = _G.TargetFrameSpellBar
+local showScript = _G.TargetFrameSpellBar:GetScript("OnShow")
 settings.enemyCastBar = { point = "CENTER", relativePoint = "CENTER", x = 12, y = 34 }
 Addon:ApplyEnemyCastBar()
 local parked = _G.TargetFrameSpellBar
+assert(_G.TargetFrame.spellbar == nil, "a saved place skips the Blizzard reposition call")
+assert(parked:GetScript("OnShow") == nil, "a saved place does not reposition when the bar shows")
 assert(parked.parent == _G.TargetFrame, "a saved place keeps the Target Frame as parent")
 assert(parked.points[1][1] == "CENTER", "a saved place anchors the target spell bar")
 assert(parked.points[1][2] == _G.UIParent, "the anchor is UIParent")
@@ -145,6 +149,16 @@ Addon:KeepEnemyCastBar()
 assert(parked.points[#parked.points][1] == "CENTER", "the next frame puts the saved place back")
 assert(parked.points[#parked.points][4] == 12 and parked.points[#parked.points][5] == 34,
   "the saved offsets return after Blizzard adjust")
+function _G.UIParent:GetEffectiveScale() return 1 end
+function parked:GetEffectiveScale() return 2 end
+settings.enemyCastBar = { point = "CENTER", relativePoint = "CENTER", x = 10, y = 20 }
+parked.points = {}
+Addon:ApplyEnemyCastBar()
+assert(parked.points[#parked.points][4] == 5 and parked.points[#parked.points][5] == 10,
+  "a different frame scale keeps the same screen place")
+parked.GetEffectiveScale = nil
+_G.UIParent.GetEffectiveScale = nil
+settings.enemyCastBar = { point = "CENTER", relativePoint = "CENTER", x = 12, y = 34 }
 _G.TargetSpellBarMixin.AdjustPosition(boss)
 assert(boss.adjusted == 2, "a boss spell bar still adjusts after the target is parked")
 
@@ -164,6 +178,8 @@ Addon.pendingApplyAll = nil
 Addon:ClearEnemyCastBar()
 assert(settings.enemyCastBar == nil, "Use Blizzard place clears the account place")
 assert(parked.parent == _G.TargetFrame, "Use Blizzard place parents the bar to the Target Frame")
+assert(_G.TargetFrame.spellbar == parked, "Use Blizzard place restores the spell bar link")
+assert(parked:GetScript("OnShow") == showScript, "Use Blizzard place restores OnShow")
 assert(parked.adjusted == 2, "Use Blizzard place runs Blizzard AdjustPosition")
 assert(_G.TargetSpellBarMixin.AdjustPosition == blizzAdjust,
   "Use Blizzard place leaves AdjustPosition in place")
