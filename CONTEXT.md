@@ -136,7 +136,7 @@ A Blizzard world unit nameplate. Layout, name text, health, and nameplate cast b
 _Avoid_: Plater, nameplate replacement
 
 **Enemy Cast Bar**:
-The Blizzard target spell bar (`TargetFrameSpellBar`). It stays that Blizzard bar. `/shadowui` Move enemy cast bar drags it. `/shadowui cast` does the same and locks it again. The place is an account anchor on UIParent. The bar stays a child of the Target Frame. Use Blizzard place puts it back under the Target Frame. The player cast bar and the focus cast bar stay where Blizzard put them. This is not Layout.
+The Blizzard target spell bar (`TargetFrameSpellBar`). It stays that Blizzard bar. `/shadowui` Move enemy cast bar shows it in the middle of the screen so it can be dragged with no target and no cast. `/shadowui cast` does the same and locks it again. The place is an account anchor on UIParent. After the drag, the bar is a child of the Target Frame again. Use Blizzard place puts it back under the Target Frame. The player cast bar and the focus cast bar stay where Blizzard put them. This is not Layout.
 _Avoid_: a ShadowUI cast bar, parking the player cast bar
 
 **Bags**:

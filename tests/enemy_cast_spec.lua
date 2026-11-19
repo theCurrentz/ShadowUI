@@ -60,6 +60,28 @@ local function bar(name)
   function frame:SetMovable() end
   function frame:StartMoving() self.moving = true end
   function frame:StopMovingOrSizing() self.moving = false end
+  function frame:SetAlpha(alpha) self.alpha = alpha end
+  function frame:SetStatusBarColor(r, g, b, a) self.color = { r, g, b, a } end
+  function frame:GetFrameStrata() return self.strata or "MEDIUM" end
+  function frame:SetFrameStrata(strata) self.strata = strata end
+  function frame:SetSize(width, height) self.width, self.height = width, height end
+  frame.scripts = {}
+  function frame:GetScript(name) return self.scripts[name] end
+  function frame:SetScript(name, fn) self.scripts[name] = fn end
+  frame.scripts.OnShow = function(self)
+    local parent = self:GetParent()
+    if not parent or not parent.ShouldAnchorSpellBarToAuraContainer then
+      error("attempt to call a nil value")
+    end
+    parent:ShouldAnchorSpellBarToAuraContainer()
+  end
+  function frame:Show()
+    self.shown = true
+    local onShow = self:GetScript("OnShow")
+    if onShow then
+      onShow(self)
+    end
+  end
   frame.Text = {}
   function frame.Text:SetText(text) frame.label = text end
   return frame
@@ -127,6 +149,9 @@ assert(parked.adjusted == 1, "Use Blizzard place runs Blizzard AdjustPosition")
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == true, "Move enemy cast bar unlocks a drag")
 assert(parked.shown == true, "unlock shows the Blizzard bar")
+assert(parked.parent == _G.UIParent, "unlock shows the bar even with no target")
+assert(parked.alpha == 1, "unlock keeps the bar visible")
+assert(parked.strata == "HIGH", "unlock draws the bar above the frame")
 assert(parked.label == "Enemy cast", "unlock labels the Blizzard bar")
 assert(_G.ShadowUIEnemyCastBarMover and _G.ShadowUIEnemyCastBarMover.shown,
   "unlock shows a drag handle on the Blizzard bar")
@@ -143,25 +168,6 @@ assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "a drag parks the Blizz
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")
 assert(parked.shown == false, "lock hides the bar when nothing is casting")
-
-local asks = 0
-function _G.TargetFrame:ShouldAnchorSpellBarToAuraContainer()
-  asks = asks + 1
-  return false
-end
-function parked:Show()
-  self:GetParent():ShouldAnchorSpellBarToAuraContainer()
-  self.shown = true
-end
-parked.parent = _G.UIParent
-Addon._enemyCastUnlocked = nil
-settings.enemyCastBar = { point = "TOP", relativePoint = "TOP", x = 1, y = 2 }
-Addon:ApplyEnemyCastBar()
-assert(parked.parent == _G.TargetFrame, "Apply puts the spell bar back on the Target Frame")
-Addon:ToggleEnemyCastBar()
-assert(asks >= 1, "show asks the Target Frame for the spell bar anchor")
-assert(parked.parent == _G.TargetFrame, "show keeps the Target Frame as parent")
-Addon:LockEnemyCastBar()
 
 function _G.issecretvalue(value)
   return value == "secret"

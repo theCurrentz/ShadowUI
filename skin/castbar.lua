@@ -1,8 +1,10 @@
 --[[
-  Purpose: Anchor the Blizzard target spell bar to UIParent when the account
-           has a place. The bar stays a child of the Target Frame, because
-           AdjustPosition calls ShouldAnchorSpellBarToAuraContainer on the
-           parent. Focus and the player cast bar stay where Blizzard put them.
+  Purpose: Anchor the Blizzard target spell bar when the account has a place.
+           The drag preview is parented to UIParent so it shows with no target.
+           OnShow is wrapped first: AdjustPosition calls
+           ShouldAnchorSpellBarToAuraContainer on the parent, and UIParent
+           does not have that method. After the drag, the bar is a child of
+           the Target Frame again. Focus and the player cast bar stay put.
   Deps: ShadowUI:GetSettings(); optional ShadowUI:RelativeScreenAnchor()
   Public: ShadowUI:ApplyEnemyCastBar(), ShadowUI:ToggleEnemyCastBar(),
           ShadowUI:LockEnemyCastBar(), ShadowUI:ClearEnemyCastBar(),
@@ -111,6 +113,8 @@ local function blizzardAdjust(frame)
   end
 end
 
+local PREVIEW = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 }
+
 local function restoreParent(frame)
   local target = _G.TargetFrame
   if not target or not frame.SetParent or not frame.GetParent then
@@ -121,21 +125,59 @@ local function restoreParent(frame)
   end
 end
 
-local function park(frame, spec)
-  if inCombat() and frame.IsProtected and frame:IsProtected() then
-    Addon.pendingApplyAll = true
+local function detach(frame)
+  if inCombat() or not frame.SetParent or not frame.GetParent or not _G.UIParent then
     return
   end
-  -- TargetFrame.lua AdjustPosition calls ShouldAnchorSpellBarToAuraContainer
-  -- on the parent. UIParent does not have that method. Keep the Target Frame.
-  restoreParent(frame)
+  if frame:GetParent() ~= _G.UIParent then
+    frame:SetParent(_G.UIParent)
+  end
+end
+
+local function anchor(frame, spec, markParked)
   if frame.ClearAllPoints then
     frame:ClearAllPoints()
   end
   if frame.SetPoint then
     frame:SetPoint(spec.point, _G.UIParent, spec.relativePoint or spec.point, spec.x, spec.y)
   end
-  frame._shadowUIEnemyParked = true
+  if markParked ~= false then
+    frame._shadowUIEnemyParked = true
+  end
+end
+
+local function park(frame, spec)
+  if inCombat() and frame.IsProtected and frame:IsProtected() then
+    Addon.pendingApplyAll = true
+    return
+  end
+  restoreParent(frame)
+  anchor(frame, spec, true)
+end
+
+local function parentCanAdjust(frame)
+  local parent = frame.GetParent and frame:GetParent()
+  return parent and type(parent.ShouldAnchorSpellBarToAuraContainer) == "function"
+end
+
+local function guardShow(frame)
+  if frame._shadowUIShowGuard or not frame.GetScript or not frame.SetScript then
+    return
+  end
+  frame._shadowUIShowGuard = true
+  local orig = frame:GetScript("OnShow")
+  frame:SetScript("OnShow", function(self)
+    if Addon._enemyCastUnlocked or not parentCanAdjust(self) then
+      return
+    end
+    if orig then
+      orig(self)
+    end
+    local spec = Addon:EnemyCastBarSpec()
+    if spec and Addon:EnemyCastBarOwns(self) then
+      anchor(self, spec, true)
+    end
+  end)
 end
 
 local function watchShow(frame)
@@ -144,12 +186,49 @@ local function watchShow(frame)
   end
   frame._shadowUIShowHook = true
   hooksecurefunc(frame, "Show", function(self)
-    local spec = Addon:EnemyCastBarSpec()
-    if not spec or not Addon:EnemyCastBarOwns(self) then
+    if Addon._enemyCastUnlocked then
       return
     end
-    park(self, spec)
+    local spec = Addon:EnemyCastBarSpec()
+    if spec and Addon:EnemyCastBarOwns(self) then
+      park(self, spec)
+    end
   end)
+end
+
+local function paintPreview(frame)
+  if frame.StopAnimating then
+    frame:StopAnimating()
+  end
+  if frame.FadeOutAnim and frame.FadeOutAnim.Stop then
+    frame.FadeOutAnim:Stop()
+  end
+  if frame.HoldFadeOutAnim and frame.HoldFadeOutAnim.Stop then
+    frame.HoldFadeOutAnim:Stop()
+  end
+  if frame.SetAlpha then
+    frame:SetAlpha(1)
+  end
+  if frame.SetStatusBarColor then
+    frame:SetStatusBarColor(1, 0.7, 0, 1)
+  end
+  local width = frame.GetWidth and frame:GetWidth()
+  if frame.SetSize and (type(width) ~= "number" or width < 20) and not secret(width) then
+    frame:SetSize(150, 14)
+  end
+  if frame.GetFrameStrata and frame.SetFrameStrata and not frame._shadowUIOldStrata then
+    frame._shadowUIOldStrata = frame:GetFrameStrata()
+  end
+  if frame.SetFrameStrata then
+    frame:SetFrameStrata("HIGH")
+  end
+end
+
+local function restorePreview(frame)
+  if frame._shadowUIOldStrata and frame.SetFrameStrata then
+    frame:SetFrameStrata(frame._shadowUIOldStrata)
+  end
+  frame._shadowUIOldStrata = nil
 end
 
 local function barText(frame)
@@ -238,8 +317,12 @@ end
 
 local function present(frame)
   holdShow(frame)
+  guardShow(frame)
   watchShow(frame)
-  restoreParent(frame)
+  detach(frame)
+  local spec = Addon:EnemyCastBarSpec()
+  anchor(frame, spec or PREVIEW, spec ~= nil)
+  paintPreview(frame)
   if frame.Show then
     frame:Show()
   end
@@ -271,6 +354,12 @@ local function clearPreview(frame)
   end
   if frame.StopMovingOrSizing then
     pcall(frame.StopMovingOrSizing, frame)
+  end
+  restorePreview(frame)
+  restoreParent(frame)
+  if not Addon:EnemyCastBarSpec() then
+    blizzardAdjust(frame)
+    frame._shadowUIEnemyParked = nil
   end
   if not frame.casting and not frame.channeling and frame.Hide then
     frame:Hide()
@@ -387,7 +476,7 @@ function Addon:ClearEnemyCastBar()
   self._enemyCastUnlocked = nil
   local frame = enemyBar()
   clearPreview(frame)
-  if frame then
+  if frame and frame._shadowUIEnemyParked then
     release(frame)
   end
 end
