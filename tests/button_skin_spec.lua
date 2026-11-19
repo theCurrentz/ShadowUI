@@ -4,7 +4,7 @@
 -- The icon must not fill the whole button or the chrome is covered.
 -- A Blizzard ActionButton keeps its native icon size, hover, checked,
 -- Flash, and equipped Border. The Blizzard IconMask is replaced by a 2px
--- mask, IconFrame is silenced, a 4px black rim with 8px corner caps,
+-- mask, IconFrame is silenced, two rounded outer_slot rings cover the frame,
 -- and a 6px Lorti drop outside that rim.
 -- An Action Slot with no spell, macro, or item stays hidden, including its Keybind.
 -- A pickup or ACTIONBAR_SHOWGRID shows empty slots as drop targets with Keybind labels.
@@ -86,6 +86,9 @@ _G.CreateFrame = function(_, _, parent, template)
     function tex:ClearAllPoints() self.points = {} end
     function tex:SetPoint(point, a, b, c, d)
       self.points[#self.points + 1] = { point, a, b, c, d }
+    end
+    function tex:SetSize(w, h)
+      self.w, self.h = w, h
     end
     function tex:Show() self.shown = true end
     function tex:Hide() self.shown = false end
@@ -726,17 +729,22 @@ assert(_G.ActionButton1NormalTexture2.a == 0 and _G.ActionButton1NormalTexture2.
 local cover = blizz.shadowUIRimCover
 assert(cover, "a cover frame paints above the IconFrame")
 assert(cover.points[1] and cover.points[1][4] == 0, "the cover sits on the icon edge")
-local top = cover.shadowUIEdgeTop
-assert(top and top.r == 0 and top.g == 0 and top.b == 0 and top.a == 1,
+local outerRing = cover.shadowUIRingOuter
+local innerRing = cover.shadowUIRingInner
+assert(outerRing and outerRing.texture and outerRing.texture:find("outer_slot", 1, true),
+  "the rim is the rounded slot stroke")
+assert(outerRing.r == 0 and outerRing.g == 0 and outerRing.b == 0,
   "the rim is solid black")
-assert(top.points[3] and top.points[3][5] == -4, "the rim is 4px thick")
-local corner = cover.shadowUICornerTL
-assert(corner and corner.points[4] and corner.points[4][5] == -8,
-  "corner caps cover the IconFrame past the rim")
+assert(outerRing.w == 42 and outerRing.h == 42, "the outer ring is the slot plus 2px")
+assert(innerRing and math.abs(innerRing.w - 42 * 160 / 176) < 0.01,
+  "the inner ring stacks under the outer stroke")
+assert(outerRing.points[1] and outerRing.points[1][1] == "CENTER",
+  "the rounded rim is centered on the icon")
 blizz.NormalTexture:SetAtlas("UI-HUD-ActionBar-IconFrame")
 assert(blizz.NormalTexture.a == 0 and blizz.NormalTexture.hidden == true,
   "SetAtlas cannot restore the silver IconFrame")
-assert(cover.shadowUIEdgeTop.r == 0, "the black rim stays after SetAtlas")
+assert(cover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
+  "the rounded rim stays after SetAtlas")
 local blizzOuter = blizz.shadowUIOuter
 assert(blizzOuter.backdrop and blizzOuter.backdrop.edgeFile:find("outer_shadow", 1, true)
   and not blizzOuter.backdrop.edgeFile:find("outer_slot", 1, true),

@@ -263,15 +263,15 @@ assert(battle.shadowUISlotMask and battle.shadowUISlotMask.texture:find("mask_sl
 assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
   "stance IconFrame is silenced")
 local cover = battle.shadowUIRimCover
-assert(cover and cover.shadowUIEdgeTop and cover.shadowUIEdgeTop.r == 0,
-  "stance black border is a solid rim above the IconFrame")
+assert(cover and cover.shadowUIRingOuter and cover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
+  "stance black border is the rounded slot stroke")
 assert(cover.points[1] and cover.points[1][4] == 0,
   "stance rim cover sits on the icon edge")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
 assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
   "SetNormalAtlas cannot restore the silver IconFrame")
-assert(battle.shadowUIRimCover.shadowUIEdgeTop.r == 0,
-  "stance black rim stays after SetNormalAtlas")
+assert(battle.shadowUIRimCover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
+  "stance rounded rim stays after SetNormalAtlas")
 assert(battle.shadowUIChrome == nil, "the shared Outer Edge replaces the Darken fill")
 local outer = battle.shadowUIOuter
 assert(outer, "Stance Button keeps an Outer Edge")
@@ -307,7 +307,7 @@ Addon:SkinStanceBar()
 assert(listed.shadowUIOuter, "1.15 StanceBar.actionButtons get Outer Edge")
 assert(listed.NormalTexture.a == 0 and listed.NormalTexture.hidden == true,
   "1.15 StanceBar.actionButtons silence the silver rim")
-assert(listed.shadowUIRimCover and listed.shadowUIRimCover.shadowUIEdgeTop.r == 0,
-  "1.15 StanceBar.actionButtons get the black rim")
+assert(listed.shadowUIRimCover and listed.shadowUIRimCover.shadowUIRingOuter.texture:find("outer_slot", 1, true),
+  "1.15 StanceBar.actionButtons get the rounded rim")
 
 print("stance_spec OK")

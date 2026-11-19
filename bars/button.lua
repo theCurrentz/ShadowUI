@@ -3,9 +3,10 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           A child frame above the button paints a 4px black rim over the IconFrame.
-           Corner caps reach 8px so the rounded mask does not leave a light dot.
-           The Outer Edge is a 6px Lorti drop shadow. Empty-slot art is dimmed.
+           A child frame above the button paints two rounded outer_slot rings.
+           Together they cover the IconFrame. The corners follow the icon mask,
+           so the rim does not bite the icon with a square. The Outer Edge is
+           a 6px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -39,12 +40,13 @@ local LAB = LibStub("LibActionButton-1.0", true)
 local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
--- The IconFrame bevel sits about 4px in from the slot edge. A 2px rim
--- leaves that frame visible. Side edges cover 4px. Corner caps reach 8px
--- so the rounded mask does not leave a light dot. Action slots use a 6px
--- Lorti drop, darker than the shared 4px edge.
-local RIM_THICK = 4
-local RIM_CORNER = 8
+-- outer_slot.tga is 176px with an 8px rounded stroke. One ring is about 2px
+-- on a slot and leaves the IconFrame visible. A second ring, inset by that
+-- stroke, stacks the cover to about 4px and keeps the mask corner.
+-- Square corner caps bit the ability art.
+local RING_TEX = 176
+local RING_STROKE = 8
+local DEFAULT_SLOT = 45
 local RIM_OUTSET = 0
 local ACTION_SHADOW_PAD = 6
 local ACTION_SHADOW = {
@@ -694,38 +696,58 @@ local function defaultIcon(button)
   return nil
 end
 
-local function paintBlackEdge(cover, key, a, b, c, d)
-  local edge = cover[key]
-  if not edge and cover.CreateTexture then
-    edge = cover:CreateTexture(nil, "OVERLAY", nil, 7)
-    cover[key] = edge
+local SQUARE_RIM = {
+  "shadowUIEdgeTop", "shadowUIEdgeBottom", "shadowUIEdgeLeft", "shadowUIEdgeRight",
+  "shadowUICornerTL", "shadowUICornerTR", "shadowUICornerBL", "shadowUICornerBR",
+}
+
+local function buttonSlotSize(button)
+  local w, h = DEFAULT_SLOT, DEFAULT_SLOT
+  local width = button.GetWidth and button:GetWidth()
+  local height = button.GetHeight and button:GetHeight()
+  local widthOk = type(width) == "number" and width > 0
+    and not (issecretvalue and issecretvalue(width))
+  local heightOk = type(height) == "number" and height > 0
+    and not (issecretvalue and issecretvalue(height))
+  if widthOk and heightOk then
+    w, h = width, height
   end
-  if not edge then
+  return w, h
+end
+
+local function paintRoundedRing(cover, key, button, w, h)
+  local ring = cover[key]
+  if not ring and cover.CreateTexture then
+    ring = cover:CreateTexture(nil, "OVERLAY", nil, 7)
+    cover[key] = ring
+  end
+  if not ring then
     return
   end
-  if edge.SetDrawLayer then
-    edge:SetDrawLayer("OVERLAY", 7)
+  local file = Addon.OuterEdgeFile and Addon:OuterEdgeFile("slot")
+  if ring.SetDrawLayer then
+    ring:SetDrawLayer("OVERLAY", 7)
   end
-  if edge.SetColorTexture then
-    edge:SetColorTexture(0, 0, 0, 1)
+  if file and ring.SetTexture then
+    ring:SetTexture(file)
   end
-  if edge.SetVertexColor then
-    edge:SetVertexColor(0, 0, 0, 1)
+  if ring.SetVertexColor then
+    ring:SetVertexColor(0, 0, 0, 1)
   end
-  if edge.SetAlpha then
-    edge:SetAlpha(1)
+  if ring.SetAlpha then
+    ring:SetAlpha(1)
   end
-  if edge.ClearAllPoints then
-    edge:ClearAllPoints()
+  if ring.ClearAllPoints then
+    ring:ClearAllPoints()
   end
-  if edge.SetPoint then
-    edge:SetPoint(a[1], cover, a[2], a[3], a[4])
-    edge:SetPoint(b[1], cover, b[2], b[3], b[4])
-    edge:SetPoint(c[1], cover, c[2], c[3], c[4])
-    edge:SetPoint(d[1], cover, d[2], d[3], d[4])
+  if ring.SetSize then
+    ring:SetSize(w, h)
   end
-  if edge.Show then
-    edge:Show()
+  if ring.SetPoint then
+    ring:SetPoint("CENTER", button, "CENTER", 0, 0)
+  end
+  if ring.Show then
+    ring:Show()
   end
 end
 
@@ -766,48 +788,17 @@ local function paintSlotBorder(button, visible)
       pcall(cover.SetFrameLevel, cover, level + 5)
     end
   end
-  local t = RIM_THICK
-  paintBlackEdge(cover, "shadowUIEdgeTop",
-    { "TOPLEFT", "TOPLEFT", 0, 0 },
-    { "TOPRIGHT", "TOPRIGHT", 0, 0 },
-    { "BOTTOMLEFT", "TOPLEFT", 0, -t },
-    { "BOTTOMRIGHT", "TOPRIGHT", 0, -t })
-  paintBlackEdge(cover, "shadowUIEdgeBottom",
-    { "BOTTOMLEFT", "BOTTOMLEFT", 0, 0 },
-    { "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 },
-    { "TOPLEFT", "BOTTOMLEFT", 0, t },
-    { "TOPRIGHT", "BOTTOMRIGHT", 0, t })
-  paintBlackEdge(cover, "shadowUIEdgeLeft",
-    { "TOPLEFT", "TOPLEFT", 0, 0 },
-    { "BOTTOMLEFT", "BOTTOMLEFT", 0, 0 },
-    { "TOPRIGHT", "TOPLEFT", t, 0 },
-    { "BOTTOMRIGHT", "BOTTOMLEFT", t, 0 })
-  paintBlackEdge(cover, "shadowUIEdgeRight",
-    { "TOPRIGHT", "TOPRIGHT", 0, 0 },
-    { "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 },
-    { "TOPLEFT", "TOPRIGHT", -t, 0 },
-    { "BOTTOMLEFT", "BOTTOMRIGHT", -t, 0 })
-  local c = RIM_CORNER
-  paintBlackEdge(cover, "shadowUICornerTL",
-    { "TOPLEFT", "TOPLEFT", 0, 0 },
-    { "TOPRIGHT", "TOPLEFT", c, 0 },
-    { "BOTTOMLEFT", "TOPLEFT", 0, -c },
-    { "BOTTOMRIGHT", "TOPLEFT", c, -c })
-  paintBlackEdge(cover, "shadowUICornerTR",
-    { "TOPRIGHT", "TOPRIGHT", 0, 0 },
-    { "TOPLEFT", "TOPRIGHT", -c, 0 },
-    { "BOTTOMRIGHT", "TOPRIGHT", 0, -c },
-    { "BOTTOMLEFT", "TOPRIGHT", -c, -c })
-  paintBlackEdge(cover, "shadowUICornerBL",
-    { "BOTTOMLEFT", "BOTTOMLEFT", 0, 0 },
-    { "BOTTOMRIGHT", "BOTTOMLEFT", c, 0 },
-    { "TOPLEFT", "BOTTOMLEFT", 0, c },
-    { "TOPRIGHT", "BOTTOMLEFT", c, c })
-  paintBlackEdge(cover, "shadowUICornerBR",
-    { "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 },
-    { "BOTTOMLEFT", "BOTTOMRIGHT", -c, 0 },
-    { "TOPRIGHT", "BOTTOMRIGHT", 0, c },
-    { "TOPLEFT", "BOTTOMRIGHT", -c, c })
+  for i = 1, #SQUARE_RIM do
+    local edge = cover[SQUARE_RIM[i]]
+    if edge and edge.Hide then
+      edge:Hide()
+    end
+  end
+  local bw, bh = buttonSlotSize(button)
+  local outerW, outerH = bw + 2, bh + 2
+  local innerScale = (RING_TEX - RING_STROKE * 2) / RING_TEX
+  paintRoundedRing(cover, "shadowUIRingOuter", button, outerW, outerH)
+  paintRoundedRing(cover, "shadowUIRingInner", button, outerW * innerScale, outerH * innerScale)
   if visible then
     if cover.Show then
       cover:Show()
