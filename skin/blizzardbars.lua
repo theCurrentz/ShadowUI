@@ -57,6 +57,24 @@ function Addon:SkinBlizzardActionBars()
     pcall(self.RegisterEvent, self, "ACTIONBAR_PAGE_CHANGED", "SkinBlizzardActionBars")
     pcall(self.RegisterEvent, self, "ACTIONBAR_SLOT_CHANGED", "SkinBlizzardActionBars")
     pcall(self.RegisterEvent, self, "UPDATE_SHAPESHIFT_FORM", "SkinBlizzardActionBars")
-    pcall(self.RegisterEvent, self, "EDIT_MODE_LAYOUTS_UPDATED", "SkinBlizzardActionBars")
+  end
+  -- EDIT_MODE_LAYOUTS_UPDATED is synchronous. A handler taints party-frame
+  -- refresh in that same call. Reskin after Enter, Exit, and Save return.
+  if self._editModeBarHook or not hooksecurefunc or not _G.EditModeManagerFrame then
+    return
+  end
+  self._editModeBarHook = true
+  local function reskin()
+    Addon:SkinBlizzardActionBars()
+  end
+  local edit = EditModeManagerFrame
+  if edit.EnterEditMode then
+    hooksecurefunc(edit, "EnterEditMode", reskin)
+  end
+  if edit.ExitEditMode then
+    hooksecurefunc(edit, "ExitEditMode", reskin)
+  end
+  if edit.SaveLayouts then
+    hooksecurefunc(edit, "SaveLayouts", reskin)
   end
 end

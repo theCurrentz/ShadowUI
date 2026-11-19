@@ -8,7 +8,14 @@ local Addon = {}
 _G.LibStub = function()
   return { GetAddon = function() return Addon end }
 end
-_G.hooksecurefunc = function() end
+local hooked = {}
+_G.hooksecurefunc = function(object, method)
+  if type(object) == "table" and type(method) == "string" then
+    hooked[method] = true
+  elseif type(object) == "string" then
+    hooked[object] = true
+  end
+end
 
 local calls = 0
 _G.securecallfunction = function(fn, self, ...)
@@ -31,11 +38,18 @@ _G.EditModeAccountSettingsMixin = {
   RefreshRaidFrames = raidRefresh,
 }
 _G.EditModeManagerFrame = {
+  EnterEditMode = function() end,
+  ExitEditMode = function() end,
+  SaveLayouts = function() end,
   AccountSettings = {
     ResetPartyFrames = partyReset,
     RefreshPartyFrames = partyRefresh,
   },
 }
+Addon.events = {}
+function Addon:RegisterEvent(event)
+  self.events[event] = true
+end
 
 assert(loadfile(root .. "skin/frames.lua"))()
 
@@ -64,5 +78,12 @@ assert(mixin.RefreshRaidFrames == raidRefresh, "raid refresh stays the Blizzard 
 mixin.ResetRaidFrames({})
 mixin.RefreshRaidFrames({})
 assert(calls == 0, "raid refresh does not enter securecallfunction")
+
+Addon:WatchBlizzardUnitEdit()
+assert(hooked.EnterEditMode, "enter Edit Mode reskins after the refresh returns")
+assert(hooked.ExitEditMode, "exit Edit Mode reskins after the refresh returns")
+assert(hooked.SaveLayouts, "save layout reskins after the refresh returns")
+assert(not Addon.events.EDIT_MODE_LAYOUTS_UPDATED,
+  "do not handle synchronous EDIT_MODE_LAYOUTS_UPDATED")
 
 print("compact_reset_spec OK")

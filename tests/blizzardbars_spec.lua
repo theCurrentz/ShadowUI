@@ -91,6 +91,8 @@ assert(forbidden == 0, "pcall of SetAlpha/Hide on bar art still pops the Blizzar
 assert(_G.MainMenuBarLeftEndCap.alpha == 1, "gryphon art stays; Darken tints it")
 assert(Addon.events.ACTIONBAR_SLOT_CHANGED,
   "slot changes re-skin so hidden Action Slots drop Outer Edge")
+assert(not Addon.events.EDIT_MODE_LAYOUTS_UPDATED,
+  "do not handle synchronous EDIT_MODE_LAYOUTS_UPDATED")
 assert(_G.ActionButton_UpdateCooldown == blizzardCooldown,
   "do not replace ActionButton_UpdateCooldown; Blizzard Update calls it")
 local blizzardWrites = {}

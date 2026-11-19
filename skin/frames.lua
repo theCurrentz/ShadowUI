@@ -235,9 +235,16 @@ end
 -- The color compare at CompactUnitFrame.lua:698 errors when this addon is on the stack.
 -- A wrapper stays tainted. securecallfunction does not clear that taint.
 -- Leave party and raid refresh and reset on the Blizzard mixin and on AccountSettings.
--- Fetched CompactUnitFrame.lua (forever) line 698,
--- EditModeManagerOverrides.lua EditModeFrameSetup,
+-- EDIT_MODE_LAYOUTS_UPDATED is SynchronousEvent. A handler runs inside the
+-- same call as RefreshPartyFrames. That taints CompactUnitFrame_OnUpdate.
+-- The next heal tick then compares secret health in UpdateHealPrediction
+-- (forever CompactUnitFrame.lua:1226) and names ShadowUI.
+-- Do not register that event. Post-hook Enter, Exit, and Save instead.
+-- The post-hook runs after the refresh returns.
+-- Fetched CompactUnitFrame.lua (forever) line 698 and line 1226,
+-- EditModeManagerDocumentation.lua EditModeLayoutsUpdated SynchronousEvent,
 -- https://warcraft.wiki.gg/wiki/API_StatusBar_GetStatusBarColor
+-- https://warcraft.wiki.gg/wiki/API_StatusBar_GetValue
 -- https://warcraft.wiki.gg/wiki/API_securecallfunction
 
 -- UnitFrameHealthBar_Update compares UnitHealthMax (forever UnitFrame.lua:814).
@@ -251,6 +258,9 @@ function Addon:WatchBlizzardUnitEdit()
   wrapFocusTot()
   if hooksecurefunc and _G.EditModeManagerFrame and not self._unitEditModeHook then
     self._unitEditModeHook = true
+    if EditModeManagerFrame.EnterEditMode then
+      hooksecurefunc(EditModeManagerFrame, "EnterEditMode", reparkUnits)
+    end
     if EditModeManagerFrame.ExitEditMode then
       hooksecurefunc(EditModeManagerFrame, "ExitEditMode", reparkUnits)
     end
@@ -262,9 +272,6 @@ function Addon:WatchBlizzardUnitEdit()
     return
   end
   self._unitResetHooks = true
-  if self.RegisterEvent then
-    pcall(self.RegisterEvent, self, "EDIT_MODE_LAYOUTS_UPDATED", "OnEditModeLayoutsUpdated")
-  end
   if not hooksecurefunc then
     return
   end
