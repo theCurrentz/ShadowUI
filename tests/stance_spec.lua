@@ -265,8 +265,8 @@ assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
 local cover = battle.shadowUIRimCover
 assert(cover and cover.shadowUIEdgeTop and cover.shadowUIEdgeTop.r == 0,
   "stance black border is a solid rim above the IconFrame")
-assert(cover.points[1] and cover.points[1][4] == -1,
-  "stance rim cover outsets 1px")
+assert(cover.points[1] and cover.points[1][4] == 0,
+  "stance rim cover sits on the icon edge")
 battle:SetNormalAtlas("UI-HUD-ActionBar-IconFrame")
 assert(battle.NormalTexture.a == 0 and battle.NormalTexture.hidden == true,
   "SetNormalAtlas cannot restore the silver IconFrame")
@@ -278,7 +278,7 @@ assert(outer, "Stance Button keeps an Outer Edge")
 assert(outer.backdrop and outer.backdrop.edgeFile:find("outer_shadow", 1, true)
   and not outer.backdrop.edgeFile:find("outer_slot", 1, true),
   "Outer Edge is the Lorti drop shadow")
-assert(outer.points[1][4] == -4, "the Lorti drop shadow extends 4px")
+assert(outer.points[1][4] == -6, "the Lorti drop shadow extends 6px")
 assert(outer.parent == barHost, "Outer Edge is a sibling of the Stance Button")
 assert(shapeshift.shadowUIOuter, "ShapeshiftButton hosts keep Outer Edge")
 assert(#shapeshiftIcon.points == 0, "a ShapeshiftButton icon keeps its native size")

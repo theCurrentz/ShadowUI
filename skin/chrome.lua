@@ -180,7 +180,8 @@ function Addon:PaintOuterChrome(outer)
     outer:SetBackdropColor(0, 0, 0, 0)
   end
   if outer.SetBackdropBorderColor then
-    outer:SetBackdropBorderColor(0, 0, 0, 0.9)
+    local alpha = outer.shadowUIShadowAlpha or 0.9
+    outer:SetBackdropBorderColor(0, 0, 0, alpha)
   end
 end
 

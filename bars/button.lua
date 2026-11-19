@@ -3,10 +3,9 @@
            Skin Forever Blizzard ActionButtons lightly: cooldowns, hover and checked
            glows, Flash, equipped Border, and spell alerts stay native. The ability
            icon keeps Blizzard size. A 2px mask replaces the Blizzard IconMask.
-           The silver IconFrame stays under the icon when the client allows it.
-           A child frame one level above the button paints a 4px solid black
-           rim, so the bevel cannot draw over the stroke. The Outer Edge is
-           the 4px Lorti drop shadow. Empty-slot art is dimmed.
+           A child frame above the button paints a 2px black rim. Corner caps
+           cover the mask gap so the IconFrame does not show as a light dot.
+           The Outer Edge is a stronger 6px Lorti drop shadow. Empty-slot art is dimmed.
            An Action Slot with no spell, macro, or item stays hidden, including the Keybind
            label. A pickup or ACTIONBAR_SHOWGRID still shows empty slots as drop targets
            and shows every Keybind. Keybind Edit Mode hides slot Keybind labels unless
@@ -40,11 +39,20 @@ local LAB = LibStub("LibActionButton-1.0", true)
 local CROP = 0.07
 local INSET = 2
 local HOVER_ALPHA = 0.22
--- The IconFrame bevel draws above textures on the button. A child frame at
--- a higher frame level paints over it. 4px covers the bright inner line.
--- The Lorti shadow is a 4px pad on a sibling behind the button.
-local RIM_THICK = 4
-local RIM_OUTSET = 1
+-- The icon mask rounds the corners. A square rim leaves a 1px light dot there.
+-- Side edges stay 2px. Corner caps reach 5px in so they cover that gap.
+-- Action slots use a 6px Lorti drop, darker than the shared 4px edge.
+local RIM_THICK = 2
+local RIM_CORNER = 5
+local RIM_OUTSET = 0
+local ACTION_SHADOW_PAD = 6
+local ACTION_SHADOW = {
+  edgeFile = "Interface\\AddOns\\ShadowUI\\media\\outer_shadow",
+  tile = false,
+  tileSize = 32,
+  edgeSize = 8,
+  insets = { left = 8, right = 8, top = 8, bottom = 8 },
+}
 -- Colour overlay only. Do not inset the icon: a push-in can stick after
 -- AnyDown clicks, and it is a weak press cue. Snap off on up. A cast keeps
 -- the overlay until STOP.
@@ -609,6 +617,19 @@ local function placeActionOuter(button, outer)
       outer:SetFrameLevel(level - 1)
     end
   end
+  if isDefaultActionButton(button) then
+    outer.shadowUIShadowAlpha = 1
+    if outer.SetBackdrop then
+      outer:SetBackdrop(ACTION_SHADOW)
+    end
+    if outer.ClearAllPoints then
+      outer:ClearAllPoints()
+    end
+    if outer.SetPoint then
+      outer:SetPoint("TOPLEFT", button, "TOPLEFT", -ACTION_SHADOW_PAD, ACTION_SHADOW_PAD)
+      outer:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", ACTION_SHADOW_PAD, -ACTION_SHADOW_PAD)
+    end
+  end
   Addon:PaintOuterChrome(outer)
 end
 
@@ -765,6 +786,27 @@ local function paintSlotBorder(button, visible)
     { "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 },
     { "TOPLEFT", "TOPRIGHT", -t, 0 },
     { "BOTTOMLEFT", "BOTTOMRIGHT", -t, 0 })
+  local c = RIM_CORNER
+  paintBlackEdge(cover, "shadowUICornerTL",
+    { "TOPLEFT", "TOPLEFT", 0, 0 },
+    { "TOPRIGHT", "TOPLEFT", c, 0 },
+    { "BOTTOMLEFT", "TOPLEFT", 0, -c },
+    { "BOTTOMRIGHT", "TOPLEFT", c, -c })
+  paintBlackEdge(cover, "shadowUICornerTR",
+    { "TOPRIGHT", "TOPRIGHT", 0, 0 },
+    { "TOPLEFT", "TOPRIGHT", -c, 0 },
+    { "BOTTOMRIGHT", "TOPRIGHT", 0, -c },
+    { "BOTTOMLEFT", "TOPRIGHT", -c, -c })
+  paintBlackEdge(cover, "shadowUICornerBL",
+    { "BOTTOMLEFT", "BOTTOMLEFT", 0, 0 },
+    { "BOTTOMRIGHT", "BOTTOMLEFT", c, 0 },
+    { "TOPLEFT", "BOTTOMLEFT", 0, c },
+    { "TOPRIGHT", "BOTTOMLEFT", c, c })
+  paintBlackEdge(cover, "shadowUICornerBR",
+    { "BOTTOMRIGHT", "BOTTOMRIGHT", 0, 0 },
+    { "BOTTOMLEFT", "BOTTOMRIGHT", -c, 0 },
+    { "TOPRIGHT", "BOTTOMRIGHT", 0, c },
+    { "TOPLEFT", "BOTTOMRIGHT", -c, c })
   if visible then
     if cover.Show then
       cover:Show()
