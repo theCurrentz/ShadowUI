@@ -910,10 +910,11 @@ local function darkenDefaultArt(button)
   well(button.SlotBackground)
 end
 
--- Forever ships NormalTexture as atlas UI-HUD-ActionBar-IconFrame (46x45 on a
--- 45x45 button). Alpha 0 alone does not stop the draw on every build. BBF
--- darkModeActionBars re-applies a gray vertex on NormalTexture via bbfDarkColor.
--- Clear BBF tint fields, hide the region, and hook Show / SetAtlas / SetVertexColor.
+-- Forever ships NormalTexture as atlas UI-HUD-ActionBar-IconFrame. The live
+-- client keeps that atlas on top of the icon: the top-left bevel stays bright
+-- even after SetAlpha(0). BBF darkModeActionBars then calls SetVertexColor and
+-- can put the atlas back on OVERLAY. Park it on BACKGROUND, under the icon,
+-- and keep alpha 0. Do not SetAtlas("") — that path redraws the default frame.
 local function silenceBlizzardRim(region)
   if not region then
     return
@@ -927,14 +928,11 @@ local function silenceBlizzardRim(region)
     self._shadowUIRimPainting = true
     self.bbfDarkColor = nil
     self.bbfDarkDesat = nil
+    if self.SetDrawLayer then
+      pcall(self.SetDrawLayer, self, "BACKGROUND", -8)
+    end
     if self.SetDesaturated then
       pcall(self.SetDesaturated, self, false)
-    end
-    if self.SetAtlas then
-      pcall(self.SetAtlas, self, "")
-    end
-    if self.SetTexture then
-      pcall(self.SetTexture, self, "")
     end
     if self.SetVertexColor then
       pcall(self.SetVertexColor, self, 0, 0, 0, 0)
@@ -960,6 +958,14 @@ local function silenceBlizzardRim(region)
       if shown then
         mute(self)
       end
+    end)
+  end
+  if region.SetDrawLayer then
+    hooksecurefunc(region, "SetDrawLayer", function(self, layer)
+      if self._shadowUIRimPainting or layer == "BACKGROUND" then
+        return
+      end
+      mute(self)
     end)
   end
   if region.SetAtlas then
@@ -1004,12 +1010,8 @@ local function skinDefaultRim(button)
     return
   end
   button._shadowUIPaintingRim = true
-  if button.ClearNormalTexture then
-    pcall(button.ClearNormalTexture, button)
-  end
-  if button.ClearPushedTexture then
-    pcall(button.ClearPushedTexture, button)
-  end
+  -- Leave the live NormalTexture in place. ClearNormalTexture drops the
+  -- reference and the IconFrame keeps drawing with no hook on it.
   local name = buttonName(button)
   local normal = (button.GetNormalTexture and button:GetNormalTexture()) or button.NormalTexture
   if not normal and name then
@@ -1025,6 +1027,19 @@ local function skinDefaultRim(button)
   silenceBlizzardRim(floating)
   if name then
     silenceBlizzardRim(_G[name .. "NormalTexture2"])
+    silenceBlizzardRim(_G[name .. "NormalTexture"])
+  end
+  if button.GetRegions then
+    local regions = { button:GetRegions() }
+    for i = 1, #regions do
+      local region = regions[i]
+      if region and region ~= normal and region ~= pushed and region.GetAtlas then
+        local ok, atlas = pcall(region.GetAtlas, region)
+        if ok and type(atlas) == "string" and atlas:find("IconFrame", 1, true) then
+          silenceBlizzardRim(region)
+        end
+      end
+    end
   end
   local showBorder = true
   if button.IsShown and not button:IsShown() then

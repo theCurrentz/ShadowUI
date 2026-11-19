@@ -711,9 +711,8 @@ assert(blizz.icon.masks and blizz.icon.masks[#blizz.icon.masks] == blizz.shadowU
   "the slot mask is applied to the icon")
 assert(blizz.NormalTexture.a == 0 and blizz.NormalTexture.hidden == true,
   "IconFrame is silenced")
-assert(blizz.NormalTexture.texture == "" or blizz.NormalTexture.atlas == nil
-    or blizz.NormalTexture.atlas == "",
-  "IconFrame atlas is cleared")
+assert(blizz.NormalTexture.layer == "BACKGROUND",
+  "IconFrame stays under the icon")
 assert(blizz.PushedTexture.a == 0 and blizz.PushedTexture.hidden == true,
   "pressed IconFrame is silenced")
 assert(blizz.FloatingBG.a == 0 and blizz.FloatingBG.hidden == true,

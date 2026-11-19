@@ -61,6 +61,15 @@ function Addon:SkinBlizzardActionBars()
   end
   -- EDIT_MODE_LAYOUTS_UPDATED is synchronous. A handler taints party-frame
   -- refresh in that same call. Reskin after Enter, Exit, and Save return.
+  if C_Timer and C_Timer.After and not self._blizzardActionBarLate then
+    self._blizzardActionBarLate = true
+    C_Timer.After(0, function()
+      Addon:SkinBlizzardActionBars()
+    end)
+    C_Timer.After(0.5, function()
+      Addon:SkinBlizzardActionBars()
+    end)
+  end
   if self._editModeBarHook or not hooksecurefunc or not _G.EditModeManagerFrame then
     return
   end
