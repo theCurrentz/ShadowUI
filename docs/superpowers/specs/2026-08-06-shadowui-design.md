@@ -31,7 +31,7 @@ ShadowUI/
     db.lua                      -- AceDB schema, defaults registration
     resolve.lua                 -- merge Base → Class → Variant into effective config
   bars/
-    button.lua                  -- Blizzard button square Outer Edge, rounded rim cleared; LAB buttons with 2px Lorti-dark icon chrome
+    button.lua                  -- Blizzard button blackened rim and Outer Edge; LAB buttons with 2px Lorti-dark icon chrome
     cooldown.lua                -- remaining cooldown seconds on ShadowUI action buttons
     grid.lua                    -- snap a Bar size to columns and rows
     bar.lua                     -- bar frame: grid, scale, columns
