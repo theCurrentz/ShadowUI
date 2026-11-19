@@ -85,7 +85,7 @@ A chrome lock on Blizzard unit-frame and window art. Empty Action Slot art is di
 _Avoid_: Outer Edge, overlay filter
 
 **Outer Edge**:
-The Lorti black drop around a chrome host. It sits outside the rim or fill. The square minimap uses a 20px sliced outer_shadow drop at 0.7 alpha. The Experience bar and player buff and debuff icons use a 4px sliced outer_shadow drop. Action icons and Stance Bar buttons use the sliced outer_shadow drop. Backdrop repeat math skips a secret width, which loot can report on a backdrop frame, so the minimap, the Experience bar, those buttons, and those icons do not use a backdrop.
+The Lorti black drop around a chrome host. It sits outside the rim or fill. The square minimap uses a 20px sliced outer_shadow drop at 0.7 alpha. Other chrome uses a 4px sliced outer_shadow drop: action icons, Stance Bar buttons, the Experience bar, the reputation bar, player buff and debuff icons, unit frames, party frames, cast bars, the objective tracker, cooldown viewers, Chat, the chat input, the Micro Bar, the Bag Bar, ItemRack buttons, bag and merchant windows, the Stopwatch, and Details Windows. Backdrop repeat math skips a secret width, which loot can report on a backdrop frame, so these hosts do not use a backdrop. Target Frame auras, Minimap Icons, and empty Action Slots stay without that drop. The Extra Action Button keeps its circle drop.
 _Avoid_: drop shadow, box-shadow, glow, Darken
 
 **Zone Text**:
@@ -111,11 +111,11 @@ The mouse wheel zooms the square minimap. After 5 seconds the map zooms out. For
 A known button on the square minimap edge. The player can drag it. LibDBIcon, ItemRack, dungeon finder, and buttons whose name contains `MinimapButton` sit on SexyMap's square path, 10px outside the map so the mask does not clip them. Quest pins, blobs, and `MinimapBackdrop` stay put. Cluster header widgets stay: Zone Text, Time, calendar, mail, and tracking. The ItemRack minimap button does not get a second Outer Edge. ItemRack's set menu stays on UIParent so the square map does not clip it.
 
 **Micro Bar**:
-The Blizzard micro menu. Place, buttons, tray art, and Flash stay with Blizzard. Shop, Customer Support, Achievement, Professions, and Legacy stay where Blizzard put them. ShadowUI adds an Outer Edge on the bar border. `/shadowui` can turn that shadow off.
+The Blizzard micro menu. Place, buttons, tray art, and Flash stay with Blizzard. Shop, Customer Support, Achievement, Professions, and Legacy stay where Blizzard put them. ShadowUI adds a 4px sliced drop on the bar border. `/shadowui` can turn that shadow off.
 _Avoid_: Micro Cluster, docking the menu, icons-only tray
 
 **Bag Bar**:
-The Blizzard bag bar (`BagsBar`), including the backpack and extra bag slots. When One Bag is off, place and art stay with Blizzard. ShadowUI adds an Outer Edge on the bar border. `/shadowui` can turn that shadow off.
+The Blizzard bag bar (`BagsBar`), including the backpack and extra bag slots. When One Bag is off, place and art stay with Blizzard. ShadowUI adds a 4px sliced drop on the bar border. `/shadowui` can turn that shadow off.
 _Avoid_: parking extra bag slots, moving the bar, Hide on the bag buttons
 
 **One Bag**:
@@ -123,7 +123,7 @@ One bag icon in the backpack's place on the Bag Bar. It is on by default. Shadow
 _Avoid_: a second bag button beside the bar, opening only the backpack
 
 **Tracking**:
-The Blizzard reputation meter, parked at the top of the screen. The Experience bar stays with Blizzard in place. The fill, Status Text, rested XP, and gain flashes stay Blizzard. The frame stays Blizzard. ShadowUI gives that bar a 4px sliced outer_shadow drop. It does not desaturate the bar and does not lock it to Darken. When its Fade toggle is on, the Experience bar uses Fade idle alpha. Fade does not call SetAlpha on StatusTrackingBarManager. Not a Bar.
+The Blizzard reputation meter, parked at the top of the screen. The Experience bar stays with Blizzard in place. The fill, Status Text, rested XP, and gain flashes stay Blizzard. The frame stays Blizzard. ShadowUI gives that bar a 4px sliced outer_shadow drop. The reputation bar gets the same drop. It does not desaturate the bar and does not lock it to Darken. When its Fade toggle is on, the Experience bar uses Fade idle alpha. Fade does not call SetAlpha on StatusTrackingBarManager. Not a Bar.
 
 **Chat**:
 The General chat window. ShadowUI fills it with a bottom-left corner gradient. `/shadowui` Chat sets fill darkness, gradient, font, font size, outline, input fill, and input edge. Shipped values keep the full gradient, a black fill, the client font at size 16, the client outline, input fill 0.7, and input Outer Edge 0.55. The other face is Atkinson Hyperlegible, shipped in the addon so similar letters stay distinct. Its line box matches the em, and the letters are a fifth narrower than the upstream face, so they stay square and the lines stay close. Links, tabs, and message fade stay. The fill stops at the window top so the tab row stays above it. The Social button and the tabs share one row. That row starts on the left edge of the chat fill, 12px left of the window, so the Social button lines up with the visible border. General follows the button. The right side stays 4px in so the tab caps stay on screen. When the Social button is hidden, the tabs start on that same left edge. Size stays with Blizzard Chat and Blizzard Edit Mode. ShadowUI does not set or snap Chat size. The visible fill sits in the bottom-left corner. The window is 12px in from the left, so the fill's left edge is the screen edge. Login and a window resize keep that edge. The vertical offset stays with the current anchor. The Edit Mode selection box matches the window on the left and the right. The hidden button column and scrollbar do not inset that box. It is not a Bar and is not in Layout.

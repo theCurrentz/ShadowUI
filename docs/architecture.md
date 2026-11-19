@@ -36,7 +36,7 @@ ShadowUI/
     windows.lua                 bags, character, vendor, XP art
     auras.lua                   player buff and debuff 0.07 zoom, no border, 4px sliced drop (BuffButton and BuffFrame.auraFrames)
     chat.lua                    parked General chat with Currentz fill
-    micro.lua                   Micro menu stays; One Bag replaces the bag bar; Outer Edge on those borders
+    micro.lua                   Micro menu stays; One Bag replaces the bag bar; 4px sliced drop on those borders
     tracking.lua                reputation bar at screen top; Experience bar stays with Blizzard and gets a 4px sliced drop
     minimap.lua                 Forever cluster in place: SexyMap square mask, Lorti sliced drop on the square, square icon path, mouse-wheel zoom, auto zoom-out; header widgets stay; World Layer; draggable map-edge icons; `/shadowui` can restore the Blizzard map
     time.lua                    keep TimeManagerClockButton on the cluster header; hover Time Info; Blizzard Stopwatch; calendar stays
@@ -195,8 +195,8 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   absent). The Bag Bar is `BagsBar`. One Bag is on by default ([ADR 0018](adr/0018-one-bag-button.md)).
   It hides `BagsBar` and shows one bag icon on the backpack. A click opens every bag.
   Turning One Bag off shows `BagsBar` again. When `BagsBar` is absent, the combined
-  `MicroButtonAndBagsBar` gets an Outer Edge and is not hidden. Each shown bar gets a Lorti Outer
-  Edge on its border. Buttons, tray art, Flash, Shop, Customer Support,
+  `MicroButtonAndBagsBar` gets a 4px sliced drop and is not hidden. Each shown bar gets that drop
+  on its border. Buttons, tray art, Flash, Shop, Customer Support,
   Achievement, and extra bag slots stay where Blizzard put them. Hide, SetPoint,
   and SetAlpha on those protected buttons stay off. `/shadowui` can turn the
   border shadow and One Bag off. Forever does not Hide or SetAlpha
@@ -248,6 +248,7 @@ Layout also stores `stance` place. It is not a Bar. `ApplyBars` skips that key.
   Blizzard action buttons (including pet, stance, override, and spell flyouts) keep the native icon size and the native mask. Chrome matches Lorti UI Forever: gloss tinted 0.37, 0.30, 0.30, Lorti pushed and flash art, SlotArt at 0.2, a 1px gloss outline, and a 4px sliced `outer_shadow` drop. Cooldowns, hover and checked glows, equipped Border, and spell alerts stay native. Masque owns the buttons when it is loaded.
   Player buff and debuff icons use a 0.07 zoom and hide their border. A 4px sliced drop sits outside the icon. They do not get a
   Darken ring or a backdrop Outer Edge. Target Frame, Target of Target, Focus, and party auras stay Blizzard.
+  Unit frames, party frames, cast bars, the objective tracker, cooldown viewers, Chat, bag and merchant windows, the Stopwatch, and Details Windows use the same 4px sliced drop. The reputation bar does too. Minimap Icons do not.
   An Action Slot with no spell, macro, or item stays hidden, including its Keybind label.
   Forever Blizzard ActionButtons do not call HasAction; chrome follows the host show state so
   Edit Mode "not always visible" drops the Lorti outline on empty slots. Chrome does not write keys

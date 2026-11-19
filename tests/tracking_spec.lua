@@ -252,7 +252,8 @@ assert(drop.textures[1].r == 0 and drop.textures[1].g == 0 and drop.textures[1].
   and math.abs(drop.textures[1].a - 0.9) < 0.001,
   "the drop is the Lorti black shadow")
 assert(drop.textures[1].w == 5, "Experience bar drop slices are 5px")
-assert(secondary.shadowUILortiShadow == nil, "reputation does not get a drop")
+assert(secondary.shadowUILortiShadow and secondary.shadowUILortiShadow.points[1][4] == -4,
+  "reputation keeps a 4px sliced drop")
 
 assert(secondary.parent == _G.UIParent, "reputation container parents to UIParent")
 assert(secondary.points[1][1] == "TOP" and secondary.points[1][2] == _G.UIParent

@@ -187,6 +187,7 @@ function Addon:ApplyLortiShadow(host, pad, size, anchor, alpha)
   pad = pad or SHADOW_PAD
   size = size or SHADOW_SIZE
   anchor = anchor or host
+  local alphaGiven = alpha ~= nil
   alpha = alpha or 0.9
   local locked = InCombatLockdown and InCombatLockdown()
   local shadow = host.shadowUILortiShadow
@@ -197,18 +198,38 @@ function Addon:ApplyLortiShadow(host, pad, size, anchor, alpha)
     end
     shadow = CreateFrame("Frame", nil, host)
     host.shadowUILortiShadow = shadow
-    shadow:SetPoint("TOPLEFT", anchor, "TOPLEFT", -pad, pad)
-    shadow:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", pad, -pad)
+    shadow.shadowUIPieces = {}
+    if shadow.SetPoint then
+      shadow:SetPoint("TOPLEFT", anchor, "TOPLEFT", -pad, pad)
+      shadow:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", pad, -pad)
+    end
     if shadow.EnableMouse then
       shadow:EnableMouse(false)
     end
-    local function corner(point, left, right)
+    local function try(obj, method, a, b, c, d, e, f, g, h)
+      local fn = obj and obj[method]
+      if fn then
+        fn(obj, a, b, c, d, e, f, g, h)
+      end
+    end
+    local function piece()
+      if not shadow.CreateTexture then
+        return nil
+      end
       local texture = shadow:CreateTexture(nil, "BACKGROUND")
-      texture:SetTexture(SHADOW_FILE)
-      texture:SetVertexColor(0, 0, 0, alpha)
-      texture:SetTexCoord(left, right, 0.0625, 0.9375)
-      texture:SetSize(size, size)
-      texture:SetPoint(point, shadow, point)
+      try(texture, "SetTexture", SHADOW_FILE)
+      try(texture, "SetVertexColor", 0, 0, 0, alpha)
+      shadow.shadowUIPieces[#shadow.shadowUIPieces + 1] = texture
+      return texture
+    end
+    local function corner(point, left, right)
+      local texture = piece()
+      if not texture then
+        return nil
+      end
+      try(texture, "SetTexCoord", left, right, 0.0625, 0.9375)
+      try(texture, "SetSize", size, size)
+      try(texture, "SetPoint", point, shadow, point)
       return texture
     end
     local tl = corner("TOPLEFT", 0.5078125, 0.6171875)
@@ -216,25 +237,36 @@ function Addon:ApplyLortiShadow(host, pad, size, anchor, alpha)
     local bl = corner("BOTTOMLEFT", 0.7578125, 0.8671875)
     local br = corner("BOTTOMRIGHT", 0.8828125, 0.9921875)
     local function side(first, firstPoint, last, lastPoint, left, right, horizontal)
-      local texture = shadow:CreateTexture(nil, "BACKGROUND")
-      texture:SetTexture(SHADOW_FILE)
-      texture:SetVertexColor(0, 0, 0, alpha)
+      if not first or not last then
+        return
+      end
+      local texture = piece()
+      if not texture then
+        return
+      end
       if horizontal then
-        texture:SetHeight(size)
-        texture:SetTexCoord(left, 0.9375, right, 0.9375, left, 0.0625, right, 0.0625)
-        texture:SetPoint("TOPLEFT", first, firstPoint)
-        texture:SetPoint("TOPRIGHT", last, lastPoint)
+        try(texture, "SetHeight", size)
+        try(texture, "SetTexCoord", left, 0.9375, right, 0.9375, left, 0.0625, right, 0.0625)
+        try(texture, "SetPoint", "TOPLEFT", first, firstPoint)
+        try(texture, "SetPoint", "TOPRIGHT", last, lastPoint)
       else
-        texture:SetWidth(size)
-        texture:SetTexCoord(left, right, 0.0625, 0.9375)
-        texture:SetPoint("TOPLEFT", first, firstPoint)
-        texture:SetPoint("BOTTOMLEFT", last, lastPoint)
+        try(texture, "SetWidth", size)
+        try(texture, "SetTexCoord", left, right, 0.0625, 0.9375)
+        try(texture, "SetPoint", "TOPLEFT", first, firstPoint)
+        try(texture, "SetPoint", "BOTTOMLEFT", last, lastPoint)
       end
     end
     side(tl, "TOPRIGHT", tr, "TOPLEFT", 0.2578125, 0.3671875, true)
     side(bl, "TOPRIGHT", br, "TOPLEFT", 0.3828125, 0.4921875, true)
     side(tl, "BOTTOMLEFT", bl, "TOPLEFT", 0.0078125, 0.1171875)
     side(tr, "BOTTOMLEFT", br, "TOPLEFT", 0.1328125, 0.2421875)
+  elseif alphaGiven and shadow.shadowUIPieces then
+    for i = 1, #shadow.shadowUIPieces do
+      local texture = shadow.shadowUIPieces[i]
+      if texture and texture.SetVertexColor then
+        texture:SetVertexColor(0, 0, 0, alpha)
+      end
+    end
   end
   local level = host.GetFrameLevel and host:GetFrameLevel()
   -- SetFrameLevel is protected on a secure child during combat.
@@ -251,6 +283,35 @@ function Addon:ApplyLortiShadow(host, pad, size, anchor, alpha)
     shadow:Show()
   end
   return shadow
+end
+
+function Addon:DropNamed(names, alpha)
+  if not names or not self.ApplyLortiShadow then
+    return
+  end
+  for i = 1, #names do
+    local frame = _G[names[i]]
+    if frame then
+      self:ApplyLortiShadow(frame, 4, 5, nil, alpha)
+    end
+  end
+end
+
+function Addon:SkinChromeDrops()
+  self:DropNamed({
+    "EssentialCooldownViewer",
+    "UtilityCooldownViewer",
+    "BuffIconCooldownViewer",
+    "BuffBarCooldownViewer",
+    "ObjectiveTrackerFrame",
+    "QuestWatchFrame",
+    "WatchFrame",
+    "QuestLogFrame",
+    "QuestFrame",
+    "FriendsFrame",
+    "WorldMapFrame",
+    "PVEFrame",
+  })
 end
 
 function Addon:PaintOuterChrome(outer)
@@ -401,6 +462,9 @@ function Addon:ApplySkins(cfg)
   end
   if self.SkinBlizzardActionBars then
     self:SkinBlizzardActionBars()
+  end
+  if self.SkinChromeDrops then
+    self:SkinChromeDrops()
   end
   if self.ApplyChromeFades then
     self:ApplyChromeFades(cfg)

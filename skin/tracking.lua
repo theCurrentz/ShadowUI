@@ -143,8 +143,14 @@ function Addon:SkinTrackingBars()
   if secondary and isShown(secondary) then
     place(secondary, UIParent, "TOP")
     buryContainerArt(secondary)
+    if Addon.ApplyLortiShadow then
+      Addon:ApplyLortiShadow(secondary, 4, 5)
+    end
   elseif rep and isShown(rep) then
     place(rep, UIParent, "TOP")
+    if Addon.ApplyLortiShadow then
+      Addon:ApplyLortiShadow(rep, 4, 5)
+    end
   end
 
   snapping = nil
