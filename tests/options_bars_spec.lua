@@ -63,6 +63,8 @@ assert(registered.args.general.args.useShadowUIMinimap, "options expose ShadowUI
 assert(registered.args.general.args.microFadeIdle.get() == 1, "Micro Cluster fade idle defaults to 1")
 assert(registered.args.general.args.darkness.get() == 1, "Darkness defaults to 1")
 assert(registered.args.general.args.useShadowUIMinimap.get() == true, "ShadowUI minimap defaults on")
+assert(registered.args.general.args.useOneBag, "options expose One bag button")
+assert(registered.args.general.args.useOneBag.get() == true, "One bag button defaults on")
 assert(not registered.args.general.args.showExperienceBar, "options have no Experience bar toggle")
 assert(registered.args.general.args.resetLayer.name == "Reset Profile", "reset clears the Profile")
 
@@ -75,5 +77,8 @@ assert(applied == 2, "Darkness applies")
 registered.args.general.args.useShadowUIMinimap.set(nil, false)
 assert(char.useShadowUIMinimap == false, "ShadowUI minimap toggle writes Character")
 assert(applied == 3, "ShadowUI minimap toggle applies")
+registered.args.general.args.useOneBag.set(nil, false)
+assert(char.useOneBag == false, "One bag button writes Character")
+assert(applied == 4, "One bag button applies")
 
 print("options_bars_spec OK")

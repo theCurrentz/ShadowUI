@@ -23,6 +23,7 @@ local CHAR_DEFAULTS = {
   profile = {
     hardLockActionSlots = false,
     useShadowUIMenu = true,
+    useOneBag = true,
     useShadowUIMinimap = true,
     darkness = 1,
     microFadeIdle = 1,

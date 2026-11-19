@@ -1,5 +1,6 @@
--- The Blizzard micro menu and bag bar stay in place. ShadowUI shadows
--- only those bar borders. Buttons, tray art, and extra slots stay Blizzard.
+-- One Bag hides BagsBar and shows one bag icon on the backpack.
+-- A click opens every bag. Extra slots stay on BagsBar and are not Hidden.
+-- The shadow toggle still covers the micro menu and the bag host.
 -- Run: lua tests/micro_bags_spec.lua
 local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
@@ -55,6 +56,19 @@ _G.CreateFrame = function(_, name, parent, template)
     self.border = { r, g, b, a }
   end
   function frame:EnableMouse() end
+  function frame:RegisterForClicks() end
+  function frame:SetScript(name, fn)
+    self.scripts = self.scripts or {}
+    self.scripts[name] = fn
+  end
+  function frame:CreateTexture()
+    local tex = {}
+    function tex:SetAllPoints() end
+    function tex:SetTexture(path) self.texture = path end
+    function tex:SetBlendMode() end
+    function tex:Show() end
+    return tex
+  end
   function frame:Show() self.shown = true end
   function frame:Hide() self.shown = false end
   function frame:IsShown() return self.shown end
@@ -109,9 +123,23 @@ bags.Border = border
 local bag = fakeButton("MainMenuBarBackpackButton", bags)
 bag.width = 37
 bag.height = 37
+local normal = { texture = "Interface\\Buttons\\Button-Backpack-Up" }
+function normal:GetTexture() return self.texture end
+function bag:GetNormalTexture() return normal end
 fakeButton("CharacterBag0Slot", bags)
 fakeButton("CharacterBag1Slot", bags)
 fakeButton("KeyRingButton", bags)
+local function protect(frame, method)
+  frame[method] = function()
+    error(method .. " is protected on " .. frame.name)
+  end
+end
+protect(bag, "Hide")
+protect(bag, "SetAlpha")
+protect(bag, "HookScript")
+protect(_G.CharacterBag0Slot, "Hide")
+protect(_G.CharacterBag1Slot, "Hide")
+protect(_G.KeyRingButton, "Hide")
 
 local menu = _G.CreateFrame("Frame", "MicroMenu", _G.UIParent)
 _G.MicroMenu = menu
@@ -135,25 +163,44 @@ end
 
 assert(loadfile(root .. "skin/chrome.lua"))()
 assert(loadfile(root .. "skin/micro.lua"))()
+local opened = 0
+_G.ToggleAllBags = function()
+  opened = opened + 1
+end
 Addon:SkinMicroAndBags()
 
+local one = Addon.oneBagButton
+assert(one and one.shown ~= false, "One Bag shows one bag icon")
+assert(one.parent == _G.UIParent, "the bag icon stays on UIParent")
+assert(one.points[1][1] == "TOPLEFT" and one.points[1][2] == bag,
+  "the bag icon uses the backpack top-left")
+assert(one.points[2][1] == "BOTTOMRIGHT" and one.points[2][2] == bag,
+  "the bag icon uses the backpack bottom-right")
+assert(one.icon.texture == normal.texture, "the bag icon uses the backpack art")
+one.scripts.OnClick()
+assert(opened == 1, "a click opens every bag")
+assert(bags.shown == false, "One Bag hides BagsBar")
+bags:Show()
+assert(bags.shown == false, "BagsBar stays hidden while One Bag is on")
+assert(bags.points[1][1] == "BOTTOMRIGHT", "BagsBar keeps its Blizzard point")
 assert(bag.parent == bags, "backpack stays on BagsBar")
 assert(bag.points[1][1] == "RIGHT", "backpack keeps its Blizzard point")
 assert(bag.width == 37 and bag.height == 37, "backpack keeps native size")
+assert(bag.shown ~= false, "One Bag does not Hide the backpack")
 assert(_G.CharacterBag0Slot.parent == bags, "extra bag slots stay on BagsBar")
+assert(_G.CharacterBag0Slot.shown ~= false, "One Bag does not Hide extra bag slots")
 assert(_G.KeyRingButton.parent == bags, "keyring stays on BagsBar")
-assert(bags.shown, "BagsBar stays shown")
-assert(bags.points[1][1] == "BOTTOMRIGHT", "BagsBar keeps its Blizzard point")
+assert(_G.KeyRingButton.shown ~= false, "One Bag does not Hide the keyring")
 assert(not center.hidden and center.alpha == 1, "bag bar center art stays")
 assert(not border.hidden and border.alpha == 1, "bag bar border art stays")
 assert(center.vertex == nil, "bag bar center is not darkened")
 
-local outer = bags.shadowUIOuter
-assert(outer and outer.shown ~= false, "bag bar border gets an Outer Edge")
-assert(outer.template == "BackdropTemplate", "bag bar Outer Edge uses BackdropTemplate")
+local outer = one.shadowUIOuter
+assert(outer and outer.shown ~= false, "the bag icon gets an Outer Edge")
+assert(outer.template == "BackdropTemplate", "bag icon Outer Edge uses BackdropTemplate")
 assert(outer.backdrop.edgeFile:find("outer_shadow", 1, true),
-  "bag bar Outer Edge uses the Lorti shadow texture")
-assert(outer.points[1][4] == -4, "bag bar Outer Edge extends 4px")
+  "bag icon Outer Edge uses the Lorti shadow texture")
+assert(outer.points[1][4] == -4, "bag icon Outer Edge extends 4px")
 assert(bag.shadowUIOuter == nil, "backpack does not get its own Outer Edge")
 assert(_G.CharacterBag0Slot.shadowUIOuter == nil, "bag slots do not get an Outer Edge")
 
@@ -166,15 +213,33 @@ assert(not menuCenter.hidden, "micro bar center art stays")
 assert(_G.ShadowUIMicroCluster == nil, "ShadowUI does not build a Micro Cluster")
 assert(_G.ShadowUIMicroExtraPark == nil, "ShadowUI does not park extra buttons")
 
+char.useOneBag = false
+Addon:SkinMicroAndBags()
+assert(bags.shown, "One Bag off shows BagsBar")
+assert(one.shown == false, "One Bag off hides the bag icon")
+local barOuter = bags.shadowUIOuter
+assert(barOuter and barOuter.shown ~= false, "bag bar border gets an Outer Edge")
+assert(barOuter.template == "BackdropTemplate", "bag bar Outer Edge uses BackdropTemplate")
+assert(bag.parent == bags, "One Bag off leaves the backpack on BagsBar")
+
 char.useShadowUIMenu = false
 Addon:SkinMicroAndBags()
 assert(bags.shadowUIOuter.shown == false, "border shadow hides when the toggle is off")
 assert(container.shadowUIOuter.shown == false, "micro border shadow hides when the toggle is off")
 assert(bag.parent == bags, "toggle off leaves the backpack on BagsBar")
+assert(bags.shown, "shadow off keeps the Blizzard bag bar when One Bag is off")
+
+char.useOneBag = true
+Addon:SkinMicroAndBags()
+assert(bags.shown == false, "One Bag hides BagsBar again")
+assert(one.shown ~= false, "One Bag shows the bag icon again")
+assert(one.shadowUIOuter.shown == false, "shadow off leaves the bag icon without an Outer Edge")
 
 local dbSrc = assert(io.open(root .. "core/db.lua", "r")):read("*a")
 assert(dbSrc:find("useShadowUIMenu%s*=%s*true"), "character default shadows the menu and bag borders")
+assert(dbSrc:find("useOneBag%s*=%s*true"), "character default uses One Bag")
 local configSrc = assert(io.open(root .. "options/config.lua", "r")):read("*a")
 assert(configSrc:find("Shadow menu and bag borders"), "/shadowui names the border shadow toggle")
+assert(configSrc:find("One bag button"), "/shadowui names the One Bag toggle")
 
 print("micro_bags_spec OK")

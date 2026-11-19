@@ -111,8 +111,12 @@ The Blizzard micro menu. Place, buttons, tray art, and Flash stay with Blizzard.
 _Avoid_: Micro Cluster, docking the menu, icons-only tray
 
 **Bag Bar**:
-The Blizzard bag bar, including the backpack and extra bag slots. Place and art stay with Blizzard. ShadowUI adds an Outer Edge on the bar border. `/shadowui` can turn that shadow off.
-_Avoid_: parking extra bag slots, hiding BagsBar, one backpack button
+The Blizzard bag bar (`BagsBar`), including the backpack and extra bag slots. When One Bag is off, place and art stay with Blizzard. ShadowUI adds an Outer Edge on the bar border. `/shadowui` can turn that shadow off.
+_Avoid_: parking extra bag slots, moving the bar, Hide on the bag buttons
+
+**One Bag**:
+One bag icon in the backpack's place on the Bag Bar. It is on by default. ShadowUI hides `BagsBar` and does not Hide, move, or reparent the bag buttons. The icon uses the backpack art. A click opens every bag. The icon keeps the Bag Bar fade. `/shadowui` can turn One Bag off so the Bag Bar shows again.
+_Avoid_: a second bag button beside the bar, opening only the backpack
 
 **Tracking**:
 The Blizzard reputation meter, parked at the top of the screen. The Experience bar stays with Blizzard in place. The fill, notches, Status Text, and rested XP stay Blizzard. ShadowUI gives that bar an Outer Edge. Not a Bar.
@@ -129,7 +133,7 @@ _Avoid_: Plater, nameplate replacement
 
 **Bags**:
 Parked combined inventory and bank (`skin/bags.lua`, `skin/rainbow.lua`). The files stay in the tree. The TOC does not load them. Blizzard bag and bank windows stay. Darken still tints those Blizzard windows.
-_Avoid_: Bagnon, Combuctor, AdiBags, replacing the Bag Bar, shipping ShadowUIInventory in play
+_Avoid_: Bagnon, Combuctor, AdiBags, shipping ShadowUIInventory in play
 
 **Rainbow Organizer**:
 Parked category groups for Bags: hearthstone, mounts, profession fixtures, gear, consumables, profession materials, quest, other, junk, then empty slots. Each filled group would get a coloured glow in addition to item quality chrome. Groups sit on new rows with extra padding. Groups are not bags. Not in play until Bags load again.

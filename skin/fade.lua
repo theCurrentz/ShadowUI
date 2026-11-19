@@ -376,6 +376,10 @@ function Addon:ApplyMicroFade()
       self:UnregisterFadeHost(frame)
     end
   end
+  local oneBag = _G.ShadowUIOneBag or self.oneBagButton
+  if oneBag and not active[oneBag] then
+    self:UnregisterFadeHost(oneBag)
+  end
   if not useMenu or not next(active) then
     return
   end

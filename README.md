@@ -95,7 +95,7 @@ maps Bartender and Blizzard binding names onto ShadowUI action slots.
 `options_bars_spec` asserts `/shadowui` has no Action bars group and no Profiles group. Action Slot icons stay square. General can turn the square minimap off. Loadouts are gone.
 `options_scroll_spec` asserts AceGUI options wheel steps 18px of content.
 `options_chrome_spec` asserts the `/shadowui` AceConfigDialog host uses ChatFrame fill and Darken colours, not DialogBox parchment.
-`micro_bags_spec` asserts the backpack, extra bag slots, and the keyring stay on `BagsBar`, the bag bar keeps its place and art, and only the bag bar border gets an Outer Edge.
+`micro_bags_spec` asserts One Bag hides `BagsBar`, shows one bag icon on the backpack, and opens every bag on click. Extra bag slots and the keyring stay on `BagsBar` and are not hidden directly. Turning One Bag off restores the bag bar and its Outer Edge.
 `micro_menu_spec` asserts `MicroMenu` stays on `MicroMenuContainer`, Shop, Help, and Achievement stay on the menu, tray art and Flash stay, and only the micro bar border gets an Outer Edge.
 `park_main_menu_spec` asserts MainMenuBar parks off-screen and the Blizzard Stance Bar stays shown on UIParent.
 `tracking_spec` asserts reputation docks to the top of the screen and XP stays with Blizzard.

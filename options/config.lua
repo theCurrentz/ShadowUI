@@ -50,6 +50,15 @@ local options = {
         Addon:ApplyAll()
       end,
     },
+    useOneBag = {
+      type = "toggle", name = "One bag button", order = 16.02,
+      desc = "On: hide the bag bar and show one bag icon in the backpack's place. A click opens every bag. Off: show the Blizzard bag bar.",
+      get = function() return Addon:GetCharDB().useOneBag ~= false end,
+      set = function(_, value)
+        Addon:GetCharDB().useOneBag = value and true or false
+        Addon:ApplyAll()
+      end,
+    },
     darkness = {
       type = "range", name = "Darkness", order = 16.05,
       desc = "How dark Blizzard chrome is. Higher is darker. 1 is the shipped Lorti look. 0 leaves chrome native white.",
