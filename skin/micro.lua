@@ -9,7 +9,8 @@
 ]]
 
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
-local BACKPACK_ICON = "Interface\\Buttons\\Button-Backpack-Up"
+local BAG_ICON = "Interface\\Icons\\INV_Misc_Bag_08"
+local BAG_CROP = 0.08
 
 function Addon:UseOneBag()
   local get = self.GetCharDB
@@ -24,15 +25,80 @@ local function canMoveBagBar()
   return not InCombatLockdown or not InCombatLockdown()
 end
 
-local function backpackTexture(backpack)
-  local normal = backpack and backpack.GetNormalTexture and backpack:GetNormalTexture()
-  if normal and normal.GetTexture then
-    local tex = normal:GetTexture()
-    if tex and tex ~= "" and not (issecretvalue and issecretvalue(tex)) then
-      return tex
+local function isSecret(value)
+  return issecretvalue and issecretvalue(value)
+end
+
+-- The backpack normal texture is the bag-bar slot frame. On Forever that
+-- frame shows more than one pouch, so the button uses the bag picture.
+local function artFrom(region)
+  if not region then
+    return nil
+  end
+  if region.GetAtlas then
+    local atlas = region:GetAtlas()
+    if type(atlas) == "string" and atlas ~= "" and not isSecret(atlas) then
+      return { atlas = atlas }
     end
   end
-  return BACKPACK_ICON
+  if not region.GetTexture then
+    return nil
+  end
+  local tex = region:GetTexture()
+  if not tex or tex == "" or isSecret(tex) then
+    return nil
+  end
+  local coords
+  if region.GetTexCoord then
+    coords = { region:GetTexCoord() }
+    if #coords < 4 then
+      coords = nil
+    end
+  end
+  return { texture = tex, coords = coords }
+end
+
+local function isBagPicture(art)
+  if not art then
+    return false
+  end
+  if art.atlas then
+    local name = art.atlas:lower()
+    return name:find("bag", 1, true) and not name:find("border", 1, true)
+  end
+  if type(art.texture) == "number" then
+    return true
+  end
+  if type(art.texture) ~= "string" then
+    return false
+  end
+  local path = art.texture:lower()
+  return path:find("inv_", 1, true) ~= nil
+    or path:find("\\icons\\", 1, true) ~= nil
+    or path:find("/icons/", 1, true) ~= nil
+end
+
+local function bagPicture(backpack)
+  if not backpack then
+    return nil
+  end
+  local icon = backpack.icon or backpack.Icon or _G.MainMenuBarBackpackButtonIconTexture
+  local art = artFrom(icon)
+  if isBagPicture(art) then
+    return art
+  end
+  return nil
+end
+
+local function setCoords(icon, coords)
+  if not icon.SetTexCoord or not coords then
+    return
+  end
+  if #coords >= 8 then
+    icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4], coords[5], coords[6], coords[7], coords[8])
+    return
+  end
+  icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
 end
 
 local function toggleAllBags()
@@ -113,8 +179,30 @@ end
 
 local function paintOneBag(button)
   local icon = button.icon
-  if icon and icon.SetTexture then
-    icon:SetTexture(backpackTexture(_G.MainMenuBarBackpackButton))
+  if not icon then
+    return
+  end
+  local art = bagPicture(_G.MainMenuBarBackpackButton)
+  if art and art.atlas and icon.SetAtlas then
+    icon:SetAtlas(art.atlas)
+    return
+  end
+  if art and art.texture and icon.SetTexture then
+    icon:SetTexture(art.texture)
+    setCoords(icon, art.coords)
+    return
+  end
+  if icon.SetAtlas then
+    local ok = pcall(icon.SetAtlas, icon, "bag-main")
+    if ok and icon.GetAtlas and icon:GetAtlas() == "bag-main" then
+      return
+    end
+  end
+  if icon.SetTexture then
+    icon:SetTexture(BAG_ICON)
+  end
+  if icon.SetTexCoord then
+    icon:SetTexCoord(BAG_CROP, 1 - BAG_CROP, BAG_CROP, 1 - BAG_CROP)
   end
 end
 

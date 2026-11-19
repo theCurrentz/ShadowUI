@@ -115,7 +115,7 @@ The Blizzard bag bar (`BagsBar`), including the backpack and extra bag slots. Wh
 _Avoid_: parking extra bag slots, moving the bar, Hide on the bag buttons
 
 **One Bag**:
-One bag icon in the backpack's place on the Bag Bar. It is on by default. ShadowUI hides `BagsBar` and does not Hide, move, or reparent the bag buttons. The icon uses the backpack art. A click opens every bag. The icon keeps the Bag Bar fade. `/shadowui` can turn One Bag off so the Bag Bar shows again.
+One bag icon in the backpack's place on the Bag Bar. It is on by default. ShadowUI hides `BagsBar` and does not Hide, move, or reparent the bag buttons. The icon uses the backpack picture. When that picture is missing, it uses one bag icon. It does not use the bag bar slot frame. A click opens every bag. The icon keeps the Bag Bar fade. `/shadowui` can turn One Bag off so the Bag Bar shows again.
 _Avoid_: a second bag button beside the bar, opening only the backpack
 
 **Tracking**:

@@ -65,6 +65,9 @@ _G.CreateFrame = function(_, name, parent, template)
     local tex = {}
     function tex:SetAllPoints() end
     function tex:SetTexture(path) self.texture = path end
+    function tex:SetTexCoord(...) self.coords = { ... } end
+    function tex:SetAtlas() end
+    function tex:GetAtlas() return nil end
     function tex:SetBlendMode() end
     function tex:Show() end
     return tex
@@ -123,9 +126,18 @@ bags.Border = border
 local bag = fakeButton("MainMenuBarBackpackButton", bags)
 bag.width = 37
 bag.height = 37
-local normal = { texture = "Interface\\Buttons\\Button-Backpack-Up" }
+local normal = { texture = "Interface\\Buttons\\BagBar-Slots" }
 function normal:GetTexture() return self.texture end
 function bag:GetNormalTexture() return normal end
+local bagIcon = {
+  texture = "Interface\\Icons\\INV_Misc_Bag_07",
+  coords = { 0.08, 0.92, 0.08, 0.92 },
+}
+function bagIcon:GetTexture() return self.texture end
+function bagIcon:GetTexCoord()
+  return bagIcon.coords[1], bagIcon.coords[2], bagIcon.coords[3], bagIcon.coords[4]
+end
+bag.icon = bagIcon
 fakeButton("CharacterBag0Slot", bags)
 fakeButton("CharacterBag1Slot", bags)
 fakeButton("KeyRingButton", bags)
@@ -176,7 +188,15 @@ assert(one.points[1][1] == "TOPLEFT" and one.points[1][2] == bag,
   "the bag icon uses the backpack top-left")
 assert(one.points[2][1] == "BOTTOMRIGHT" and one.points[2][2] == bag,
   "the bag icon uses the backpack bottom-right")
-assert(one.icon.texture == normal.texture, "the bag icon uses the backpack art")
+assert(one.icon.texture == bagIcon.texture, "the bag icon uses the backpack picture")
+assert(one.icon.texture ~= normal.texture, "the bag icon does not use the bag bar slot art")
+assert(one.icon.coords[1] == 0.08 and one.icon.coords[2] == 0.92,
+  "the bag icon keeps the backpack picture crop")
+bag.icon = nil
+Addon:SkinMicroAndBags()
+assert(one.icon.texture == "Interface\\Icons\\INV_Misc_Bag_08",
+  "a missing backpack picture uses one bag icon")
+assert(math.abs(one.icon.coords[1] - 0.08) < 0.001, "the fallback bag icon is cropped")
 one.scripts.OnClick()
 assert(opened == 1, "a click opens every bag")
 assert(bags.shown == false, "One Bag hides BagsBar")
