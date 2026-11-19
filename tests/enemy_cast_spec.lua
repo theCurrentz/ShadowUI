@@ -193,11 +193,17 @@ parentFrame:ShouldAnchorSpellBarToAuraContainer()
 preview.left, preview.bottom = 40, 50
 preview.width, preview.height = 150, 16
 _G.ShadowUIEnemyCastBarMover.scripts.OnDragStop()
-assert(settings.enemyCastBar.point == "BOTTOMLEFT", "a drag writes a screen point")
-assert(settings.enemyCastBar.x == 40 and settings.enemyCastBar.y == 50, "a drag writes the offsets")
-assert(preview.points[#preview.points][1] == "CENTER", "a drag leaves the plate where it was released")
-assert(parked.parent == _G.TargetFrame, "a drag leaves the spell bar on the Target Frame")
+assert(Addon._enemyCastUnlocked == nil, "a drop locks the drag")
+assert(settings.enemyCastBar.point == "BOTTOMLEFT", "a drop writes a screen point")
+assert(settings.enemyCastBar.x == 40 and settings.enemyCastBar.y == 50, "a drop writes the offsets")
+assert(preview.shown == false, "a drop hides the drag plate")
+assert(parked.parent == _G.TargetFrame, "a drop leaves the spell bar on the Target Frame")
+assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "a drop anchors the Blizzard bar")
+assert(parked.points[#parked.points][4] == 40 and parked.points[#parked.points][5] == 50,
+  "a drop uses the plate position")
+assert(lines[#lines] == "Enemy cast bar saved.", "a drop tells the player the place is saved")
 
+Addon:ToggleEnemyCastBar()
 preview.left, preview.bottom = 80, 90
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")

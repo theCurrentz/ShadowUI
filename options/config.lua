@@ -268,7 +268,7 @@ local options = {
     },
     moveEnemyCastBar = {
       type = "execute", name = "Move enemy cast bar", order = 16.3,
-      desc = "Drag the Blizzard target cast bar. /shadowui cast locks it. The bar stays the Blizzard cast bar.",
+      desc = "Drag the enemy cast bar. It saves where you drop it. The bar stays the Blizzard cast bar.",
       func = function()
         AceConfigDialog:Close("ShadowUI")
         Addon:ToggleEnemyCastBar()
