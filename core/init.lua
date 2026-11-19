@@ -86,6 +86,9 @@ end
 function Addon:SlashCommand(input)
   input = (input or ""):match("^%s*(.-)%s*$") or ""
   if input == "" then
+    if self._enemyCastUnlocked and self.LockEnemyCastBar then
+      self:LockEnemyCastBar()
+    end
     self:OpenOptions()
     return
   end

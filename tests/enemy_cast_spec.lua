@@ -195,14 +195,18 @@ preview.width, preview.height = 150, 16
 _G.ShadowUIEnemyCastBarMover.scripts.OnDragStop()
 assert(settings.enemyCastBar.point == "BOTTOMLEFT", "a drag writes a screen point")
 assert(settings.enemyCastBar.x == 40 and settings.enemyCastBar.y == 50, "a drag writes the offsets")
-assert(preview.points[#preview.points][1] == "BOTTOMLEFT", "a drag moves the preview")
+assert(preview.points[#preview.points][1] == "CENTER", "a drag leaves the plate where it was released")
 assert(parked.parent == _G.TargetFrame, "a drag leaves the spell bar on the Target Frame")
 
+preview.left, preview.bottom = 80, 90
 Addon:ToggleEnemyCastBar()
 assert(Addon._enemyCastUnlocked == nil, "/shadowui cast locks the drag")
+assert(settings.enemyCastBar.x == 80 and settings.enemyCastBar.y == 90, "lock saves the plate where it sits")
 assert(preview.shown == false, "lock hides the drag preview")
 assert(parked.parent == _G.TargetFrame, "lock keeps the Target Frame as parent")
 assert(parked.points[#parked.points][1] == "BOTTOMLEFT", "lock anchors the Blizzard bar")
+assert(parked.points[#parked.points][4] == 80 and parked.points[#parked.points][5] == 90,
+  "lock uses the plate position")
 assert(parked.shown == false, "lock hides the bar when nothing is casting")
 
 function _G.issecretvalue(value)

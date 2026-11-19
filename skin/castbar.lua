@@ -2,8 +2,8 @@
   Purpose: Anchor the Blizzard target spell bar when the account has a place.
            The drag plate is its own frame on UIParent, in the middle, above
            the other UI, so it shows with no target. A saved place does not
-           move that plate until the drag ends. The spell bar stays a child
-           of the Target Frame.
+           move that plate until the drag ends. /shadowui saves that place
+           and locks the plate. The spell bar stays a child of the Target Frame.
            AdjustPosition calls ShouldAnchorSpellBarToAuraContainer on the
            parent (forever TargetFrame.lua:831). UIParent has no such method.
   Deps: ShadowUI:GetSettings(); optional ShadowUI:RelativeScreenAnchor()
@@ -218,6 +218,25 @@ local function paintPlate(frame)
     end
   end
   frame.label = "Enemy cast"
+  if frame._shadowUIDrag or not frame.SetScript then
+    return
+  end
+  frame._shadowUIDrag = true
+  frame:SetScript("OnDragStart", function(self)
+    if inCombat() or not self.StartMoving then
+      return
+    end
+    if self.SetMovable then
+      self:SetMovable(true)
+    end
+    self:StartMoving()
+  end)
+  frame:SetScript("OnDragStop", function(self)
+    if self.StopMovingOrSizing then
+      self:StopMovingOrSizing()
+    end
+    Addon:SaveEnemyCastBar(self)
+  end)
 end
 
 local function previewBar()
@@ -271,8 +290,9 @@ local function mover()
     if host.StopMovingOrSizing then
       host:StopMovingOrSizing()
     end
+    -- Leave the plate where the mouse released it. Re-anchoring here
+    -- snaps it back to the previous place when the rect is not ready.
     Addon:SaveEnemyCastBar(host)
-    Addon:ApplyEnemyCastBar(enemyBar())
   end)
   return frame
 end
@@ -447,9 +467,17 @@ function Addon:LockEnemyCastBar()
   if not self._enemyCastUnlocked then
     return
   end
+  local preview = _G.ShadowUIEnemyCastBarPreview
+  if preview and preview.StopMovingOrSizing then
+    pcall(preview.StopMovingOrSizing, preview)
+  end
+  if preview then
+    self:SaveEnemyCastBar(preview)
+  end
   self._enemyCastUnlocked = nil
   clearPreview(enemyBar())
   self:ApplyEnemyCastBar()
+  self:Print("Enemy cast bar locked.")
 end
 
 function Addon:ToggleEnemyCastBar()
@@ -469,7 +497,7 @@ function Addon:ToggleEnemyCastBar()
   self._enemyCastCenter = true
   self:ApplyEnemyCastBar()
   self._enemyCastCenter = nil
-  self:Print("Drag the enemy cast bar. /shadowui cast locks it.")
+  self:Print("Drag the enemy cast bar. /shadowui locks it.")
 end
 
 function Addon:ClearEnemyCastBar()
