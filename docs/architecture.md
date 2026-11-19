@@ -6,7 +6,7 @@ WoW Forever addon. Skins Blizzard action bars and applies selective chrome. **Ve
 
 ```text
 ShadowUI/
-  ShadowUI.toc                Forever (game 1.60.1, interface 16001)
+  ShadowUI.toc                Forever (game 1.60.1, interface 16001); AddOn List icon is Shadowform
   ShadowUI_Forever.toc        Forever flavor TOC (same files)
   ShadowUI_Camelot.toc        Camelot flavor TOC (same files)
   libs/                         Ace3, LibStub, CallbackHandler, LibActionButton (not loaded)

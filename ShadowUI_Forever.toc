@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: ShadowUI
+## IconTexture: Interface\Icons\Spell_Shadow_Shadowform
 ## Notes: Opinionated WoW Forever bars and chrome. Named Profiles for Layout, Keybinds, and Action Deck.
 ## Author: Parker Westfall
 ## Version: 0.1.0

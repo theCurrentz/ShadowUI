@@ -7,6 +7,7 @@ assert(lab:find("not WoWForever and (WoWRetail", 1, true), "Forever must not use
 
 local toc = assert(io.open(root .. "ShadowUI.toc", "r")):read("*a")
 assert(toc:find("Interface: 16001", 1, true), "TOC is Forever interface 16001")
+assert(toc:find("IconTexture: Interface\\Icons\\Spell_Shadow_Shadowform", 1, true), "addon list icon is Shadowform")
 assert(not toc:find("Interface: 11509", 1, true), "TOC must not declare Era")
 assert(not toc:find("Interface: 20506", 1, true), "TOC must not declare TBC")
 
