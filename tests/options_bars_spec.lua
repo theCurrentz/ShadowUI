@@ -80,6 +80,10 @@ assert(registered.args.general.args.resetEnemyCastBar == nil,
   "options do not park the enemy cast bar")
 assert(registered.args.general.args.useOneBag, "options expose One bag button")
 assert(registered.args.general.args.useOneBag.get() == true, "One bag button defaults on")
+assert(registered.args.general.args.disableActionBarScroll,
+  "options can disable action bar scrolling")
+assert(registered.args.general.args.disableActionBarScroll.get() == false,
+  "action bar scrolling stays on")
 assert(not registered.args.general.args.showExperienceBar, "options have no Experience bar toggle")
 assert(registered.args.general.args.resetLayer.name == "Reset Profile", "reset clears the Profile")
 

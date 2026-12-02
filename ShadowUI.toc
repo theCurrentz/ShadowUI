@@ -34,6 +34,7 @@ bars\slotshift.lua
 bars\overlay.lua
 bars\pet.lua
 bars\special.lua
+bars\paging.lua
 bars\manager.lua
 
 skin\shape.lua

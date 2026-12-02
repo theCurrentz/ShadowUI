@@ -42,6 +42,9 @@ _Avoid_: binding set, SavedBindings (ShadowUI does not write the default bind fi
 A Blizzard action-button row that ShadowUI skins in place. Chrome is the Lorti gloss border, tinted 0.37, 0.30, 0.30, with the Lorti push, flash, a 1px gloss outline, and a 4px sliced drop shadow. The icon size, native mask, and Blizzard cooldown, hover, and checked effects stay native. Button place stays with the Blizzard bar. ShadowUI does not create LibActionButton hosts.
 _Avoid_: calling Tracking a Bar
 
+**Action Bar Scroll**:
+The main bar page arrows. `/shadowui` Disable action bar scrolling drops pages 2–6 from the page list, so those arrows and the next and previous page keys stay on page 1. It does not Hide the arrows. A stance, form, or stealth swap still changes the main bar. Place, rows, and columns stay with Forever Edit Mode.
+
 **Action Slot**:
 A numbered slot on the default 1–120 action grid. A standard Bar normally maps each button to one fixed slot. The Warrior main Bar selects Battle slots 73–84, Defensive slots 85–96, or Berserker slots 97–108. The Druid main Bar selects Caster 1–12, Cat 73–84, Prowl 85–96, or Bear 97–108. The Rogue main Bar selects Open 1–12 or Stealth 73–84.
 

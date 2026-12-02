@@ -61,6 +61,7 @@ lua tests/options_bars_spec.lua
 lua tests/options_chrome_spec.lua
 lua tests/options_nav_spec.lua
 lua tests/options_scroll_spec.lua
+lua tests/paging_spec.lua
 lua tests/park_main_menu_spec.lua
 lua tests/profile_spec.lua
 lua tests/rainbow_spec.lua
@@ -93,9 +94,10 @@ maps Bartender and Blizzard binding names onto ShadowUI action slots.
 `button_create_spec` asserts Classic LAB create sets `MasqueSkinned` and pcalls click registration.
 `button_lock_spec` asserts Action Slot Lock: click uses the action, and Shift-drag moves a spell or item.
 `slotshift_spec` asserts Shift and Prune packs Keybinds left across gaps, rows, and Bars, and that Shift+Alt insert shifts a row right.
-`options_bars_spec` asserts `/shadowui` has no Action bars group and no Profiles group. Action Slot icons stay square. General can turn the square minimap off. Loadouts are gone. Fade toggles idle alpha per remaining frame. Each of those frames shows idle and delay sliders plus a Use global toggle. Details stays on. Bars and the Micro Bar are not on that page. The other toggles stay off until the player turns them on.
+`options_bars_spec` asserts `/shadowui` has no Action bars group and no Profiles group. Action Slot icons stay square. General can turn the square minimap and action bar page scroll off. Loadouts are gone. Fade toggles idle alpha per remaining frame. Each of those frames shows idle and delay sliders plus a Use global toggle. Details stays on. Bars and the Micro Bar are not on that page. The other toggles stay off until the player turns them on.
 `fade_spec` asserts hover, combat, and Edit Mode raise a host, that Fade delay holds full opacity before the fade to idle, that an element can leave global fade settings, and that a Fade toggle does not SetAlpha an ActionButton, Main Menu Bar art, or StatusTrackingBarManager. A Bar keeps Layout `fadeIdle`. The Micro Bar keeps `microFadeIdle`. The Experience bar toggle fades `MainStatusTrackingBarContainer` or `MainMenuExpBar`.
 `options_scroll_spec` asserts AceGUI options wheel steps 18px of content.
+`paging_spec` asserts Disable action bar scrolling drops pages 2–6 from the page list and does not show, hide, move, or retarget a Blizzard action host.
 `options_chrome_spec` asserts the `/shadowui` AceConfigDialog host uses ChatFrame fill and Darken colours, not DialogBox parchment.
 `micro_bags_spec` asserts One Bag hides `BagsBar`, shows one bag icon on the backpack, and opens every bag on click. Extra bag slots and the keyring stay on `BagsBar` and are not hidden directly. Turning One Bag off restores the bag bar and its Outer Edge.
 `micro_menu_spec` asserts `MicroMenu` stays on `MicroMenuContainer`, Shop, Help, and Achievement stay on the menu, tray art and Flash stay, and only the micro bar border gets an Outer Edge.

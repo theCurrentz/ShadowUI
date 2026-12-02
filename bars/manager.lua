@@ -182,6 +182,10 @@ function Addon:ShowBarsForActionPlacement(show)
 end
 
 function Addon:ApplyBars(cfg)
+  -- Page-list writes are safe in combat. Skinning still waits.
+  if self.ApplyActionBarScrollLock then
+    self:ApplyActionBarScrollLock()
+  end
   if InCombatLockdown() then
     self.pendingApplyAll = true
     return

@@ -10,6 +10,7 @@ local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local SETTING_KEYS = {
   "useShadowUIMenu",
   "useOneBag",
+  "disableActionBarScroll",
   "useShadowUIMinimap",
   "darkness",
   "chatDarkness",
@@ -31,6 +32,7 @@ local ACCOUNT_DEFAULTS = {
   global = {
     useShadowUIMenu = true,
     useOneBag = true,
+    disableActionBarScroll = false,
     useShadowUIMinimap = true,
     darkness = 1,
     chatDarkness = 1,

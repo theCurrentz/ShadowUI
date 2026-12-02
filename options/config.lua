@@ -236,6 +236,15 @@ local options = {
         Addon:ApplyAll()
       end,
     },
+    disableActionBarScroll = {
+      type = "toggle", name = "Disable action bar scrolling", order = 16.25,
+      desc = "On: the main bar stays on page 1. The page arrows and the next and previous page keys do not open another page. Off: Blizzard page scroll stays. A stance, form, or stealth swap still changes the main bar. Place, rows, and columns stay in Forever Edit Mode.",
+      get = function() return settings().disableActionBarScroll == true end,
+      set = function(_, value)
+        saveSetting("disableActionBarScroll", value and true or false)
+        Addon:ApplyAll()
+      end,
+    },
     useShadowUIMinimap = {
       type = "toggle", name = "Use ShadowUI minimap", order = 16.2,
       desc = "On: square the Forever minimap and add the Lorti drop. Off: use the default Blizzard map.",
