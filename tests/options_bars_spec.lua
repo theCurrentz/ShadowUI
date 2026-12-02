@@ -84,6 +84,10 @@ assert(registered.args.general.args.disableActionBarScroll,
   "options can disable action bar scrolling")
 assert(registered.args.general.args.disableActionBarScroll.get() == false,
   "action bar scrolling stays on")
+assert(registered.args.general.args.staticClassBars.get() == true,
+  "static class bars default on")
+assert(registered.args.general.args.showBars9to12.get() == true,
+  "action bars 9 to 12 default on")
 assert(not registered.args.general.args.showExperienceBar, "options have no Experience bar toggle")
 assert(registered.args.general.args.resetLayer.name == "Reset Profile", "reset clears the Profile")
 

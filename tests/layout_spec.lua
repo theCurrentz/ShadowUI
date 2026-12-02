@@ -101,7 +101,7 @@ local enabled = 0
 for _, cfg in pairs(base) do
   if cfg.buttons and cfg.enabled ~= false then enabled = enabled + 1 end
 end
-assert(enabled == 12, "expected 6 rows, two 3x4 sides, bar9, bar10, pet, and possess, got " .. enabled)
+assert(enabled == 14, "expected 6 rows, two 3x4 sides, bar9–bar12, pet, and possess, got " .. enabled)
 assert(base.cooldown == nil, "Layout has no Cooldown Manager")
 assert(base.global and base.global.gap == 0, "Global gap ships 0")
 assert(base.global.iconShape == "square", "Global shape ships square")
@@ -124,13 +124,15 @@ for i = 1, 6 do
 end
 assert(base.bar7.columns == 3 and base.bar8.columns == 3, "bar7 and bar8 must be 3x4")
 assert(base.bar7.x < 0 and base.bar8.x > 0, "bar7 left, bar8 right")
-for _, id in ipairs({ "bar9", "bar10" }) do
+for _, id in ipairs({ "bar9", "bar10", "bar11", "bar12" }) do
   assert(base[id].enabled ~= false, id .. " must ship enabled")
   assert(base[id].point == "BOTTOM", id .. " must sit on the bottom edge")
   assert(base[id].columns == 12, id .. " must be a horizontal row")
 end
 assert(base.bar9.y > base.possess.y, "bar9 sits above possess")
 assert(base.bar10.y > base.bar9.y, "bar10 sits above bar9")
+assert(base.bar11.y > base.bar10.y, "bar11 sits above bar10")
+assert(base.bar12.y > base.bar11.y, "bar12 sits above bar11")
 assert(base.bar1.y > base.bar6.y, "bar1 is the top row of the reversed stack")
 assert(base.bar6.y < base.bar5.y, "rows stack downward toward bar6")
 assert(base.bar6.y == 0, "bar6 must hug the screen bottom")

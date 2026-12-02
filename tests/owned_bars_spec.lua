@@ -1,0 +1,123 @@
+-- Static class bars keep one slot range. Bars 9–12 add slots 97–144.
+-- Owned buttons do not read HasAction or GetActionInfo.
+-- Run: lua tests/owned_bars_spec.lua
+local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
+local Addon = {}
+local settings = {}
+local registered = {}
+
+_G.LibStub = function()
+  return { GetAddon = function() return Addon end }
+end
+_G.InCombatLockdown = function() return false end
+
+local function frame(kind, name, parent)
+  local widget = {
+    kind = kind,
+    name = name,
+    parent = parent,
+    attrs = {},
+    shown = true,
+  }
+  function widget:SetAttribute(key, value)
+    self.attrs[key] = value
+  end
+  function widget:GetAttribute(key)
+    return self.attrs[key]
+  end
+  function widget:SetParent(nextParent)
+    self.parent = nextParent
+  end
+  function widget:CreateTexture()
+    return { SetAllPoints = function() end }
+  end
+  function widget:SetAllPoints() end
+  function widget:SetFrameStrata() end
+  function widget:SetClampedToScreen() end
+  function widget:SetClampRectInsets() end
+  function widget:SetSize() end
+  function widget:ClearAllPoints() end
+  function widget:SetPoint() end
+  function widget:SetScale() end
+  function widget:SetMovable() end
+  function widget:Show()
+    self.shown = true
+  end
+  function widget:Hide()
+    self.shown = false
+  end
+  function widget:RegisterForClicks() end
+  if name then
+    _G[name] = widget
+  end
+  return widget
+end
+
+_G.CreateFrame = frame
+_G.C_ActionBar = {
+  RegisterActionUIButton = function(button, slot)
+    registered[#registered + 1] = { button = button, slot = slot }
+  end,
+}
+
+function Addon:GetSettings()
+  return settings
+end
+function Addon:GetPlayerClass()
+  return "WARRIOR"
+end
+function Addon:CreateBarButton()
+  return nil
+end
+function Addon:ApplyBarChrome() end
+function Addon:SkinBlizzardActionBars() end
+
+assert(loadfile(root .. "defaults/base.lua"))()
+assert(loadfile(root .. "bars/bar.lua"))()
+assert(loadfile(root .. "bars/owned.lua"))()
+assert(loadfile(root .. "bars/manager.lua"))()
+
+local src = assert(io.open(root .. "bars/owned.lua", "r")):read("*a")
+assert(not src:find("HasAction", 1, true), "owned bars do not call HasAction")
+assert(not src:find("GetActionInfo", 1, true), "owned bars do not call GetActionInfo")
+assert(src:find("RegisterActionUIButton", 1, true), "the client paints the owned button")
+
+local layout = Addon.Defaults.base.layout
+local mage = Addon:OwnedBarPlan({ layout = layout }, "MAGE")
+assert(mage.bar7 == nil, "a mage has no stance bar")
+assert(mage.bar12, "bars 9 to 12 stay on for every class")
+local rogue = Addon:OwnedBarPlan({ layout = layout }, "ROGUE")
+assert(rogue.bar7 and not rogue.bar8, "rogue stealth is one static bar")
+local warrior = Addon:OwnedBarPlan({ layout = layout }, "WARRIOR")
+assert(warrior.bar7 and warrior.bar8 and warrior.bar9, "warrior keeps three static bars")
+
+Addon:ApplyBars({ layout = layout })
+local battle = _G.ShadowUIActionButton73
+assert(battle and battle.attrs.action == 73, "battle stays on slots 73–84")
+assert(battle.attrs.type == "action", "the button uses the action type")
+assert(_G.ShadowUIActionButton85.attrs.action == 85, "defensive stays on slots 85–96")
+assert(_G.ShadowUIActionButton97.attrs.action == 97, "berserker stays on slots 97–108")
+assert(_G.ShadowUIActionButton133.attrs.action == 133, "bar 12 starts at slot 133")
+local sawBattle = false
+for _, entry in ipairs(registered) do
+  if entry.slot == 73 then
+    sawBattle = true
+  end
+end
+assert(sawBattle, "the client registers the fixed slot")
+assert(_G.ShadowUIBar7.shown == true, "the battle bar is shown")
+
+settings.staticClassBars = false
+settings.showBars9to12 = false
+function Addon:GetPlayerClass()
+  return "MAGE"
+end
+Addon:ApplyBars({ layout = layout })
+assert(_G.ShadowUIBar7.shown == false, "stance bars hide when static class bars are off")
+assert(_G.ShadowUIBar12.shown == false, "bars 9 to 12 hide when that setting is off")
+
+local db = assert(io.open(root .. "core/db.lua", "r")):read("*a")
+assert(db:find("staticClassBars%s*=%s*true"), "static class bars default on")
+assert(db:find("showBars9to12%s*=%s*true"), "bars 9 to 12 default on")
+
+print("owned_bars_spec OK")

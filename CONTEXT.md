@@ -43,7 +43,13 @@ A Blizzard action-button row that ShadowUI skins in place. Chrome is the Lorti g
 _Avoid_: calling Tracking a Bar
 
 **Action Bar Scroll**:
-The main bar page arrows. `/shadowui` Disable action bar scrolling drops pages 2–6 from the page list, so those arrows and the next and previous page keys stay on page 1. It does not Hide the arrows. A stance, form, or stealth swap still changes the main bar. Place, rows, and columns stay with Forever Edit Mode.
+The main bar page arrows. `/shadowui` Disable action bar scrolling drops pages 2–6 from the page list, so those arrows and the next and previous page keys stay on page 1. It does not Hide the arrows. A stance, form, or stealth swap still changes the Blizzard main bar. Place, rows, and columns for Blizzard bars stay with Forever Edit Mode.
+
+**Static Class Bar**:
+A ShadowUI bar whose buttons keep one action slot. Warrior Battle is slots 73–84, Defensive is 85–96, and Berserker is 97–108. Rogue Stealth is 73–84. Druid Cat is 73–84, Prowl is 85–96, and Bear is 97–108. A stance change does not move these buttons. `/shadowui` Static class bars shows them. The Blizzard main bar still follows the current stance.
+
+**Action Bars 9 to 12**:
+Four ShadowUI bars for slots 97–108, 109–120, 121–132, and 133–144. `/shadowui` shows them. Place, rows, and columns use Layout Edit Mode.
 
 **Action Slot**:
 A numbered slot on the default 1–120 action grid. A standard Bar normally maps each button to one fixed slot. The Warrior main Bar selects Battle slots 73–84, Defensive slots 85–96, or Berserker slots 97–108. The Druid main Bar selects Caster 1–12, Cat 73–84, Prowl 85–96, or Bear 97–108. The Rogue main Bar selects Open 1–12 or Stealth 73–84.

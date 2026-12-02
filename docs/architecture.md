@@ -157,7 +157,7 @@ mid-combat. Keybinds queue in `_pendingKeybinds`; special-bar refreshes queue in
 
 ## Bar IDs
 
-Forever skins Blizzard ActionButtons in place ([ADR 0011](adr/0011-forever-skins-blizzard-bars.md)). `ApplyBars` does not create LibActionButton hosts or `RegisterStateDriver`. `/shadowui` can drop pages 2–6 from `VIEWABLE_ACTION_BAR_PAGES` so the main bar stays on page 1. That write does not Hide, SetPoint, or SetAttribute a Blizzard action host. A stance, form, or stealth swap still changes the main bar. Place, rows, and columns stay with Forever Edit Mode. Shipped `bar1`–`bar10` rects still live on Profiles for leftover Layout data.
+Forever skins Blizzard ActionButtons in place ([ADR 0011](adr/0011-forever-skins-blizzard-bars.md)). `ApplyBars` does not create LibActionButton hosts or `RegisterStateDriver`. It does create owned fixed-slot bars for stance pages and for bars 9–12 ([ADR 0020](adr/0020-owned-fixed-slot-bars.md)). Those buttons keep one slot. `/shadowui` can drop pages 2–6 from `VIEWABLE_ACTION_BAR_PAGES` so the Blizzard main bar stays on page 1. That write does not Hide, SetPoint, or SetAttribute a Blizzard action host. A stance, form, or stealth swap still changes the Blizzard main bar. Place, rows, and columns for owned bars use Layout Edit Mode. Shipped `bar1`–`bar12` rects live on the Layout.
 
 Standard: `bar1` … `bar10` (action slots 1–120). A Class layout may set
 `firstSlot` so a bar shows a different 12-slot range. Mage rotates bars 2–6:

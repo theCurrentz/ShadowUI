@@ -1,6 +1,6 @@
 --[[
   Purpose: Shared Base layout and Keybinds: six reversed rows, 3x4 side bars,
-           bar9, bar10, pet, possess, Global gap, and the default Action Slot keys.
+           bar9–bar12, pet, possess, Global gap, and the default Action Slot keys.
   Deps: ShadowUI addon table
   Public: populates ShadowUI.Defaults.base
 ]]
@@ -53,6 +53,8 @@ Addon.Defaults.base = {
     bar8 = bar("BOTTOM", SIDE_X, BOTTOM, 12, 3),
     bar9 = bar("BOTTOM", 0, BOTTOM + 8 * SIZE, 12, 12),
     bar10 = bar("BOTTOM", 0, BOTTOM + 9 * SIZE, 12, 12),
+    bar11 = bar("BOTTOM", 0, BOTTOM + 10 * SIZE, 12, 12),
+    bar12 = bar("BOTTOM", 0, BOTTOM + 11 * SIZE, 12, 12),
     pet = bar("BOTTOM", 0, BOTTOM + 6 * SIZE, 10, 10),
     possess = bar("BOTTOM", 0, BOTTOM + 7 * SIZE, 2, 2),
   },

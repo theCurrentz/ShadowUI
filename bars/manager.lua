@@ -190,6 +190,9 @@ function Addon:ApplyBars(cfg)
     self.pendingApplyAll = true
     return
   end
+  if self.ApplyOwnedBars then
+    self:ApplyOwnedBars(cfg)
+  end
   if self.SkinBlizzardActionBars then
     self:SkinBlizzardActionBars()
   end

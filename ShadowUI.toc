@@ -35,6 +35,7 @@ bars\overlay.lua
 bars\pet.lua
 bars\special.lua
 bars\paging.lua
+bars\owned.lua
 bars\manager.lua
 
 skin\shape.lua

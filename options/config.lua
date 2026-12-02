@@ -236,6 +236,24 @@ local options = {
         Addon:ApplyAll()
       end,
     },
+    staticClassBars = {
+      type = "toggle", name = "Static class bars", order = 16.22,
+      desc = "On: Warrior Battle, Defensive, and Berserker stay on their own bars. Rogue Stealth and Druid Cat, Prowl, and Bear do the same. Those bars keep one slot range. Off: those extra bars hide. The Blizzard main bar still follows the current stance.",
+      get = function() return settings().staticClassBars ~= false end,
+      set = function(_, value)
+        saveSetting("staticClassBars", value and true or false)
+        Addon:ApplyAll()
+      end,
+    },
+    showBars9to12 = {
+      type = "toggle", name = "Action bars 9 to 12", order = 16.23,
+      desc = "On: show four more 12-slot bars. Bar 9 is slots 97–108, bar 10 is 109–120, bar 11 is 121–132, and bar 12 is 133–144. Off: hide those bars. Place, rows, and columns use Layout Edit Mode.",
+      get = function() return settings().showBars9to12 ~= false end,
+      set = function(_, value)
+        saveSetting("showBars9to12", value and true or false)
+        Addon:ApplyAll()
+      end,
+    },
     disableActionBarScroll = {
       type = "toggle", name = "Disable action bar scrolling", order = 16.25,
       desc = "On: the main bar stays on page 1. The page arrows and the next and previous page keys do not open another page. Off: Blizzard page scroll stays. A stance, form, or stealth swap still changes the main bar. Place, rows, and columns stay in Forever Edit Mode.",
