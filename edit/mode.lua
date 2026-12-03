@@ -465,6 +465,9 @@ function Addon:SetEditSession(session)
   self.editSession = session
   self.editMode = session == "layout"
   self.keybindMode = session == "keybinds"
+  if session ~= "layout" and self.HideOwnedBarSettings then
+    self:HideOwnedBarSettings()
+  end
   return session
 end
 
@@ -557,6 +560,9 @@ function Addon:PersistBarPosition(bar, withGrid)
   local patch = persistAnchor(self, bar, x, y)
   if withGrid and bar.columns then
     patch.columns = bar.columns
+  end
+  if bar.ownedSlotBar then
+    patch.rows = false
   end
   self:WriteProfileDelta("layout", bar.barId, patch)
   self:ApplyAll()

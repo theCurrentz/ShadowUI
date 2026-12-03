@@ -238,7 +238,7 @@ local options = {
     },
     staticClassBars = {
       type = "toggle", name = "Static class bars", order = 16.22,
-      desc = "On: Warrior Battle, Defensive, and Berserker stay on their own bars. Rogue Stealth and Druid Cat, Prowl, and Bear do the same. Those bars keep one slot range. Off: those extra bars hide. The Blizzard main bar still follows the current stance.",
+      desc = "On: Warrior Battle, Defensive, and Berserker stay on their own bars. Rogue Stealth and Druid Cat, Prowl, and Bear do the same. Those bars keep one slot range. Select one in Layout Edit Mode for orientation, rows, icons, icon size, padding, and visibility. An empty slot stays hidden until you place an ability on it. Off: those extra bars hide. The Blizzard main bar still follows the current stance.",
       get = function() return settings().staticClassBars ~= false end,
       set = function(_, value)
         saveSetting("staticClassBars", value and true or false)
@@ -247,7 +247,7 @@ local options = {
     },
     showBars9to12 = {
       type = "toggle", name = "Action bars 9 to 12", order = 16.23,
-      desc = "On: show four more 12-slot bars. Bar 9 is slots 97–108, bar 10 is 109–120, bar 11 is 121–132, and bar 12 is 133–144. Off: hide those bars. Place, rows, and columns use Layout Edit Mode.",
+      desc = "On: show four more 12-slot bars. Bar 9 is slots 97–108, bar 10 is 109–120, bar 11 is 121–132, and bar 12 is 133–144. Select one in Layout Edit Mode for orientation, rows, icons, icon size, padding, and visibility. An empty slot stays hidden until you place an ability on it. Off: hide those bars.",
       get = function() return settings().showBars9to12 ~= false end,
       set = function(_, value)
         saveSetting("showBars9to12", value and true or false)

@@ -31,7 +31,7 @@ function Addon:CreateLayerPicker()
   hint:SetPoint("BOTTOMLEFT", 20, 18)
   hint:SetPoint("RIGHT", picker, "RIGHT", -84, 18)
   hint:SetJustifyH("LEFT")
-  hint:SetText("Drag a host. Hold Shift to skip snap. Writes go to the Profile.")
+  hint:SetText("Drag a host. Hold Shift to skip snap. Select a ShadowUI bar to set its slots. Writes go to the Profile.")
   picker.hint = hint
 
   local function closeEdit()
@@ -84,7 +84,7 @@ function Addon:ShowLayerPicker()
     picker.title:SetText(title)
   end
   if picker.hint then
-    local hint = "Drag a host. Hold Shift to skip snap. Writes go to the Profile."
+    local hint = "Drag a host. Hold Shift to skip snap. Select a ShadowUI bar to set its slots. Writes go to the Profile."
     if self.keybindMode then
       hint = "Hover a button, then press a key. Writes go to the Profile."
     end

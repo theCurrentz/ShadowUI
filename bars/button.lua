@@ -640,6 +640,9 @@ local function slotHasAction(button)
   if isDefaultActionButton(button) then
     return true
   end
+  if button.ownedSlot and Addon.OwnedSlotIsFilled then
+    return Addon:OwnedSlotIsFilled(button) and true or false
+  end
   if not button.HasAction then
     return true
   end
@@ -935,6 +938,12 @@ function Addon:PaintEmptySlotVisibility(button)
     return
   end
   local filled = slotHasAction(button)
+  if button.ownedSlot and not showEmpty then
+    local parent = button.GetParent and button:GetParent()
+    if parent and parent.alwaysShowButtons then
+      showEmpty = true
+    end
+  end
   local visible = filled or showEmpty
   if button.SetAlpha then
     button:SetAlpha(visible and 1 or 0)
@@ -1028,6 +1037,9 @@ end
 function Addon:SkinBarButton(button)
   if isDefaultActionButton(button) then
     skinDefaultButton(button)
+    return
+  end
+  if button.ownedSlot and InCombatLockdown and InCombatLockdown() then
     return
   end
   local icon = button.icon or button.Icon

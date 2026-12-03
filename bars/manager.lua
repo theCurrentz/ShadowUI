@@ -172,7 +172,13 @@ function Addon:ShowBarsForActionPlacement(show)
   end
   for _, bar in pairs(self.bars or {}) do
     if not bar.specialId then
-      if show or bar.configEnabled then
+      if bar.ownedSlotBar and self.ApplyOwnedBarVisibility then
+        if show and bar.Show then
+          bar:Show()
+        elseif not show then
+          self:ApplyOwnedBarVisibility(bar)
+        end
+      elseif show or bar.configEnabled then
         bar:Show()
       else
         bar:Hide()

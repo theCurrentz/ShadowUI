@@ -9,7 +9,7 @@ Copy the addon directory to `_forever_/Interface/AddOns/ShadowUI`, then enable S
 ## Configuration
 
 - `/shadowui` or `/sui` opens the options. The pane uses Darken chrome, not DialogBox parchment.
-- `/shadowui edit` toggles Layout Edit Mode (HUD overlay, snap grid, drag Bars and Stance Bar). Hosts follow the pointer while the mouse is down. The Layout readout follows the pointer. Hold Shift while dragging to skip snap. Drag a Bar resize grip to change columns and rows. Scale does not change.
+- `/shadowui edit` toggles Layout Edit Mode (HUD overlay, snap grid, drag Bars and Stance Bar). Hosts follow the pointer while the mouse is down. The Layout readout follows the pointer. Hold Shift while dragging to skip snap. Drag a Bar resize grip to change columns and rows. Scale does not change. Select a ShadowUI action bar for orientation, rows, icons, icon size, padding, visibility, and always show buttons.
 - `/shadowui binds` toggles Keybind Edit Mode (hover a button, press a key).
 - `/shadowui prune` packs Keybinds left and drops gaps with no Keybind (out of combat).
 
@@ -100,7 +100,7 @@ maps Bartender and Blizzard binding names onto ShadowUI action slots.
 `fade_spec` asserts hover, combat, and Edit Mode raise a host, that Fade delay holds full opacity before the fade to idle, that an element can leave global fade settings, and that a Fade toggle does not SetAlpha an ActionButton, Main Menu Bar art, or StatusTrackingBarManager. A Bar keeps Layout `fadeIdle`. The Micro Bar keeps `microFadeIdle`. The Experience bar toggle fades `MainStatusTrackingBarContainer` or `MainMenuExpBar`.
 `options_scroll_spec` asserts AceGUI options wheel steps 18px of content.
 `paging_spec` asserts Disable action bar scrolling drops pages 2–6 from the page list and does not show, hide, move, or retarget a Blizzard action host.
-`owned_bars_spec` asserts Static class bars keep Warrior, Rogue, and Druid stance slots fixed, and that action bars 9–12 cover slots 97–144.
+`owned_bars_spec` asserts Static class bars keep Warrior, Rogue, and Druid stance slots fixed, that action bars 9–12 cover slots 97–144, and that a drop places the ability on that slot.
 `options_chrome_spec` asserts the `/shadowui` AceConfigDialog host uses ChatFrame fill and Darken colours, not DialogBox parchment.
 `micro_bags_spec` asserts One Bag hides `BagsBar`, shows one bag icon on the backpack, and opens every bag on click. Extra bag slots and the keyring stay on `BagsBar` and are not hidden directly. Turning One Bag off restores the bag bar and its Outer Edge.
 `micro_menu_spec` asserts `MicroMenu` stays on `MicroMenuContainer`, Shop, Help, and Achievement stay on the menu, tray art and Flash stay, and only the micro bar border gets an Outer Edge.
