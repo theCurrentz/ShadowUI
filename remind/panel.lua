@@ -657,12 +657,8 @@ function Addon:RemindFrame()
   if frame.SetBackdrop then
     frame:SetBackdrop({
       bgFile = "Interface\\Buttons\\WHITE8X8",
-      edgeFile = "Interface\\Buttons\\WHITE8X8",
-      edgeSize = 1,
-      insets = { left = 1, right = 1, top = 1, bottom = 1 },
     })
     frame:SetBackdropColor(0, 0, 0, 0.72)
-    frame:SetBackdropBorderColor(0.37, 0.30, 0.30, 0.9)
   end
   frame:Hide()
   self.remindFrame = frame

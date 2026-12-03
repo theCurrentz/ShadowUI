@@ -141,6 +141,7 @@ assert(not panel:find("COMBAT_LOG", 1, true), "the Missing box does not register
 assert(not panel:find("GetActionInfo", 1, true), "the Missing box does not read action bars")
 assert(not panel:find("C_SpellBook", 1, true), "the Missing box does not read the spell book")
 assert(panel:find("TEXT_SIZE = 12", 1, true), "the Missing box uses a 12px face")
+assert(not panel:find("edgeFile", 1, true), "the Missing box has no border")
 
 local toc = assert(io.open(root .. "ShadowUI.toc", "r")):read("*a")
 assert(toc:find("remind\\logic.lua", 1, true), "TOC loads reminder rules")
