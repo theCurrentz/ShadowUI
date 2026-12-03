@@ -141,7 +141,7 @@ The General chat window. ShadowUI fills it with a bottom-left corner gradient. `
 A Details! damage chart or threat chart. ShadowUI parks those two charts when Details! is loaded. They are not Bars and are not in Layout.
 
 **Remind**:
-A Missing box. Below level 60 it lists a short or absent food buff, and a short or absent Well-Rested buff when the Cozy Sleeping Bag is in the bags. A warlock also sees a missing healthstone, soulstone, or spellstone or firestone. A mana class sees missing or low water. Spells from the class book that are not on an action bar, or named in a bar macro, are listed. A bow, gun, crossbow, or thrown weapon shows missing or low ammo. The box uses the Chat font. Layout Edit Mode moves it. Account `useReminders` turns it off. The place is saved on the account.
+A Missing box. Below level 60 it lists a short or absent food buff, and a short or absent Well-Rested buff when the Cozy Sleeping Bag is in the bags. Those lines name the Cozy Sleeping Bag. A warlock also sees a missing healthstone, soulstone, or spellstone or firestone. A mana class sees missing or low water. A bow, gun, crossbow, or thrown weapon shows missing or low ammo. The box uses the Chat face at 12px, and it is wider than the text. Layout Edit Mode moves it. Account `useReminders` turns it off. The place is saved on the account.
 _Avoid_: an aura scan, a combat-log reminder, calling the box a Bar
 
 **Nameplate**:

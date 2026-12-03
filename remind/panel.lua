@@ -1,10 +1,10 @@
 --[[
-  Purpose: Missing box. Icons and short lines for food, the sleeping bag,
-           warlock stones, water, spells left off bars, and ammo.
-           Layout Edit Mode moves the box. Text uses the chat font.
+  Purpose: Missing box. Icons and short lines for food, the Cozy Sleeping Bag,
+           warlock stones, water, and ammo.
+           Layout Edit Mode moves the box. Text uses the chat face at 12px.
   Deps: ShadowUI:CollectReminders(), ShadowUI:ApplyChatFont(),
         ShadowUI:ApplyLortiShadow(), C_UnitAuras.GetPlayerAuraBySpellID,
-        C_Secrets.ShouldAurasBeSecret, C_Item, C_Container, C_SpellBook
+        C_Secrets.ShouldAurasBeSecret, C_Item, C_Container
   Public: ShadowUI:RemindFrame(), ShadowUI:RefreshReminders(),
           ShadowUI:RemindersEnabled(), ShadowUI:PersistRemindAnchor(frame)
 ]]
@@ -22,10 +22,11 @@ local SOULSTONE_BUFFS = { 20707, 20762, 20763, 20765, 20764, 27239 }
 local SPELLSTONES = { 5522, 13602, 13603 }
 local FIRESTONES = { 1254, 13699, 13700, 13701 }
 local CONJURED_WATER = { 5350, 2288, 2136, 3772, 8077, 8078, 8079 }
-local ACTION_SLOTS = 180
-local PAD = 8
-local ICON = 18
+local PAD = 12
+local ICON = 16
 local GAP = 4
+local TEXT_SIZE = 12
+local EXTRA_WIDTH = 28
 local MANA = {
   HUNTER = true,
   PALADIN = true,
@@ -393,113 +394,6 @@ local function rangedFacts(slot, ammoSlot)
   return facts
 end
 
-local function spellTypeSpell()
-  if Enum and Enum.SpellBookItemType and Enum.SpellBookItemType.Spell then
-    return Enum.SpellBookItemType.Spell
-  end
-  return 1
-end
-
-local function playerBank()
-  if Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player then
-    return Enum.SpellBookSpellBank.Player
-  end
-  return 0
-end
-
-local function collectSpells()
-  local book = C_SpellBook
-  if not book or not book.GetNumSpellBookSkillLines or not book.GetSpellBookSkillLineInfo
-    or not book.GetSpellBookItemInfo or not GetActionInfo then
-    return nil, false
-  end
-  local spellType = spellTypeSpell()
-  local bank = playerBank()
-  local spells = {}
-  local lines = plainNumber(book.GetNumSpellBookSkillLines()) or 0
-  for line = 1, lines do
-    local info = book.GetSpellBookSkillLineInfo(line)
-    if not hiddenTable(info) and type(info) == "table" then
-      local hide = plainBoolean(info.shouldHide)
-      local guild = plainBoolean(info.isGuild)
-      local offSpec = plainNumber(info.offSpecID)
-      if hide ~= true and guild ~= true and not offSpec then
-        local offset = plainNumber(info.itemIndexOffset) or 0
-        local count = plainNumber(info.numSpellBookItems) or 0
-        for index = offset + 1, offset + count do
-          local item = book.GetSpellBookItemInfo(index, bank)
-          if not hiddenTable(item) and type(item) == "table" then
-            local passive = plainBoolean(item.isPassive)
-            local itemOff = plainBoolean(item.isOffSpec)
-            local kind = item.itemType
-            if secret(kind) then
-              kind = nil
-            end
-            local name = plainString(item.name)
-            local spellID = plainNumber(item.spellID) or plainNumber(item.actionID)
-            local blocked = secret(item.isPassive) or secret(item.isOffSpec) or secret(item.name)
-            if not blocked and passive ~= true and itemOff ~= true and kind == spellType and name and spellID then
-              local icon = item.iconID
-              if secret(icon) then
-                icon = nil
-              end
-              spells[#spells + 1] = { id = spellID, name = name, icon = icon }
-            end
-          end
-        end
-      end
-    end
-  end
-  local placed = {}
-  local placedNames = {}
-  local bodies = {}
-  local restricted = false
-  for slot = 1, ACTION_SLOTS do
-    local actionType, id = GetActionInfo(slot)
-    if secret(actionType) or secret(id) then
-      restricted = true
-    elseif actionType == "spell" then
-      local spellID = plainNumber(id)
-      if spellID then
-        placed[spellID] = true
-        if C_Spell and C_Spell.GetSpellInfo then
-          local info = C_Spell.GetSpellInfo(spellID)
-          if not hiddenTable(info) and type(info) == "table" then
-            local name = plainString(info.name)
-            if name then
-              placedNames[name:lower()] = true
-            end
-          end
-        end
-      end
-    elseif actionType == "macro" then
-      local macroID = plainNumber(id)
-      if macroID and GetMacroBody then
-        local body = plainString(GetMacroBody(macroID))
-        if body then
-          bodies[#bodies + 1] = body
-        end
-      end
-    end
-  end
-  if GetNumShapeshiftForms and GetShapeshiftFormInfo then
-    local forms = plainNumber(GetNumShapeshiftForms()) or 0
-    for index = 1, forms do
-      local _, _, _, spellID = GetShapeshiftFormInfo(index)
-      spellID = plainNumber(spellID)
-      if spellID then
-        placed[spellID] = true
-      end
-    end
-  end
-  return {
-    spells = spells,
-    placedSpellIDs = placed,
-    placedNames = placedNames,
-    macroBodies = bodies,
-  }, restricted
-end
-
 function Addon:ReadRemindFacts()
   local facts = {}
   if UnitClass then
@@ -582,15 +476,6 @@ function Addon:ReadRemindFacts()
   local ranged = rangedFacts(invSlot("RangedSlot", 18), invSlot("AmmoSlot", 0))
   facts.ammoKind = ranged.ammoKind
   facts.ammo = ranged.ammo
-
-  local spellFacts, spellRestricted = collectSpells()
-  if spellFacts then
-    facts.spells = spellFacts.spells
-    facts.placedSpellIDs = spellFacts.placedSpellIDs
-    facts.placedNames = spellFacts.placedNames
-    facts.macroBodies = spellFacts.macroBodies
-    facts.spellsRestricted = spellRestricted
-  end
   return facts
 end
 
@@ -710,30 +595,23 @@ local function paintRows(frame, entries)
     row:Show()
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, y)
-    local icons = entry.spells
-    if type(icons) ~= "table" or #icons == 0 then
-      icons = { { icon = entry.icon } }
-    end
-    local x = 0
-    for n = 1, #icons do
-      local texture = ensureIcon(row, n)
-      texture:ClearAllPoints()
-      texture:SetSize(ICON, ICON)
-      texture:SetPoint("LEFT", row, "LEFT", x, 0)
-      texture:SetTexture(icons[n].icon or entry.icon)
-      texture:Show()
-      x = x + ICON + GAP
-    end
-    for n = #icons + 1, #row.icons do
+    local texture = ensureIcon(row, 1)
+    texture:ClearAllPoints()
+    texture:SetSize(ICON, ICON)
+    texture:SetPoint("LEFT", row, "LEFT", 0, 0)
+    texture:SetTexture(entry.icon)
+    texture:Show()
+    for n = 2, #row.icons do
       row.icons[n]:Hide()
     end
+    local x = ICON + GAP
     if Addon.ApplyChatFont then
-      Addon:ApplyChatFont(row.text)
+      Addon:ApplyChatFont(row.text, TEXT_SIZE)
     end
     row.text:ClearAllPoints()
     row.text:SetPoint("LEFT", row, "LEFT", x, 0)
     row.text:SetText(entry.text or "")
-    local textWidth = measured(row.text.GetStringWidth and row.text:GetStringWidth(), 72)
+    local textWidth = measured(row.text.GetStringWidth and row.text:GetStringWidth(), 148)
     local rowWidth = x + textWidth
     row:SetWidth(rowWidth)
     local rowHeight = ICON
@@ -750,10 +628,10 @@ local function paintRows(frame, entries)
   for i = #entries + 1, #(frame.rows or {}) do
     frame.rows[i]:Hide()
   end
-  local boxWidth = width + PAD * 2
+  local boxWidth = width + PAD * 2 + EXTRA_WIDTH
   local boxHeight = -y + PAD - GAP
-  if boxWidth < 96 then
-    boxWidth = 96
+  if boxWidth < 200 then
+    boxWidth = 200
   end
   if boxHeight < ICON + PAD * 2 then
     boxHeight = ICON + PAD * 2
@@ -771,7 +649,7 @@ function Addon:RemindFrame()
   local frame = CreateFrame("Frame", "ShadowUIRemind", UIParent, "BackdropTemplate")
   frame:SetFrameStrata("MEDIUM")
   frame:SetFrameLevel(40)
-  frame:SetSize(160, 32)
+  frame:SetSize(220, 28)
   frame:EnableMouse(false)
   if frame.SetClampedToScreen then
     frame:SetClampedToScreen(true)
@@ -806,17 +684,6 @@ function Addon:RefreshReminders()
   facts.food = holdFact(held, "food", facts.food, facts.foodRestricted)
   facts.rest = holdFact(held, "rest", facts.rest, facts.restRestricted)
   facts.soulstoneBuff = holdFact(held, "soulstoneBuff", facts.soulstoneBuff, facts.soulstoneRestricted)
-  if facts.spellsRestricted then
-    facts.spells = held.spells
-    facts.placedSpellIDs = held.placedSpellIDs
-    facts.placedNames = held.placedNames
-    facts.macroBodies = held.macroBodies
-  else
-    held.spells = facts.spells
-    held.placedSpellIDs = facts.placedSpellIDs
-    held.placedNames = facts.placedNames
-    held.macroBodies = facts.macroBodies
-  end
   self._remindHold = held
   local rows = {}
   if self.CollectReminders then
@@ -866,9 +733,6 @@ if CreateFrame then
     "BAG_UPDATE",
     "BAG_UPDATE_DELAYED",
     "PLAYER_EQUIPMENT_CHANGED",
-    "SPELLS_CHANGED",
-    "ACTIONBAR_SLOT_CHANGED",
-    "UPDATE_SHAPESHIFT_FORMS",
     "ITEM_DATA_LOAD_RESULT",
   }
   for i = 1, #names do

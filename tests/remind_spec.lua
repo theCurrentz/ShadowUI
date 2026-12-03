@@ -27,7 +27,7 @@ local rest = texts({
   food = { remaining = 900 },
   rest = false,
 })
-assert(rest.rest == "No rest", "a carried sleeping bag with no buff asks for rest")
+assert(rest.rest == "Use Cozy Sleeping Bag", "a carried Cozy Sleeping Bag with no buff names the bag")
 assert(rest.food == nil, "a long food buff stays quiet")
 
 local partial = texts({
@@ -35,14 +35,14 @@ local partial = texts({
   hasSleepingBag = true,
   rest = { stacks = 2, remaining = 5000 },
 })
-assert(partial.rest == "Rest 2/3", "Well-Rested below 3 stacks is listed")
+assert(partial.rest == "Cozy Sleeping Bag 2/3", "Well-Rested below 3 stacks names the bag")
 
 local lowRest = texts({
   level = 20,
   hasSleepingBag = true,
   rest = { stacks = 3, remaining = 400 },
 })
-assert(lowRest.rest == "Rest 7m", "Well-Rested under 10 minutes shows the timer")
+assert(lowRest.rest == "Cozy Sleeping Bag 7m", "Well-Rested under 10 minutes names the bag")
 
 local lowFood = texts({ level = 42, food = { remaining = 100 } })
 assert(lowFood.food == "Food 2m", "food under 3 minutes shows the timer")
@@ -126,35 +126,11 @@ assert(Addon:RemindIsDrink("Drink", "Morning Glory Dew") == true, "a drink spell
 assert(Addon:RemindIsDrink(nil, "Conjured Crystal Water") == true, "conjured water is water")
 assert(Addon:RemindIsDrink("Healing Potion", "Major Mana Potion") == false, "a mana potion is not water")
 
-local _, spellRows = texts({
-  spells = {
-    { id = 133, name = "Fireball", icon = 11 },
-    { id = 143, name = "Fireball", icon = 12 },
-    { id = 116, name = "Frostbolt", icon = 13 },
-    { id = 2136, name = "Fire Blast", icon = 14 },
-  },
-  placedSpellIDs = { [143] = true },
-  macroBodies = { "/cast Fire Blast" },
+local ignored = texts({
+  level = 10,
+  spells = { { id = 116, name = "Frostbolt" } },
 })
-assert(#spellRows == 1, "one spell row covers the book")
-assert(spellRows[1].text == "Frostbolt", "a rank on the bar and a macro spell stay off the list")
-assert(spellRows[1].spells[1].name == "Frostbolt", "the missing spell keeps its icon row")
-
-local crowded = texts({
-  spells = {
-    { id = 1, name = "Arcane Intellect" },
-    { id = 2, name = "Conjure Food" },
-    { id = 3, name = "Conjure Water" },
-    { id = 4, name = "Frost Armor" },
-    { id = 5, name = "Mage Armor" },
-    { id = 6, name = "Polymorph" },
-    { id = 7, name = "Slow Fall" },
-  },
-})
-assert(crowded.spells == "Off bars +1", "more than six missing spells keep a short count")
-
-assert(Addon:RemindNameOnBars("Fire", { "/cast Fireball" }) == false, "Fire does not match Fireball")
-assert(Addon:RemindNameOnBars("Fireball", { "/cast Fireball" }) == true, "a whole spell name in a macro counts")
+assert(ignored.spells == nil, "spells left off bars are not listed")
 
 local panel = assert(io.open(root .. "remind/panel.lua", "r")):read("*a")
 assert(panel:find("issecretvalue", 1, true), "buff reads guard secret values")
@@ -162,6 +138,9 @@ assert(panel:find("ShouldAurasBeSecret", 1, true), "buff reads stop when auras a
 assert(panel:find("GetPlayerAuraBySpellID", 1, true), "buffs are read by spell id")
 assert(not panel:find("GetUnitAuras", 1, true), "the Missing box does not walk the aura list")
 assert(not panel:find("COMBAT_LOG", 1, true), "the Missing box does not register the combat log")
+assert(not panel:find("GetActionInfo", 1, true), "the Missing box does not read action bars")
+assert(not panel:find("C_SpellBook", 1, true), "the Missing box does not read the spell book")
+assert(panel:find("TEXT_SIZE = 12", 1, true), "the Missing box uses a 12px face")
 
 local toc = assert(io.open(root .. "ShadowUI.toc", "r")):read("*a")
 assert(toc:find("remind\\logic.lua", 1, true), "TOC loads reminder rules")

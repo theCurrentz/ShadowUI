@@ -129,9 +129,10 @@ local function applyChatFont(frame)
   end
 end
 
--- Same face, size, and outline as General chat. A Blizzard face copies
+-- Same face and outline as General chat. A Blizzard face copies
 -- ChatFrame1 so the client font stays the client font.
-function Addon:ApplyChatFont(fontString)
+-- size overrides the chat size when the caller passes a number.
+function Addon:ApplyChatFont(fontString, size)
   if not fontString or not fontString.SetFont then
     return
   end
@@ -155,7 +156,16 @@ function Addon:ApplyChatFont(fontString)
   if not file then
     return
   end
-  fontString:SetFont(file, chatFontSize(), flags)
+  local pixels = chatFontSize()
+  if type(size) == "number" then
+    pixels = math.floor(size + 0.5)
+    if pixels < 8 then
+      pixels = 8
+    elseif pixels > 32 then
+      pixels = 32
+    end
+  end
+  fontString:SetFont(file, pixels, flags)
 end
 
 local EDIT_ART = {

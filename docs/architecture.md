@@ -47,7 +47,7 @@ ShadowUI/
     stance.lua                  Blizzard Stance Bar buttons through the action-button chrome; strips Stance Bar art
   remind/
     logic.lua                   Missing row rules from plain facts (no unit, aura, or bag reads)
-    panel.lua                   Missing box; spell-id buff reads outside secret auras; bag, bar, and ammo checks; Layout Edit Mode drag
+    panel.lua                   Missing box; spell-id buff reads outside secret auras; bag and ammo checks; 12px chat face; Layout Edit Mode drag
   edit/
     mode.lua                    layout edit toggle, snap grid, magenta centre guides, persist drags
     frames.lua                  HUD drag hosts for the Stance Bar and the Missing box

@@ -4,8 +4,7 @@
   Deps: none
   Public: ShadowUI:CollectReminders(facts), ShadowUI:RemindLimits(),
           ShadowUI:RemindItemKind(name), ShadowUI:RemindIsDrink(spell, item),
-          ShadowUI:RemindWeaponKind(classID, subclassID, subType),
-          ShadowUI:RemindNameOnBars(name, bodies)
+          ShadowUI:RemindWeaponKind(classID, subclassID, subType)
 ]]
 
 local addonName, ns = ...
@@ -17,8 +16,8 @@ local REST_LOW = 600
 local REST_STACKS = 3
 local WATER_LOW = 10
 local AMMO_LOW = 200
-local SPELL_CAP = 6
 local DEFAULT_MAX_LEVEL = 60
+local SLEEPING_BAG = "Cozy Sleeping Bag"
 
 local ICONS = {
   food = "Interface\\Icons\\Spell_Misc_Food",
@@ -43,7 +42,6 @@ function Addon:RemindLimits()
     restStacks = REST_STACKS,
     waterLow = WATER_LOW,
     ammoLow = AMMO_LOW,
-    spellCap = SPELL_CAP,
     maxLevel = DEFAULT_MAX_LEVEL,
   }
 end
@@ -109,38 +107,6 @@ function Addon:RemindWeaponKind(classID, subclassID, subType)
   end
 end
 
-function Addon:RemindNameOnBars(name, bodies)
-  if type(name) ~= "string" or name == "" or type(bodies) ~= "table" then
-    return false
-  end
-  local needle = name:lower()
-  for i = 1, #bodies do
-    local body = bodies[i]
-    if type(body) == "string" then
-      local hay = body:lower()
-      local startAt = 1
-      while true do
-        local found, finish = hay:find(needle, startAt, true)
-        if not found then
-          break
-        end
-        local before = ""
-        if found > 1 then
-          before = hay:sub(found - 1, found - 1)
-        end
-        local after = hay:sub(finish + 1, finish + 1)
-        local beforeOk = before == "" or before:match("[%a]") == nil
-        local afterOk = after == "" or after:match("[%a]") == nil
-        if beforeOk and afterOk then
-          return true
-        end
-        startAt = found + 1
-      end
-    end
-  end
-  return false
-end
-
 local function rowIcon(facts, key)
   local icons = type(facts) == "table" and facts.icons or nil
   if type(icons) == "table" and icons[key] ~= nil then
@@ -149,12 +115,11 @@ local function rowIcon(facts, key)
   return ICONS[key]
 end
 
-local function addRow(rows, id, text, icon, spells)
+local function addRow(rows, id, text, icon)
   rows[#rows + 1] = {
     id = id,
     text = text,
     icon = icon,
-    spells = spells,
   }
 end
 
@@ -182,18 +147,18 @@ local function addRest(rows, facts)
   local rest = facts.rest
   local icon = rowIcon(facts, "rest")
   if rest == false then
-    addRow(rows, "rest", "No rest", icon)
+    addRow(rows, "rest", "Use " .. SLEEPING_BAG, icon)
     return
   end
   if type(rest) ~= "table" then
     return
   end
   if type(rest.remaining) == "number" and rest.remaining <= REST_LOW then
-    addRow(rows, "rest", "Rest " .. minutes(rest.remaining) .. "m", icon)
+    addRow(rows, "rest", SLEEPING_BAG .. " " .. minutes(rest.remaining) .. "m", icon)
     return
   end
   if type(rest.stacks) == "number" and rest.stacks < REST_STACKS then
-    addRow(rows, "rest", "Rest " .. rest.stacks .. "/" .. REST_STACKS, icon)
+    addRow(rows, "rest", SLEEPING_BAG .. " " .. rest.stacks .. "/" .. REST_STACKS, icon)
   end
 end
 
@@ -268,83 +233,6 @@ local function addAmmo(rows, facts)
   end
 end
 
-local function spellPlaced(spell, placedIds, placedNames, bodies)
-  if type(spell.id) == "number" and placedIds[spell.id] then
-    return true
-  end
-  if type(spell.name) == "string" and placedNames[spell.name:lower()] then
-    return true
-  end
-  return Addon:RemindNameOnBars(spell.name, bodies)
-end
-
-local function addSpells(rows, facts)
-  if type(facts.spells) ~= "table" then
-    return
-  end
-  local placedIds = type(facts.placedSpellIDs) == "table" and facts.placedSpellIDs or {}
-  local placedNames = {}
-  if type(facts.placedNames) == "table" then
-    for key, value in pairs(facts.placedNames) do
-      if type(key) == "string" and value then
-        placedNames[key:lower()] = true
-      end
-    end
-  end
-  local bodies = type(facts.macroBodies) == "table" and facts.macroBodies or {}
-  local grouped = {}
-  local order = {}
-  for i = 1, #facts.spells do
-    local spell = facts.spells[i]
-    if type(spell) == "table" and type(spell.name) == "string" and spell.name ~= "" then
-      local key = spell.name:lower()
-      local group = grouped[key]
-      if not group then
-        group = { name = spell.name, icon = spell.icon, placed = false }
-        grouped[key] = group
-        order[#order + 1] = key
-      end
-      group.name = spell.name
-      if spell.icon ~= nil then
-        group.icon = spell.icon
-      end
-      if spellPlaced(spell, placedIds, placedNames, bodies) then
-        group.placed = true
-      end
-    end
-  end
-  local missing = {}
-  for i = 1, #order do
-    local group = grouped[order[i]]
-    if group and not group.placed then
-      missing[#missing + 1] = { name = group.name, icon = group.icon }
-    end
-  end
-  if #missing == 0 then
-    return
-  end
-  table.sort(missing, function(a, b)
-    return a.name < b.name
-  end)
-  local shown = {}
-  for i = 1, #missing do
-    if i > SPELL_CAP then
-      break
-    end
-    shown[#shown + 1] = missing[i]
-  end
-  local text
-  if #missing == 1 then
-    text = missing[1].name
-  elseif #missing > SPELL_CAP then
-    text = "Off bars +" .. (#missing - SPELL_CAP)
-  else
-    text = "Off bars"
-  end
-  local icon = shown[1] and shown[1].icon or rowIcon(facts, "missing")
-  addRow(rows, "spells", text, icon, shown)
-end
-
 function Addon:CollectReminders(facts)
   facts = type(facts) == "table" and facts or {}
   local rows = {}
@@ -354,7 +242,6 @@ function Addon:CollectReminders(facts)
   end
   addWarlock(rows, facts)
   addWater(rows, facts)
-  addSpells(rows, facts)
   addAmmo(rows, facts)
   return rows
 end
