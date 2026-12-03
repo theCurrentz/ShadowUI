@@ -129,6 +129,35 @@ local function applyChatFont(frame)
   end
 end
 
+-- Same face, size, and outline as General chat. A Blizzard face copies
+-- ChatFrame1 so the client font stays the client font.
+function Addon:ApplyChatFont(fontString)
+  if not fontString or not fontString.SetFont then
+    return
+  end
+  local face = chatChoice("chatFont", FONT_FILES, "blizzard")
+  local flagKey = chatChoice("chatFontFlags", FONT_FLAGS, "blizzard")
+  local flags = FONT_FLAGS[flagKey]
+  local file = FONT_FILES[face]
+  if not file then
+    local chat = _G.ChatFrame1
+    if chat and chat.GetFont then
+      local chatFile, _, chatFlags = chat:GetFont()
+      file = chatFile
+      if flags == nil then
+        flags = chatFlags
+      end
+    end
+  end
+  if flags == nil then
+    flags = ""
+  end
+  if not file then
+    return
+  end
+  fontString:SetFont(file, chatFontSize(), flags)
+end
+
 local EDIT_ART = {
   "Left", "Mid", "Middle", "Right",
   "FocusLeft", "FocusMid", "FocusMiddle", "FocusRight",

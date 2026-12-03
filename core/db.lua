@@ -28,6 +28,11 @@ local SETTING_KEYS = {
   "fadeElements",
   "fades",
   "minimapIcons",
+  "useReminders",
+  "remindPoint",
+  "remindRelativePoint",
+  "remindX",
+  "remindY",
 }
 
 local ACCOUNT_DEFAULTS = {
@@ -54,6 +59,11 @@ local ACCOUNT_DEFAULTS = {
       details = true,
     },
     minimapIcons = {},
+    useReminders = true,
+    remindPoint = "TOP",
+    remindRelativePoint = "TOP",
+    remindX = 0,
+    remindY = -80,
   },
   profile = {
     layout = {},

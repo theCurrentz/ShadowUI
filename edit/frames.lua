@@ -1,5 +1,5 @@
 --[[
-  Purpose: HUD drag hosts for the Blizzard Stance Bar.
+  Purpose: HUD drag hosts for the Blizzard Stance Bar and the Missing box.
   Deps: ShadowUI:SnapFrameToGrid(), ShadowUI:PersistHostPosition(),
         ShadowUI:SelectEditOverlay(), ShadowUI:StartEditDragTick()
   Public: ShadowUI:RefreshUnitDragOverlays()
@@ -103,6 +103,20 @@ end
 local HOSTS = {
   { id = "stance", overlay = "ShadowUIStanceDrag", label = "Stance",
     resolve = resolveStanceHost },
+  { id = "remind", overlay = "ShadowUIRemindDrag", label = "Missing",
+    resolve = function()
+      if Addon.RemindersEnabled and not Addon:RemindersEnabled() then
+        return nil
+      end
+      if Addon.RemindFrame then
+        return Addon:RemindFrame()
+      end
+    end,
+    persist = function(frame)
+      if Addon.PersistRemindAnchor then
+        Addon:PersistRemindAnchor(frame)
+      end
+    end },
 }
 
 local function paint(overlay)
@@ -271,7 +285,9 @@ local function createOverlay(host, spec)
     stopTick()
     dragToCursor()
     drag = nil
-    if Addon.PersistHostPosition then
+    if spec.persist then
+      spec.persist(target)
+    elseif Addon.PersistHostPosition then
       Addon:PersistHostPosition(target, spec.id)
     end
     if Addon.HideEditReadout then
@@ -325,6 +341,9 @@ function Addon:RefreshUnitDragOverlays()
         end
         local show = editable
         if spec.id == "stance" and frame.IsShown and not frame:IsShown() then
+          show = false
+        end
+        if spec.id == "remind" and frame.IsShown and not frame:IsShown() then
           show = false
         end
         overlay:EnableMouse(show)

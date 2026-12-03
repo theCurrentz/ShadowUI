@@ -60,6 +60,9 @@ skin\stance.lua
 skin\extra.lua
 skin\blizzardbars.lua
 
+remind\logic.lua
+remind\panel.lua
+
 edit\mode.lua
 edit\frames.lua
 edit\keybinds.lua

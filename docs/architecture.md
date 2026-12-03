@@ -45,9 +45,12 @@ ShadowUI/
     rainbow.lua                 Rainbow Organizer (parked; TOC does not load)
     bags.lua                    combined inventory and bank (parked; TOC does not load)
     stance.lua                  Blizzard Stance Bar buttons through the action-button chrome; strips Stance Bar art
+  remind/
+    logic.lua                   Missing row rules from plain facts (no unit, aura, or bag reads)
+    panel.lua                   Missing box; spell-id buff reads outside secret auras; bag, bar, and ammo checks; Layout Edit Mode drag
   edit/
     mode.lua                    layout edit toggle, snap grid, magenta centre guides, persist drags
-    frames.lua                  HUD drag hosts for the Stance Bar
+    frames.lua                  HUD drag hosts for the Stance Bar and the Missing box
     keybinds.lua                hover-and-press Keybind Edit Mode
     layer.lua                   HUD names the session and closes Edit Mode
   options/
@@ -60,7 +63,7 @@ WoW Macro Cursor lives in a sibling repo (`../MacroCursor`). It is local-only (p
 
 ## Layout Edit Mode
 
-Layout Edit Mode snaps Bars and the Stance Bar to 16.2px from screen bottom-left. Hold Shift while dragging to skip snap. Persist stores the nearest UIParent point so a host stays on that screen edge when the resolution changes. Magenta guides mark the snap-grid line nearest true screen centre; a host snaps to that midline when it is within one grid cell. A HUD chip follows the pointer and shows Layout point, x/y, and frame size while a host is selected, dragged, or resized. The chip sits above the Edit Mode HUD. Bars resize by columns and rows; scale does not change. A DIALOG-strata HUD overlay sits on each host so drag is not eaten by action buttons. Layout Edit Mode does not move other Chrome, Chat, or Details Windows. Player BuffFrame and DebuffFrame keep Blizzard Edit Mode place.
+Layout Edit Mode snaps Bars, the Stance Bar, and the Missing box to 16.2px from screen bottom-left. The Missing box place is saved on the account, not on the Profile layout. Hold Shift while dragging to skip snap. Persist stores the nearest UIParent point so a host stays on that screen edge when the resolution changes. Magenta guides mark the snap-grid line nearest true screen centre; a host snaps to that midline when it is within one grid cell. A HUD chip follows the pointer and shows Layout point, x/y, and frame size while a host is selected, dragged, or resized. The chip sits above the Edit Mode HUD. Bars resize by columns and rows; scale does not change. A DIALOG-strata HUD overlay sits on each host so drag is not eaten by action buttons. Layout Edit Mode does not move other Chrome, Chat, or Details Windows. The Missing box is the exception. Player BuffFrame and DebuffFrame keep Blizzard Edit Mode place.
 
 ## Load order
 
@@ -71,8 +74,9 @@ Defined in `ShadowUI.toc`, `ShadowUI_Forever.toc`, and `ShadowUI_Camelot.toc`. F
 3. `defaults/base.lua`, catalog, then class files (WARRIOR … DRUID)
 4. `bars/` — button, grid, bar, slotshift, overlay, pet, special, manager
 5. `skin/` — chrome, darken, frames, windows, auras, chat, micro, tracking, minimap, time, details, itemrack, stance (`rainbow` and `bags` stay in the tree, TOC does not load them)
-6. `edit/` — mode, frames, keybinds, layer
-7. `options/` — config, nav, scroll, Darken chrome
+6. `remind/` — Missing box rules, then the box
+7. `edit/` — mode, frames, keybinds, layer
+8. `options/` — config, nav, scroll, Darken chrome
 
 Later files replace stub methods on the `ShadowUI` addon table defined in `core/init.lua`.
 
@@ -104,6 +108,11 @@ Shared across characters on the account.
   fadeElements = {},           -- per element: useGlobal, idle, delay
   fades = { details = true },  -- other Fade keys default off
   minimapIcons = {},           -- dragged Minimap Icon angles
+  useReminders = true,         -- Missing box
+  remindPoint = "TOP",         -- Missing box anchor
+  remindRelativePoint = "TOP",
+  remindX = 0,
+  remindY = -80,
 }
 ```
 
@@ -128,7 +137,7 @@ Merge order (each step sparse-merges into the result; later wins per field):
 - Store is `db[section][key]` on the Account Profile
 - Layout patches are tables (sparse-merged). Keybind patches are strings, or `false` to unbind a name. Action Deck patches are slot tables, or `false` to tombstone.
 
-`/shadowui edit` toggles Layout Edit Mode (grid + HUD overlay drag on Bars and the Stance Bar). Hold Shift while dragging to skip snap. A Bar resize grip writes `columns` and does not write `scale`. `/shadowui binds` toggles Keybind Edit Mode (hover a button, press a key). The two sessions cannot run together. Keybind Edit Mode does not call `SaveBindings`. Combat closes either edit session.
+`/shadowui edit` toggles Layout Edit Mode (grid + HUD overlay drag on Bars, the Stance Bar, and the Missing box). Hold Shift while dragging to skip snap. A Bar resize grip writes `columns` and does not write `scale`. `/shadowui binds` toggles Keybind Edit Mode (hover a button, press a key). The two sessions cannot run together. Keybind Edit Mode does not call `SaveBindings`. Combat closes either edit session.
 
 `ApplyAll()` resolves config then calls `ApplyBars`, `ApplyKeybinds`, `ApplyAutoLoot`, and `ApplySkins`. `ApplyAutoLoot` sets the client CVar `autoLootDefault` on.
 
