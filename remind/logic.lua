@@ -1,6 +1,6 @@
 --[[
   Purpose: Decide which Missing rows to show. Callers pass plain facts.
-           This file does not read units, auras, or bags.
+           This file does not read units, auras, bags, or the zone.
   Deps: none
   Public: ShadowUI:CollectReminders(facts), ShadowUI:RemindLimits(),
           ShadowUI:RemindItemKind(name), ShadowUI:RemindIsDrink(spell, item),
@@ -27,7 +27,15 @@ local ICONS = {
   stone = "Interface\\Icons\\INV_Misc_Gem_Sapphire_01",
   water = "Interface\\Icons\\INV_Drink_07",
   ammo = "Interface\\Icons\\INV_Ammo_Arrow_02",
+  awareness = "Interface\\Icons\\INV_10_DungeonJewelry_Dragon_Trinket_2ArcaneMagical_Blue",
+  dawn = "Interface\\Icons\\INV_Jewelry_Talisman_07",
   missing = "Interface\\Icons\\INV_Misc_QuestionMark",
+}
+
+-- Classic instance ids. A localized name still matches the words below.
+local DAWN_INSTANCE = {
+  [289] = true,
+  [329] = true,
 }
 
 ns.Remind = true
@@ -233,6 +241,51 @@ local function addAmmo(rows, facts)
   end
 end
 
+local function addAwareness(rows, facts)
+  if facts.hasAttractor ~= true then
+    return
+  end
+  if facts.awareness ~= false then
+    return
+  end
+  addRow(rows, "awareness", "No Magical Awareness", rowIcon(facts, "awareness"))
+end
+
+local function inDawnDungeon(facts)
+  if type(facts.instanceID) == "number" and DAWN_INSTANCE[facts.instanceID] then
+    return true
+  end
+  if type(facts.zone) ~= "string" then
+    return false
+  end
+  local zone = facts.zone:lower()
+  if zone:find("stratholme", 1, true) then
+    return true
+  end
+  if zone:find("scholomance", 1, true) then
+    return true
+  end
+  return false
+end
+
+local function addDawn(rows, facts)
+  if not inDawnDungeon(facts) then
+    return
+  end
+  if facts.dawnEquipped ~= false then
+    return
+  end
+  if type(facts.dawnCount) ~= "number" then
+    return
+  end
+  local icon = rowIcon(facts, "dawn")
+  if facts.dawnCount > 0 then
+    addRow(rows, "dawn", "Equip Argent Dawn", icon)
+  else
+    addRow(rows, "dawn", "No Argent Dawn", icon)
+  end
+end
+
 function Addon:CollectReminders(facts)
   facts = type(facts) == "table" and facts or {}
   local rows = {}
@@ -243,5 +296,7 @@ function Addon:CollectReminders(facts)
   addWarlock(rows, facts)
   addWater(rows, facts)
   addAmmo(rows, facts)
+  addAwareness(rows, facts)
+  addDawn(rows, facts)
   return rows
 end

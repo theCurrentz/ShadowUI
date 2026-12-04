@@ -132,10 +132,43 @@ local ignored = texts({
 })
 assert(ignored.spells == nil, "spells left off bars are not listed")
 
+local aware = texts({ hasAttractor = true, awareness = false })
+assert(aware.awareness == "No Magical Awareness", "an Elemental Attractor with no buff is listed")
+local awareOn = texts({ hasAttractor = true, awareness = { remaining = 7000 } })
+assert(awareOn.awareness == nil, "Magical Awareness stays quiet while the buff holds")
+local noAttractor = texts({ hasAttractor = false, awareness = false })
+assert(noAttractor.awareness == nil, "no Elemental Attractor means no Magical Awareness line")
+local attractorUnknown = texts({ awareness = false })
+assert(attractorUnknown.awareness == nil, "an unfinished attractor read does not claim the buff is missing")
+
+local noDawn = texts({ zone = "Stratholme", dawnEquipped = false, dawnCount = 0 })
+assert(noDawn.dawn == "No Argent Dawn", "Stratholme with no dawn trinket is listed")
+local bagDawn = texts({ zone = "Scholomance", dawnEquipped = false, dawnCount = 1 })
+assert(bagDawn.dawn == "Equip Argent Dawn", "a dawn trinket in the bags still needs to be equipped")
+local wornDawn = texts({ instanceID = 329, dawnEquipped = true, dawnCount = 1 })
+assert(wornDawn.dawn == nil, "an equipped dawn trinket stays quiet")
+local scholoId = texts({ instanceID = 289, dawnEquipped = false, dawnCount = 0 })
+assert(scholoId.dawn == "No Argent Dawn", "Scholomance is recognized by instance id")
+local outdoors = texts({
+  zone = "Eastern Plaguelands",
+  instanceID = 0,
+  dawnEquipped = false,
+  dawnCount = 0,
+})
+assert(outdoors.dawn == nil, "the dawn line stays off outside Stratholme and Scholomance")
+local dawnUnknown = texts({ zone = "Stratholme", dawnEquipped = false })
+assert(dawnUnknown.dawn == nil, "an unfinished bag read does not claim the dawn trinket is missing")
+
 local panel = assert(io.open(root .. "remind/panel.lua", "r")):read("*a")
 assert(panel:find("issecretvalue", 1, true), "buff reads guard secret values")
 assert(panel:find("ShouldAurasBeSecret", 1, true), "buff reads stop when auras are secret")
 assert(panel:find("GetPlayerAuraBySpellID", 1, true), "buffs are read by spell id")
+assert(panel:find("1297774", 1, true), "Magical Awareness is read by spell id")
+assert(panel:find("281371", 1, true), "the Elemental Attractor is read by item id")
+assert(panel:find("12846", 1, true), "Argent Dawn Commission is part of the dawn check")
+assert(panel:find("13209", 1, true), "Seal of the Dawn is part of the dawn check")
+assert(panel:find("19812", 1, true), "Rune of the Dawn is part of the dawn check")
+assert(panel:find("GetInstanceInfo", 1, true), "the dawn check reads the current instance")
 assert(not panel:find("GetUnitAuras", 1, true), "the Missing box does not walk the aura list")
 assert(not panel:find("COMBAT_LOG", 1, true), "the Missing box does not register the combat log")
 assert(not panel:find("GetActionInfo", 1, true), "the Missing box does not read action bars")

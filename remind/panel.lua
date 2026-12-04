@@ -1,10 +1,12 @@
 --[[
   Purpose: Missing box. Icons and short lines for food, the Cozy Sleeping Bag,
-           warlock stones, water, and ammo.
+           warlock stones, water, ammo, Magical Awareness, and an Argent Dawn
+           trinket in Stratholme or Scholomance.
            Layout Edit Mode moves the box. Text uses the chat face at 12px.
   Deps: ShadowUI:CollectReminders(), ShadowUI:ApplyChatFont(),
         ShadowUI:ApplyLortiShadow(), C_UnitAuras.GetPlayerAuraBySpellID,
-        C_Secrets.ShouldAurasBeSecret, C_Item, C_Container
+        C_Secrets.ShouldAurasBeSecret, C_Item, C_Container, GetInstanceInfo,
+        GetInventoryItemID
   Public: ShadowUI:RemindFrame(), ShadowUI:RefreshReminders(),
           ShadowUI:RemindersEnabled(), ShadowUI:PersistRemindAnchor(frame)
 ]]
@@ -15,6 +17,9 @@ local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
 local FOOD_AURA = 1243969
 local REST_AURA = 429959
+local AWARENESS_AURA = 1297774
+local ATTRACTOR = 281371
+local DAWN_ITEMS = { 12846, 13209, 19812 }
 local SLEEPING_BAG = 211527
 local HEALTHSTONES = { 5512, 5511, 5509, 5510, 9421 }
 local SOULSTONE_ITEMS = { 5232, 16892, 16893, 16895, 16896 }
@@ -50,6 +55,7 @@ local SOUL_SET = idSet(SOULSTONE_ITEMS)
 local SPELL_SET = idSet(SPELLSTONES)
 local FIRE_SET = idSet(FIRESTONES)
 local WATER_SET = idSet(CONJURED_WATER)
+local DAWN_SET = idSet(DAWN_ITEMS)
 
 ns.RemindPanel = addonName or "ShadowUI"
 
@@ -361,6 +367,37 @@ local function stoneEquipped(slot)
   return kind == "spell" or kind == "fire"
 end
 
+local function dawnEquipped()
+  if not GetInventoryItemID then
+    return nil
+  end
+  local slots = {
+    invSlot("TRINKET0SLOT", 13),
+    invSlot("TRINKET1SLOT", 14),
+  }
+  local unknown = false
+  for i = 1, #slots do
+    local itemID = GetInventoryItemID("player", slots[i])
+    if secret(itemID) then
+      unknown = true
+    elseif type(itemID) == "number" and DAWN_SET[itemID] then
+      return true
+    end
+  end
+  if unknown then
+    return nil
+  end
+  return false
+end
+
+local function readInstance()
+  if not GetInstanceInfo then
+    return nil, nil
+  end
+  local name, _, _, _, _, _, _, instanceID = GetInstanceInfo()
+  return plainString(name), plainNumber(instanceID)
+end
+
 local function rangedFacts(slot, ammoSlot)
   local facts = {}
   if not slot or not GetInventoryItemID then
@@ -416,6 +453,9 @@ function Addon:ReadRemindFacts()
   local rest, restBlocked = buffFact(REST_AURA)
   facts.rest = rest
   facts.restRestricted = restBlocked
+  local awareness, awarenessBlocked = buffFact(AWARENESS_AURA)
+  facts.awareness = awareness
+  facts.awarenessRestricted = awarenessBlocked
 
   local soulBuff = false
   local soulBlocked = false
@@ -463,6 +503,18 @@ function Addon:ReadRemindFacts()
   else
     facts.hasSleepingBag = bags + (extra.bag or 0) > 0
   end
+  local attractor = countIds({ ATTRACTOR })
+  if attractor == nil or (pending and attractor == 0) then
+    facts.hasAttractor = nil
+  else
+    facts.hasAttractor = attractor > 0
+  end
+  facts.dawnCount = countIds(DAWN_ITEMS)
+  if pending and facts.dawnCount == 0 then
+    facts.dawnCount = nil
+  end
+  facts.dawnEquipped = dawnEquipped()
+  facts.zone, facts.instanceID = readInstance()
 
   local waterUnknown
   water, waterUnknown = addUnseen(water, CONJURED_WATER, seen)
@@ -680,6 +732,7 @@ function Addon:RefreshReminders()
   facts.food = holdFact(held, "food", facts.food, facts.foodRestricted)
   facts.rest = holdFact(held, "rest", facts.rest, facts.restRestricted)
   facts.soulstoneBuff = holdFact(held, "soulstoneBuff", facts.soulstoneBuff, facts.soulstoneRestricted)
+  facts.awareness = holdFact(held, "awareness", facts.awareness, facts.awarenessRestricted)
   self._remindHold = held
   local rows = {}
   if self.CollectReminders then
@@ -726,6 +779,7 @@ if CreateFrame then
     "PLAYER_ENTERING_WORLD",
     "PLAYER_REGEN_ENABLED",
     "PLAYER_LEVEL_UP",
+    "ZONE_CHANGED_NEW_AREA",
     "BAG_UPDATE",
     "BAG_UPDATE_DELAYED",
     "PLAYER_EQUIPMENT_CHANGED",
