@@ -174,7 +174,7 @@ local function addFood(rows, facts)
   local food = facts.food
   local icon = rowIcon(facts, "food")
   if food == false then
-    addRow(rows, "food", "No food", icon)
+    addRow(rows, "food", "Missing Well Fed", icon)
     return
   end
   if type(food) == "table" and type(food.remaining) == "number" and food.remaining <= FOOD_LOW then

@@ -4,9 +4,9 @@
            trinket in Stratholme or Scholomance.
            Layout Edit Mode moves the box. Text uses the chat face at 12px.
   Deps: ShadowUI:CollectReminders(), ShadowUI:ApplyChatFont(),
-        ShadowUI:ApplyLortiShadow(), C_UnitAuras.GetPlayerAuraBySpellID,
-        C_Secrets.ShouldAurasBeSecret, C_Item, C_Container, GetInstanceInfo,
-        GetInventoryItemID
+        ShadowUI:ApplyLortiShadow(), C_UnitAuras.GetAuraDataBySpellName,
+        C_UnitAuras.GetPlayerAuraBySpellID, C_Secrets.ShouldAurasBeSecret,
+        C_Item, C_Container, GetInstanceInfo, GetInventoryItemID
   Public: ShadowUI:RemindFrame(), ShadowUI:RefreshReminders(),
           ShadowUI:RemindersEnabled(), ShadowUI:PersistRemindAnchor(frame)
 ]]
@@ -16,6 +16,7 @@ ns = ns or {}
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
 local FOOD_AURA = 1243969
+local WELL_FED_NAME = "Well Fed"
 local REST_AURA = 429959
 local AWARENESS_AURA = 1297774
 local ATTRACTOR = 281371
@@ -185,6 +186,50 @@ local function buffFact(spellID)
     remaining = auraRemaining(aura),
     stacks = auraStacks(aura),
   }, false
+end
+
+local function readNamedBuff(name)
+  if aurasRestricted() then
+    return nil, true
+  end
+  if not C_UnitAuras or not C_UnitAuras.GetAuraDataBySpellName then
+    return nil, true
+  end
+  local aura = C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL")
+  if hiddenTable(aura) or secret(aura) then
+    return nil, true
+  end
+  if aura == nil then
+    return nil, false
+  end
+  return aura, false
+end
+
+local function foodFact()
+  if aurasRestricted() then
+    return nil, true
+  end
+  local hasNamedLookup = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName ~= nil
+  if hasNamedLookup then
+    local aura, blocked = readNamedBuff(WELL_FED_NAME)
+    if blocked then
+      return nil, true
+    end
+    if aura then
+      return {
+        remaining = auraRemaining(aura),
+        stacks = auraStacks(aura),
+      }, false
+    end
+  end
+  local xpAura, xpBlocked = buffFact(FOOD_AURA)
+  if xpAura then
+    return xpAura, false
+  end
+  if hasNamedLookup then
+    return false, false
+  end
+  return xpAura, xpBlocked
 end
 
 local function countIds(ids)
@@ -447,7 +492,7 @@ function Addon:ReadRemindFacts()
     end
   end
 
-  local food, foodBlocked = buffFact(FOOD_AURA)
+  local food, foodBlocked = foodFact()
   facts.food = food
   facts.foodRestricted = foodBlocked
   local rest, restBlocked = buffFact(REST_AURA)

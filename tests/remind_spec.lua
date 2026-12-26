@@ -18,7 +18,7 @@ local function texts(facts)
 end
 
 local level = texts({ level = 20, hasSleepingBag = false, food = false })
-assert(level.food == "No food", "missing food is listed while leveling")
+assert(level.food == "Missing Well Fed", "missing Well Fed buff is listed while leveling")
 assert(level.rest == nil, "no sleeping bag means no rest line")
 
 local rest = texts({
@@ -163,6 +163,9 @@ local panel = assert(io.open(root .. "remind/panel.lua", "r")):read("*a")
 assert(panel:find("issecretvalue", 1, true), "buff reads guard secret values")
 assert(panel:find("ShouldAurasBeSecret", 1, true), "buff reads stop when auras are secret")
 assert(panel:find("GetPlayerAuraBySpellID", 1, true), "buffs are read by spell id")
+assert(panel:find("GetAuraDataBySpellName", 1, true), "Well Fed is read by aura name")
+assert(panel:find('"Well Fed"', 1, true), "Well Fed aura name is checked")
+assert(not panel:find("GetAuraDataByIndex", 1, true), "the Missing box does not walk aura indices")
 assert(panel:find("1297774", 1, true), "Magical Awareness is read by spell id")
 assert(panel:find("281371", 1, true), "the Elemental Attractor is read by item id")
 assert(panel:find("12846", 1, true), "Argent Dawn Commission is part of the dawn check")
