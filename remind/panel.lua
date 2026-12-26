@@ -151,19 +151,22 @@ local CLASS_BUFF_GROUPS = {
     {
       id = "paladinBlessing",
       missingLabel = "Blessing",
+      pluralLabel = "Blessings",
+      scaleWithClass = "PALADIN",
+      maxKinds = 6,
       spells = {
-        { id = 25898, name = "Greater Blessing of Kings", icon = "Interface\\Icons\\Spell_Magic_GreaterBlessingofKings" },
-        { id = 20217, name = "Blessing of Kings", icon = "Interface\\Icons\\Spell_Magic_MageArmor" },
-        { id = 25782, name = "Greater Blessing of Might", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings" },
-        { id = 19740, name = "Blessing of Might", icon = "Interface\\Icons\\Spell_Holy_FistOfJustice" },
-        { id = 25894, name = "Greater Blessing of Wisdom", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofWisdom" },
-        { id = 19742, name = "Blessing of Wisdom", icon = "Interface\\Icons\\Spell_Holy_SealOfWisdom" },
-        { id = 25899, name = "Greater Blessing of Sanctuary", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofSanctuary" },
-        { id = 20911, name = "Blessing of Sanctuary", icon = "Interface\\Icons\\Spell_Nature_LightningShield" },
-        { id = 25895, name = "Greater Blessing of Salvation", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofSalvation" },
-        { id = 1038, name = "Blessing of Salvation", icon = "Interface\\Icons\\Spell_Holy_SealOfSalvation" },
-        { id = 25890, name = "Greater Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofLight" },
-        { id = 19977, name = "Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02" },
+        { id = 25898, kind = "kings", name = "Greater Blessing of Kings", icon = "Interface\\Icons\\Spell_Magic_GreaterBlessingofKings" },
+        { id = 20217, kind = "kings", name = "Blessing of Kings", icon = "Interface\\Icons\\Spell_Magic_MageArmor" },
+        { id = 25782, kind = "might", name = "Greater Blessing of Might", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings" },
+        { id = 19740, kind = "might", name = "Blessing of Might", icon = "Interface\\Icons\\Spell_Holy_FistOfJustice" },
+        { id = 25894, kind = "wisdom", name = "Greater Blessing of Wisdom", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofWisdom" },
+        { id = 19742, kind = "wisdom", name = "Blessing of Wisdom", icon = "Interface\\Icons\\Spell_Holy_SealOfWisdom" },
+        { id = 25899, kind = "sanctuary", name = "Greater Blessing of Sanctuary", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofSanctuary" },
+        { id = 20911, kind = "sanctuary", name = "Blessing of Sanctuary", icon = "Interface\\Icons\\Spell_Nature_LightningShield" },
+        { id = 25895, kind = "salvation", name = "Greater Blessing of Salvation", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofSalvation" },
+        { id = 1038, kind = "salvation", name = "Blessing of Salvation", icon = "Interface\\Icons\\Spell_Holy_SealOfSalvation" },
+        { id = 25890, kind = "light", name = "Greater Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofLight" },
+        { id = 19977, kind = "light", name = "Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02" },
       },
     },
   },
@@ -435,6 +438,40 @@ local function spellKnown(spellID)
     end
   end
   return nil
+end
+
+local function countGroupClass(targetClass)
+  local count = 0
+  if UnitClass then
+    local _, own = UnitClass("player")
+    if plainString(own) == targetClass then
+      count = 1
+    end
+  end
+  if not IsInGroup or not IsInGroup() then
+    return count
+  end
+  local total = GetNumGroupMembers and plainNumber(GetNumGroupMembers()) or 0
+  if total <= 1 then
+    return count
+  end
+  if IsInRaid and IsInRaid() then
+    local seen = 0
+    for i = 1, total do
+      local _, classFile = UnitClass("raid" .. i)
+      if plainString(classFile) == targetClass then
+        seen = seen + 1
+      end
+    end
+    return seen > 0 and seen or count
+  end
+  for i = 1, total - 1 do
+    local _, classFile = UnitClass("party" .. i)
+    if plainString(classFile) == targetClass then
+      count = count + 1
+    end
+  end
+  return count
 end
 
 local function readGroupRole()
@@ -947,6 +984,52 @@ function Addon:ReadRemindFacts()
         if aurasRestricted() then
           state = nil
           restricted = true
+        elseif group.scaleWithClass then
+          local expected = countGroupClass(group.scaleWithClass)
+          if expected < 1 then
+            expected = 1
+          end
+          if group.maxKinds and expected > group.maxKinds then
+            expected = group.maxKinds
+          end
+          local seenKinds = {}
+          local activeCount = 0
+          local soonestName, soonestRem
+          for s = 1, #group.spells do
+            local sp = group.spells[s]
+            local kind = sp.kind or sp.name
+            if not seenKinds[kind] then
+              local aura, blocked = readNamedBuff(sp.aura or sp.name)
+              if blocked then
+                state = nil
+                restricted = true
+                break
+              end
+              if aura then
+                seenKinds[kind] = true
+                activeCount = activeCount + 1
+                local rem = group.timed ~= false and auraRemaining(aura) or nil
+                if rem and (not soonestRem or rem < soonestRem) then
+                  soonestRem = rem
+                  soonestName = sp.name
+                elseif not soonestName then
+                  soonestName = sp.name
+                end
+              end
+            end
+          end
+          if not restricted then
+            if activeCount == 0 and expected == 1 then
+              state = false
+            else
+              state = {
+                count = activeCount,
+                expected = expected,
+                name = soonestName,
+                remaining = soonestRem,
+              }
+            end
+          end
         else
           for s = 1, #group.spells do
             local sp = group.spells[s]
@@ -968,6 +1051,7 @@ function Addon:ReadRemindFacts()
         classBuffs[#classBuffs + 1] = {
           id = group.id,
           missingName = group.missingLabel or best.name,
+          pluralName = group.pluralLabel,
           icon = best.icon,
           state = state,
           restricted = restricted,

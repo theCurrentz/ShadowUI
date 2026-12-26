@@ -340,9 +340,19 @@ local function addClassBuffs(rows, facts)
       local state = entry.state
       if state == false and type(entry.missingName) == "string" then
         addRow(rows, entry.id, "No " .. entry.missingName, icon)
-      elseif type(state) == "table" and type(state.remaining) == "number" and state.remaining <= CLASS_BUFF_LOW then
-        local label = state.name or entry.missingName or entry.id
-        addRow(rows, entry.id, label .. " (" .. formatRemaining(state.remaining) .. ")", icon)
+      elseif type(state) == "table" then
+        if type(state.expected) == "number" and state.expected > 1
+          and type(state.count) == "number" and state.count < state.expected then
+          if state.count == 0 then
+            addRow(rows, entry.id, "No " .. (entry.missingName or entry.id) .. " (0/" .. state.expected .. ")", icon)
+          else
+            local label = entry.pluralName or entry.missingName or entry.id
+            addRow(rows, entry.id, label .. " (" .. state.count .. "/" .. state.expected .. ")", icon)
+          end
+        elseif type(state.remaining) == "number" and state.remaining <= CLASS_BUFF_LOW then
+          local label = state.name or entry.missingName or entry.id
+          addRow(rows, entry.id, label .. " (" .. formatRemaining(state.remaining) .. ")", icon)
+        end
       end
     end
   end

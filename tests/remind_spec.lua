@@ -440,4 +440,46 @@ Addon:RecordRemindCast(10151)
 facts = Addon:ReadRemindFacts()
 assert(#facts.lowRanks == 0, "casting max rank clears low rank reminder")
 
+-- Paladin blessings scale with paladins in party/raid.
+local multiBless = texts({
+  classBuffs = {
+    { id = "paladinBlessing", missingName = "Blessing", pluralName = "Blessings", state = { count = 1, expected = 2, name = "Blessing of Kings", remaining = 600 } },
+  },
+})
+assert(multiBless.paladinBlessing == "Blessings (1/2)", "2 paladins in group with 1 blessing shows 1/2")
+
+local multiBlessZero = texts({
+  classBuffs = {
+    { id = "paladinBlessing", missingName = "Blessing", pluralName = "Blessings", state = { count = 0, expected = 2 } },
+  },
+})
+assert(multiBlessZero.paladinBlessing == "No Blessing (0/2)", "2 paladins in group with 0 blessings shows 0/2")
+
+local multiBlessFull = texts({
+  classBuffs = {
+    { id = "paladinBlessing", missingName = "Blessing", pluralName = "Blessings", state = { count = 2, expected = 2, name = "Blessing of Might", remaining = 900 } },
+  },
+})
+assert(multiBlessFull.paladinBlessing == nil, "2 paladins in group with 2 long blessings stays quiet")
+
+_G.UnitClass = function(unit)
+  if unit == "player" or unit == "party1" then return "Paladin", "PALADIN" end
+  return "Mage", "MAGE"
+end
+_G.IsInGroup = function() return true end
+_G.IsInRaid = function() return false end
+_G.GetNumGroupMembers = function() return 3 end
+_G.C_SpellBook = {
+  IsSpellKnown = function(id) return id == 20217 or id == 19740 end,
+}
+_G.C_UnitAuras.GetAuraDataBySpellName = function(_, name)
+  if name == "Blessing of Kings" then
+    return { duration = 300, expirationTime = 1250 }
+  end
+  return nil
+end
+facts = Addon:ReadRemindFacts()
+assert(facts.classBuffs[1].state.count == 1 and facts.classBuffs[1].state.expected == 2,
+  "party with 2 paladins expects 2 blessings")
+
 print("remind_spec OK")
