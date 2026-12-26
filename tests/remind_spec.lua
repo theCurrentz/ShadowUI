@@ -159,6 +159,106 @@ assert(outdoors.dawn == nil, "the dawn line stays off outside Stratholme and Sch
 local dawnUnknown = texts({ zone = "Stratholme", dawnEquipped = false })
 assert(dawnUnknown.dawn == nil, "an unfinished bag read does not claim the dawn trinket is missing")
 
+local protMissing = texts({
+  class = "PALADIN",
+  level = 60,
+  righteousFuryKnown = true,
+  talentTree = 2,
+  righteousFury = false,
+})
+assert(protMissing.righteousFury == "No Righteous Fury", "Prot paladin missing RF is listed even at level 60")
+
+local roleTankMissing = texts({
+  class = "PALADIN",
+  level = 45,
+  righteousFuryKnown = true,
+  talentTree = 3,
+  groupRole = "TANK",
+  righteousFury = false,
+})
+assert(roleTankMissing.righteousFury == "No Righteous Fury", "Tank-role non-Prot paladin missing RF is listed")
+
+local rfLow = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  talentTree = 2,
+  righteousFury = { remaining = 120 },
+})
+assert(rfLow.righteousFury == "Righteous Fury 2m", "RF under 3 minutes shows the timer")
+
+local rfActive = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  talentTree = 2,
+  righteousFury = { remaining = 900 },
+})
+assert(rfActive.righteousFury == nil, "long RF buff stays quiet")
+
+local rfNoTimer = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  talentTree = 2,
+  righteousFury = {},
+})
+assert(rfNoTimer.righteousFury == nil, "active RF without readable timer stays quiet")
+
+local rfUnlearned = texts({
+  class = "PALADIN",
+  righteousFuryKnown = false,
+  talentTree = 2,
+  groupRole = "TANK",
+  righteousFury = false,
+})
+assert(rfUnlearned.righteousFury == nil, "unlearned RF stays quiet")
+
+local rfUnknownKnown = texts({
+  class = "PALADIN",
+  talentTree = 2,
+  groupRole = "TANK",
+  righteousFury = false,
+})
+assert(rfUnknownKnown.righteousFury == nil, "unknown RF spell status stays quiet")
+
+local rfRet = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  talentTree = 3,
+  righteousFury = false,
+})
+assert(rfRet.righteousFury == nil, "Ret paladin without tank role stays quiet")
+
+local rfTied = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  talentTree = 0,
+  righteousFury = false,
+})
+assert(rfTied.righteousFury == nil, "tied talent tree without tank role stays quiet")
+
+local rfNoTree = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  righteousFury = false,
+})
+assert(rfNoTree.righteousFury == nil, "nil talent tree without tank role stays quiet")
+
+local rfWarrior = texts({
+  class = "WARRIOR",
+  righteousFuryKnown = true,
+  talentTree = 2,
+  groupRole = "TANK",
+  righteousFury = false,
+})
+assert(rfWarrior.righteousFury == nil, "non-paladin ignores RF")
+
+local rfRestricted = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  talentTree = 2,
+  righteousFury = nil,
+})
+assert(rfRestricted.righteousFury == nil, "restricted RF read stays quiet")
+
 local panel = assert(io.open(root .. "remind/panel.lua", "r")):read("*a")
 assert(panel:find("issecretvalue", 1, true), "buff reads guard secret values")
 assert(panel:find("ShouldAurasBeSecret", 1, true), "buff reads stop when auras are secret")
@@ -175,12 +275,105 @@ assert(panel:find("GetInstanceInfo", 1, true), "the dawn check reads the current
 assert(not panel:find("GetUnitAuras", 1, true), "the Missing box does not walk the aura list")
 assert(not panel:find("COMBAT_LOG", 1, true), "the Missing box does not register the combat log")
 assert(not panel:find("GetActionInfo", 1, true), "the Missing box does not read action bars")
-assert(not panel:find("C_SpellBook", 1, true), "the Missing box does not read the spell book")
+assert(not panel:find("GetSpellBookItemInfo", 1, true)
+  and not panel:find("GetNumSpellBookSkillLines", 1, true),
+  "the Missing box does not walk the spell book")
+assert(panel:find("25780", 1, true), "Righteous Fury is read by spell id")
+assert(panel:find("UnitGroupRolesAssigned", 1, true), "tank role is read via UnitGroupRolesAssigned")
+assert(panel:find("C_Traits", 1, true), "talent tree is read via C_Traits")
+assert(not panel:find("GetTalentTabInfo", 1, true), "the Missing box does not call Classic GetTalentTabInfo")
 assert(panel:find("TEXT_SIZE = 12", 1, true), "the Missing box uses a 12px face")
 assert(not panel:find("edgeFile", 1, true), "the Missing box has no border")
 
 local toc = assert(io.open(root .. "ShadowUI.toc", "r")):read("*a")
 assert(toc:find("remind\\logic.lua", 1, true), "TOC loads reminder rules")
 assert(toc:find("remind\\panel.lua", 1, true), "TOC loads the Missing box")
+
+-- Runtime tests for remind/panel.lua fact reads.
+_G.CreateFrame = nil
+_G.UnitClass = function() return "Paladin", "PALADIN" end
+_G.UnitLevel = function() return 60 end
+_G.GetTime = function() return 1000 end
+_G.UnitGroupRolesAssigned = function() return "TANK" end
+_G.C_SpellBook = {
+  IsSpellKnown = function(id) return id == 25780 end,
+}
+_G.Enum = { SpellBookSpellBank = { Player = 0 } }
+_G.C_Secrets = {
+  ShouldAurasBeSecret = function() return false end,
+}
+_G.C_UnitAuras = {
+  GetPlayerAuraBySpellID = function() return nil end,
+  GetAuraDataBySpellName = function() return nil end,
+}
+_G.C_ClassTalents = {
+  GetActiveConfigID = function() return 1 end,
+}
+_G.C_Traits = {
+  ConfigHasStagedChanges = function() return false end,
+  GetConfigInfo = function() return { treeIDs = { 1100 } } end,
+  GetGroupDisplayInfoByTreeID = function()
+    return {
+      { groupID = 10, orderIndex = 0 },
+      { groupID = 20, orderIndex = 1 },
+      { groupID = 30, orderIndex = 2 },
+    }
+  end,
+  GetGroupCurrencyInfo = function()
+    return {
+      { traitNodeGroupID = 10, currencyInfos = { { spent = 5 } } },
+      { traitNodeGroupID = 20, currencyInfos = { { spent = 21 } } },
+      { traitNodeGroupID = 30, currencyInfos = { { spent = 10 } } },
+    }
+  end,
+}
+
+assert(loadfile(root .. "remind/panel.lua"))()
+
+local facts = Addon:ReadRemindFacts()
+assert(facts.class == "PALADIN", "reads paladin class")
+assert(facts.righteousFuryKnown == true, "reads RF known via C_SpellBook.IsSpellKnown")
+assert(facts.groupRole == "TANK", "reads tank group role")
+assert(facts.talentTree == 2 and facts.talentTreeRestricted == false, "group currency path detects Protection (tree 2)")
+assert(facts.righteousFury == false and facts.righteousFuryRestricted == false, "absent RF aura returns false")
+
+-- Tied trait groups return 0 (not restricted).
+_G.C_Traits.GetGroupCurrencyInfo = function()
+  return {
+    { traitNodeGroupID = 10, currencyInfos = { { spent = 10 } } },
+    { traitNodeGroupID = 20, currencyInfos = { { spent = 10 } } },
+    { traitNodeGroupID = 30, currencyInfos = { { spent = 5 } } },
+  }
+end
+facts = Addon:ReadRemindFacts()
+assert(facts.talentTree == 0 and facts.talentTreeRestricted == false, "tied trait groups return 0")
+
+-- Fallback posX-thirds path when group display info is unavailable.
+_G.C_Traits.GetGroupDisplayInfoByTreeID = nil
+_G.C_Traits.GetTreeNodes = function() return { 1, 2, 3 } end
+_G.C_Traits.GetNodeInfo = function(_, id)
+  if id == 1 then return { posX = 0, currentRank = 3 } end
+  if id == 2 then return { posX = 150, currentRank = 20 } end
+  return { posX = 300, currentRank = 5 }
+end
+facts = Addon:ReadRemindFacts()
+assert(facts.talentTree == 2 and facts.talentTreeRestricted == false, "posX fallback detects Protection (tree 2)")
+
+-- Active RF aura returns remaining seconds.
+_G.C_UnitAuras.GetPlayerAuraBySpellID = function(id)
+  if id == 25780 then
+    return { duration = 1800, expirationTime = 1120 }
+  end
+  return nil
+end
+facts = Addon:ReadRemindFacts()
+assert(type(facts.righteousFury) == "table" and facts.righteousFury.remaining == 120,
+  "active RF aura returns remaining duration")
+
+-- Secret auras block RF reads.
+_G.C_Secrets.ShouldAurasBeSecret = function() return true end
+facts = Addon:ReadRemindFacts()
+assert(facts.righteousFury == nil and facts.righteousFuryRestricted == true,
+  "secret auras mark RF read restricted")
 
 print("remind_spec OK")

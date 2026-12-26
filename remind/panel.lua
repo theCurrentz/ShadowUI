@@ -1,12 +1,14 @@
 --[[
   Purpose: Missing box. Icons and short lines for food, the Cozy Sleeping Bag,
-           warlock stones, water, ammo, Magical Awareness, and an Argent Dawn
-           trinket in Stratholme or Scholomance.
+           warlock stones, Paladin Righteous Fury, water, ammo, Magical
+           Awareness, and an Argent Dawn trinket in Stratholme or Scholomance.
            Layout Edit Mode moves the box. Text uses the chat face at 12px.
   Deps: ShadowUI:CollectReminders(), ShadowUI:ApplyChatFont(),
         ShadowUI:ApplyLortiShadow(), C_UnitAuras.GetAuraDataBySpellName,
         C_UnitAuras.GetPlayerAuraBySpellID, C_Secrets.ShouldAurasBeSecret,
-        C_Item, C_Container, GetInstanceInfo, GetInventoryItemID
+        C_ClassTalents, C_Traits, C_SpellBook.IsSpellKnown,
+        UnitGroupRolesAssigned, C_Item, C_Container, GetInstanceInfo,
+        GetInventoryItemID
   Public: ShadowUI:RemindFrame(), ShadowUI:RefreshReminders(),
           ShadowUI:RemindersEnabled(), ShadowUI:PersistRemindAnchor(frame)
 ]]
@@ -17,6 +19,8 @@ local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
 local FOOD_AURA = 1243969
 local WELL_FED_NAME = "Well Fed"
+local RIGHTEOUS_FURY_AURA = 25780
+local RIGHTEOUS_FURY_NAME = "Righteous Fury"
 local REST_AURA = 429959
 local AWARENESS_AURA = 1297774
 local ATTRACTOR = 281371
@@ -131,7 +135,7 @@ local function readSpellAura(spellID)
     return nil, true
   end
   local aura = C_UnitAuras.GetPlayerAuraBySpellID(spellID)
-  if hiddenTable(aura) then
+  if hiddenTable(aura) or secret(aura) then
     return nil, true
   end
   if aura == nil then
@@ -230,6 +234,274 @@ local function foodFact()
     return false, false
   end
   return xpAura, xpBlocked
+end
+
+local function righteousFuryFact()
+  if aurasRestricted() then
+    return nil, true
+  end
+  local rf, blocked = buffFact(RIGHTEOUS_FURY_AURA)
+  if rf then
+    return rf, false
+  end
+  if blocked then
+    return nil, true
+  end
+  if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
+    local aura, nameBlocked = readNamedBuff(RIGHTEOUS_FURY_NAME)
+    if nameBlocked then
+      return nil, true
+    end
+    if aura then
+      return {
+        remaining = auraRemaining(aura),
+        stacks = auraStacks(aura),
+      }, false
+    end
+  end
+  return false, false
+end
+
+local function spellKnown(spellID)
+  local book = C_SpellBook
+  if book and book.IsSpellKnown then
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+    local ok, known
+    if bank ~= nil then
+      ok, known = pcall(book.IsSpellKnown, spellID, bank)
+    else
+      ok, known = pcall(book.IsSpellKnown, spellID)
+    end
+    if ok then
+      local value = plainBoolean(known)
+      if value == true then
+        return true
+      end
+      if value == false then
+        if book.IsSpellInSpellBook then
+          local okBook, inBook
+          if bank ~= nil then
+            okBook, inBook = pcall(book.IsSpellInSpellBook, spellID, bank)
+          else
+            okBook, inBook = pcall(book.IsSpellInSpellBook, spellID)
+          end
+          if okBook then
+            return plainBoolean(inBook)
+          end
+          return nil
+        end
+        return false
+      end
+    end
+  end
+  if IsPlayerSpell then
+    local ok, known = pcall(IsPlayerSpell, spellID)
+    if ok then
+      local value = plainBoolean(known)
+      if value ~= nil then
+        return value
+      end
+    end
+  end
+  if IsSpellKnown then
+    local ok, known = pcall(IsSpellKnown, spellID)
+    if ok then
+      local value = plainBoolean(known)
+      if value ~= nil then
+        return value
+      end
+    end
+  end
+  return nil
+end
+
+local function readGroupRole()
+  if not UnitGroupRolesAssigned then
+    return nil
+  end
+  local ok, role = pcall(UnitGroupRolesAssigned, "player")
+  if not ok then
+    return nil
+  end
+  role = plainString(role)
+  if role == "TANK" or role == "HEALER" or role == "DAMAGER" then
+    return role
+  end
+  return nil
+end
+
+local function pickDominantTree(points)
+  local winner = 0
+  local best = 0
+  for i = 1, 3 do
+    local pts = points[i] or 0
+    if pts > best then
+      winner = i
+      best = pts
+    elseif pts == best and pts > 0 then
+      winner = 0
+    end
+  end
+  return winner
+end
+
+local function readTraitGroupTree(configID, treeID)
+  local traits = C_Traits
+  if not traits or not traits.GetGroupDisplayInfoByTreeID or not traits.GetGroupCurrencyInfo then
+    return nil, false
+  end
+  local okDisplay, display = pcall(traits.GetGroupDisplayInfoByTreeID, treeID)
+  if not okDisplay or hiddenTable(display) or type(display) ~= "table" or #display ~= 3 then
+    return nil, false
+  end
+  local groups = {}
+  local byID = {}
+  local ids = {}
+  for i = 1, 3 do
+    local info = display[i]
+    if hiddenTable(info) or type(info) ~= "table" then
+      return nil, false
+    end
+    local id = plainNumber(info.groupID)
+    local order = plainNumber(info.orderIndex)
+    if not id or not order or byID[id] then
+      return nil, false
+    end
+    local group = { id = id, order = order, points = 0 }
+    groups[i] = group
+    ids[i] = id
+    byID[id] = group
+  end
+  table.sort(groups, function(a, b) return a.order < b.order end)
+  if groups[1].order == groups[2].order or groups[2].order == groups[3].order then
+    return nil, false
+  end
+  local okCurr, currencies = pcall(traits.GetGroupCurrencyInfo, configID, ids)
+  if not okCurr or hiddenTable(currencies) or type(currencies) ~= "table" then
+    return nil, false
+  end
+  for i = 1, #currencies do
+    local info = currencies[i]
+    if hiddenTable(info) or type(info) ~= "table" then
+      return nil, false
+    end
+    local id = plainNumber(info.traitNodeGroupID)
+    local list = info.currencyInfos
+    if hiddenTable(list) or type(list) ~= "table" then
+      return nil, false
+    end
+    local currency = list[1]
+    if hiddenTable(currency) or type(currency) ~= "table" then
+      return nil, false
+    end
+    local spent = plainNumber(currency.spent)
+    if not id or not byID[id] or not spent or spent < 0 then
+      return nil, false
+    end
+    byID[id].points = spent
+  end
+  return pickDominantTree({ groups[1].points, groups[2].points, groups[3].points }), true
+end
+
+local function readTraitPosXTree(configID, treeID)
+  local traits = C_Traits
+  if not traits or not traits.GetTreeNodes or not traits.GetNodeInfo then
+    return nil, false
+  end
+  local okNodes, nodeIDs = pcall(traits.GetTreeNodes, treeID)
+  if not okNodes or hiddenTable(nodeIDs) or type(nodeIDs) ~= "table" or #nodeIDs == 0 then
+    return nil, false
+  end
+  local nodes = {}
+  local left = math.huge
+  local right = -math.huge
+  for i = 1, #nodeIDs do
+    local nodeID = plainNumber(nodeIDs[i])
+    if not nodeID then
+      return nil, false
+    end
+    local okInfo, info = pcall(traits.GetNodeInfo, configID, nodeID)
+    if not okInfo or hiddenTable(info) or type(info) ~= "table" then
+      return nil, false
+    end
+    local posX = plainNumber(info.posX)
+    if posX ~= nil then
+      local rank = plainNumber(info.currentRank)
+      if rank == nil then
+        rank = plainNumber(info.activeRank)
+      end
+      if rank == nil then
+        rank = 0
+      end
+      nodes[#nodes + 1] = { posX = posX, rank = rank }
+      if posX < left then
+        left = posX
+      end
+      if posX > right then
+        right = posX
+      end
+    end
+  end
+  if #nodes == 0 then
+    return nil, false
+  end
+  local width = (right - left) / 3
+  local points = { 0, 0, 0 }
+  for i = 1, #nodes do
+    local node = nodes[i]
+    local bucket = 0
+    if width > 0 then
+      bucket = math.floor((node.posX - left) / width)
+      if bucket > 2 then
+        bucket = 2
+      elseif bucket < 0 then
+        bucket = 0
+      end
+    end
+    points[bucket + 1] = points[bucket + 1] + node.rank
+  end
+  return pickDominantTree(points), true
+end
+
+local function readMainTalentTree()
+  if not C_ClassTalents or not C_ClassTalents.GetActiveConfigID or not C_Traits or not C_Traits.GetConfigInfo then
+    return nil, true
+  end
+  local okCfgID, configID = pcall(C_ClassTalents.GetActiveConfigID)
+  if not okCfgID then
+    return nil, true
+  end
+  configID = plainNumber(configID)
+  if not configID then
+    return nil, true
+  end
+  if C_Traits.ConfigHasStagedChanges then
+    local okStaged, staged = pcall(C_Traits.ConfigHasStagedChanges, configID)
+    if okStaged and plainBoolean(staged) == true then
+      return nil, true
+    end
+  end
+  local okCfg, config = pcall(C_Traits.GetConfigInfo, configID)
+  if not okCfg or hiddenTable(config) or type(config) ~= "table" then
+    return nil, true
+  end
+  local treeIDs = config.treeIDs
+  if hiddenTable(treeIDs) or type(treeIDs) ~= "table" then
+    return nil, true
+  end
+  local treeID = plainNumber(treeIDs[1])
+  if not treeID then
+    return nil, true
+  end
+  local tree, ok = readTraitGroupTree(configID, treeID)
+  if ok then
+    return tree, false
+  end
+  tree, ok = readTraitPosXTree(configID, treeID)
+  if ok then
+    return tree, false
+  end
+  return nil, true
 end
 
 local function countIds(ids)
@@ -524,6 +796,17 @@ function Addon:ReadRemindFacts()
     facts.soulstoneBuff = false
   end
 
+  if facts.class == "PALADIN" then
+    facts.righteousFuryKnown = spellKnown(RIGHTEOUS_FURY_AURA)
+    facts.groupRole = readGroupRole()
+    local tree, treeRestricted = readMainTalentTree()
+    facts.talentTree = tree
+    facts.talentTreeRestricted = treeRestricted
+    local rf, rfBlocked = righteousFuryFact()
+    facts.righteousFury = rf
+    facts.righteousFuryRestricted = rfBlocked
+  end
+
   local extra, water, seen, pending = scanBags()
   local function total(ids, kind)
     local count = countIds(ids)
@@ -778,6 +1061,8 @@ function Addon:RefreshReminders()
   facts.rest = holdFact(held, "rest", facts.rest, facts.restRestricted)
   facts.soulstoneBuff = holdFact(held, "soulstoneBuff", facts.soulstoneBuff, facts.soulstoneRestricted)
   facts.awareness = holdFact(held, "awareness", facts.awareness, facts.awarenessRestricted)
+  facts.righteousFury = holdFact(held, "righteousFury", facts.righteousFury, facts.righteousFuryRestricted)
+  facts.talentTree = holdFact(held, "talentTree", facts.talentTree, facts.talentTreeRestricted)
   self._remindHold = held
   local rows = {}
   if self.CollectReminders then
@@ -829,6 +1114,13 @@ if CreateFrame then
     "BAG_UPDATE_DELAYED",
     "PLAYER_EQUIPMENT_CHANGED",
     "ITEM_DATA_LOAD_RESULT",
+    "TRAIT_CONFIG_UPDATED",
+    "PLAYER_TALENT_UPDATE",
+    "ACTIVE_TALENT_GROUP_CHANGED",
+    "CHARACTER_POINTS_CHANGED",
+    "SPELLS_CHANGED",
+    "PLAYER_ROLES_ASSIGNED",
+    "GROUP_ROSTER_UPDATE",
   }
   for i = 1, #names do
     pcall(events.RegisterEvent, events, names[i])

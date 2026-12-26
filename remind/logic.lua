@@ -12,6 +12,7 @@ ns = ns or {}
 local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
 local FOOD_LOW = 180
+local RF_LOW = 180
 local REST_LOW = 600
 local REST_STACKS = 3
 local WATER_LOW = 10
@@ -25,6 +26,7 @@ local ICONS = {
   healthstone = "Interface\\Icons\\INV_Stone_04",
   soulstone = "Interface\\Icons\\Spell_Shadow_SoulGem",
   stone = "Interface\\Icons\\INV_Misc_Gem_Sapphire_01",
+  righteousFury = "Interface\\Icons\\Spell_Holy_SealOfFury",
   water = "Interface\\Icons\\INV_Drink_07",
   ammo = "Interface\\Icons\\INV_Ammo_Arrow_02",
   awareness = "Interface\\Icons\\INV_10_DungeonJewelry_Dragon_Trinket_2ArcaneMagical_Blue",
@@ -46,6 +48,7 @@ end
 function Addon:RemindLimits()
   return {
     foodLow = FOOD_LOW,
+    rfLow = RF_LOW,
     restLow = REST_LOW,
     restStacks = REST_STACKS,
     waterLow = WATER_LOW,
@@ -208,6 +211,29 @@ local function addWarlock(rows, facts)
   end
 end
 
+local function addRighteousFury(rows, facts)
+  if facts.class ~= "PALADIN" then
+    return
+  end
+  if facts.righteousFuryKnown ~= true then
+    return
+  end
+  local isProt = facts.talentTree == 2
+  local isTankRole = facts.groupRole == "TANK"
+  if not isProt and not isTankRole then
+    return
+  end
+  local rf = facts.righteousFury
+  local icon = rowIcon(facts, "righteousFury")
+  if rf == false then
+    addRow(rows, "righteousFury", "No Righteous Fury", icon)
+    return
+  end
+  if type(rf) == "table" and type(rf.remaining) == "number" and rf.remaining <= RF_LOW then
+    addRow(rows, "righteousFury", "Righteous Fury " .. minutes(rf.remaining) .. "m", icon)
+  end
+end
+
 local function addWater(rows, facts)
   if not facts.usesMana or type(facts.water) ~= "number" then
     return
@@ -294,6 +320,7 @@ function Addon:CollectReminders(facts)
     addFood(rows, facts)
   end
   addWarlock(rows, facts)
+  addRighteousFury(rows, facts)
   addWater(rows, facts)
   addAmmo(rows, facts)
   addAwareness(rows, facts)
