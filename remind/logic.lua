@@ -14,6 +14,7 @@ local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 local FOOD_LOW = 180
 local RF_LOW = 180
 local REST_LOW = 600
+local AWARENESS_LOW = 180
 local REST_STACKS = 3
 local WATER_LOW = 10
 local AMMO_LOW = 200
@@ -50,6 +51,7 @@ function Addon:RemindLimits()
     foodLow = FOOD_LOW,
     rfLow = RF_LOW,
     restLow = REST_LOW,
+    awarenessLow = AWARENESS_LOW,
     restStacks = REST_STACKS,
     waterLow = WATER_LOW,
     ammoLow = AMMO_LOW,
@@ -134,12 +136,19 @@ local function addRow(rows, id, text, icon)
   }
 end
 
-local function minutes(seconds)
+local function formatRemaining(seconds)
+  if seconds < 60 then
+    local whole = math.floor(seconds + 0.5)
+    if whole < 1 then
+      whole = 1
+    end
+    return whole .. "s left"
+  end
   local whole = math.floor(seconds / 60 + 0.5)
   if whole < 1 then
     whole = 1
   end
-  return whole
+  return whole .. "m left"
 end
 
 local function leveling(facts)
@@ -165,7 +174,7 @@ local function addRest(rows, facts)
     return
   end
   if type(rest.remaining) == "number" and rest.remaining <= REST_LOW then
-    addRow(rows, "rest", SLEEPING_BAG .. " " .. minutes(rest.remaining) .. "m", icon)
+    addRow(rows, "rest", SLEEPING_BAG .. " (" .. formatRemaining(rest.remaining) .. ")", icon)
     return
   end
   if type(rest.stacks) == "number" and rest.stacks < REST_STACKS then
@@ -181,7 +190,7 @@ local function addFood(rows, facts)
     return
   end
   if type(food) == "table" and type(food.remaining) == "number" and food.remaining <= FOOD_LOW then
-    addRow(rows, "food", "Food " .. minutes(food.remaining) .. "m", icon)
+    addRow(rows, "food", "Well Fed (" .. formatRemaining(food.remaining) .. ")", icon)
   end
 end
 
@@ -230,7 +239,7 @@ local function addRighteousFury(rows, facts)
     return
   end
   if type(rf) == "table" and type(rf.remaining) == "number" and rf.remaining <= RF_LOW then
-    addRow(rows, "righteousFury", "Righteous Fury " .. minutes(rf.remaining) .. "m", icon)
+    addRow(rows, "righteousFury", "Righteous Fury (" .. formatRemaining(rf.remaining) .. ")", icon)
   end
 end
 
@@ -271,10 +280,15 @@ local function addAwareness(rows, facts)
   if facts.hasAttractor ~= true then
     return
   end
-  if facts.awareness ~= false then
+  local awareness = facts.awareness
+  local icon = rowIcon(facts, "awareness")
+  if awareness == false then
+    addRow(rows, "awareness", "No Magical Awareness", icon)
     return
   end
-  addRow(rows, "awareness", "No Magical Awareness", rowIcon(facts, "awareness"))
+  if type(awareness) == "table" and type(awareness.remaining) == "number" and awareness.remaining <= AWARENESS_LOW then
+    addRow(rows, "awareness", "Magical Awareness (" .. formatRemaining(awareness.remaining) .. ")", icon)
+  end
 end
 
 local function inDawnDungeon(facts)

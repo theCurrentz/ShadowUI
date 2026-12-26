@@ -1038,12 +1038,66 @@ function Addon:RemindFrame()
     frame:SetBackdrop({
       bgFile = "Interface\\Buttons\\WHITE8X8",
     })
-    frame:SetBackdropColor(0, 0, 0, 0.72)
+    frame:SetBackdropColor(0, 0, 0, 0.45)
   end
   frame:Hide()
   self.remindFrame = frame
   placeFrame(frame)
   return frame
+end
+
+local function cancelTimer(self)
+  if self._remindTicker and self._remindTicker.Cancel then
+    self._remindTicker:Cancel()
+  end
+  self._remindTicker = nil
+end
+
+local function nextBuffDelay(buff, threshold)
+  if type(buff) ~= "table" or type(buff.remaining) ~= "number" or buff.remaining <= 0 then
+    return nil
+  end
+  if buff.remaining <= threshold then
+    if buff.remaining <= 60 then
+      return 1
+    end
+    local toMinute = buff.remaining - 60
+    if toMinute < 15 then
+      return math.max(1, toMinute)
+    end
+    return 15
+  end
+  return (buff.remaining - threshold) + 0.5
+end
+
+local function scheduleNextTick(self, facts)
+  cancelTimer(self)
+  if not C_Timer or not C_Timer.NewTimer then
+    return
+  end
+  local limits = self.RemindLimits and self:RemindLimits() or {}
+  local checks = {
+    { facts.food, limits.foodLow or 180 },
+    { facts.rest, limits.restLow or 600 },
+    { facts.righteousFury, limits.rfLow or 180 },
+    { facts.awareness, limits.awarenessLow or 180 },
+  }
+  local soonest
+  for i = 1, #checks do
+    local delay = nextBuffDelay(checks[i][1], checks[i][2])
+    if delay and (not soonest or delay < soonest) then
+      soonest = delay
+    end
+  end
+  if not soonest then
+    return
+  end
+  self._remindTicker = C_Timer.NewTimer(soonest, function()
+    self._remindTicker = nil
+    if self.RefreshReminders then
+      self:RefreshReminders()
+    end
+  end)
 end
 
 function Addon:RefreshReminders()
@@ -1052,6 +1106,7 @@ function Addon:RefreshReminders()
     return
   end
   if not self:RemindersEnabled() then
+    cancelTimer(self)
     frame:Hide()
     return
   end
@@ -1064,6 +1119,7 @@ function Addon:RefreshReminders()
   facts.righteousFury = holdFact(held, "righteousFury", facts.righteousFury, facts.righteousFuryRestricted)
   facts.talentTree = holdFact(held, "talentTree", facts.talentTree, facts.talentTreeRestricted)
   self._remindHold = held
+  scheduleNextTick(self, facts)
   local rows = {}
   if self.CollectReminders then
     rows = self:CollectReminders(facts) or {}
@@ -1081,7 +1137,7 @@ function Addon:RefreshReminders()
   placeFrame(frame)
   frame:Show()
   if self.ApplyLortiShadow then
-    self:ApplyLortiShadow(frame, 4, 4, frame, 0.85)
+    self:ApplyLortiShadow(frame, 4, 4, frame, 0.55)
   end
 end
 

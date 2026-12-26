@@ -42,10 +42,13 @@ local lowRest = texts({
   hasSleepingBag = true,
   rest = { stacks = 3, remaining = 400 },
 })
-assert(lowRest.rest == "Cozy Sleeping Bag 7m", "Well-Rested under 10 minutes names the bag")
+assert(lowRest.rest == "Cozy Sleeping Bag (7m left)", "Well-Rested under 10 minutes shows remaining time")
 
 local lowFood = texts({ level = 42, food = { remaining = 100 } })
-assert(lowFood.food == "Food 2m", "food under 3 minutes shows the timer")
+assert(lowFood.food == "Well Fed (2m left)", "food under 3 minutes shows remaining time")
+
+local lowFoodSeconds = texts({ level = 42, food = { remaining = 45 } })
+assert(lowFoodSeconds.food == "Well Fed (45s left)", "food under 1 minute shows seconds left")
 
 local capped = texts({
   level = 60,
@@ -136,6 +139,8 @@ local aware = texts({ hasAttractor = true, awareness = false })
 assert(aware.awareness == "No Magical Awareness", "an Elemental Attractor with no buff is listed")
 local awareOn = texts({ hasAttractor = true, awareness = { remaining = 7000 } })
 assert(awareOn.awareness == nil, "Magical Awareness stays quiet while the buff holds")
+local awareLow = texts({ hasAttractor = true, awareness = { remaining = 120 } })
+assert(awareLow.awareness == "Magical Awareness (2m left)", "Magical Awareness under 3 minutes shows remaining time")
 local noAttractor = texts({ hasAttractor = false, awareness = false })
 assert(noAttractor.awareness == nil, "no Elemental Attractor means no Magical Awareness line")
 local attractorUnknown = texts({ awareness = false })
@@ -184,7 +189,15 @@ local rfLow = texts({
   talentTree = 2,
   righteousFury = { remaining = 120 },
 })
-assert(rfLow.righteousFury == "Righteous Fury 2m", "RF under 3 minutes shows the timer")
+assert(rfLow.righteousFury == "Righteous Fury (2m left)", "RF under 3 minutes shows remaining time")
+
+local rfSeconds = texts({
+  class = "PALADIN",
+  righteousFuryKnown = true,
+  talentTree = 2,
+  righteousFury = { remaining = 35 },
+})
+assert(rfSeconds.righteousFury == "Righteous Fury (35s left)", "RF under 1 minute shows seconds left")
 
 local rfActive = texts({
   class = "PALADIN",
