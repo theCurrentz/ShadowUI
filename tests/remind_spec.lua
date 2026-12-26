@@ -389,4 +389,55 @@ facts = Addon:ReadRemindFacts()
 assert(facts.righteousFury == nil and facts.righteousFuryRestricted == true,
   "secret auras mark RF read restricted")
 
+-- Class buff reminders (logic + panel reads).
+local classMissing = texts({
+  classBuffs = {
+    { id = "warlockArmor", missingName = "Demon Armor", state = false },
+    { id = "mageIntellect", missingName = "Arcane Intellect", state = { name = "Arcane Intellect", remaining = 90 } },
+    { id = "mageArmor", missingName = "Mage Armor", state = { name = "Ice Armor", remaining = 1200 } },
+  },
+})
+assert(classMissing.warlockArmor == "No Demon Armor", "missing class buff lists best known spell")
+assert(classMissing.mageIntellect == "Arcane Intellect (2m left)", "low class buff shows remaining time")
+assert(classMissing.mageArmor == nil, "long class buff stays quiet")
+
+-- Low spell rank detection (logic + RecordRemindCast).
+local lowRankRows = texts({
+  lowRanks = {
+    { name = "Fireball", rank = 3, maxRank = 5 },
+    { name = "Frostbolt", rank = 4, maxRank = 4 },
+  },
+})
+assert(lowRankRows["lowRank:Fireball"] == "Fireball (Rank 3/5)", "low rank cast is listed")
+assert(lowRankRows["lowRank:Frostbolt"] == nil, "max rank cast is not listed")
+
+_G.C_Secrets.ShouldAurasBeSecret = function() return false end
+_G.UnitClass = function() return "Warlock", "WARLOCK" end
+_G.C_SpellBook = {
+  IsSpellKnown = function(id) return id == 706 or id == 687 end,
+}
+_G.C_UnitAuras.GetAuraDataBySpellName = function() return nil end
+facts = Addon:ReadRemindFacts()
+assert(type(facts.classBuffs) == "table" and #facts.classBuffs == 1, "warlock gets armor group")
+assert(facts.classBuffs[1].missingName == "Demon Armor", "warlock picks Demon Armor over Demon Skin when both known")
+assert(facts.classBuffs[1].state == false, "missing Demon Armor returns false")
+
+_G.C_Spell = {
+  GetSpellInfo = function(arg)
+    if arg == 143 then return { name = "Fireball", spellID = 143, iconID = 135812 } end
+    if arg == "Fireball" or arg == 10151 then return { name = "Fireball", spellID = 10151, iconID = 135812 } end
+  end,
+  GetSpellSubtext = function(id)
+    if id == 143 then return "Rank 3" end
+    if id == 10151 then return "Rank 10" end
+  end,
+}
+Addon:RecordRemindCast(143)
+facts = Addon:ReadRemindFacts()
+assert(#facts.lowRanks == 1 and facts.lowRanks[1].name == "Fireball" and facts.lowRanks[1].rank == 3 and facts.lowRanks[1].maxRank == 10,
+  "RecordRemindCast flags lower rank cast")
+Addon:RecordRemindCast(10151)
+facts = Addon:ReadRemindFacts()
+assert(#facts.lowRanks == 0, "casting max rank clears low rank reminder")
+
 print("remind_spec OK")

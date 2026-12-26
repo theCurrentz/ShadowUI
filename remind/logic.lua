@@ -13,6 +13,7 @@ local Addon = LibStub("AceAddon-3.0"):GetAddon("ShadowUI")
 
 local FOOD_LOW = 180
 local RF_LOW = 180
+local CLASS_BUFF_LOW = 180
 local REST_LOW = 600
 local AWARENESS_LOW = 180
 local REST_STACKS = 3
@@ -50,6 +51,7 @@ function Addon:RemindLimits()
   return {
     foodLow = FOOD_LOW,
     rfLow = RF_LOW,
+    classBuffLow = CLASS_BUFF_LOW,
     restLow = REST_LOW,
     awarenessLow = AWARENESS_LOW,
     restStacks = REST_STACKS,
@@ -326,6 +328,43 @@ local function addDawn(rows, facts)
   end
 end
 
+local function addClassBuffs(rows, facts)
+  local list = facts.classBuffs
+  if type(list) ~= "table" then
+    return
+  end
+  for i = 1, #list do
+    local entry = list[i]
+    if type(entry) == "table" and type(entry.id) == "string" then
+      local icon = entry.icon or ICONS.missing
+      local state = entry.state
+      if state == false and type(entry.missingName) == "string" then
+        addRow(rows, entry.id, "No " .. entry.missingName, icon)
+      elseif type(state) == "table" and type(state.remaining) == "number" and state.remaining <= CLASS_BUFF_LOW then
+        local label = state.name or entry.missingName or entry.id
+        addRow(rows, entry.id, label .. " (" .. formatRemaining(state.remaining) .. ")", icon)
+      end
+    end
+  end
+end
+
+local function addLowRanks(rows, facts)
+  local list = facts.lowRanks
+  if type(list) ~= "table" then
+    return
+  end
+  for i = 1, #list do
+    local entry = list[i]
+    if type(entry) == "table" and type(entry.name) == "string"
+      and type(entry.rank) == "number" and type(entry.maxRank) == "number"
+      and entry.rank < entry.maxRank then
+      local icon = entry.icon or ICONS.missing
+      addRow(rows, "lowRank:" .. entry.name,
+        entry.name .. " (Rank " .. entry.rank .. "/" .. entry.maxRank .. ")", icon)
+    end
+  end
+end
+
 function Addon:CollectReminders(facts)
   facts = type(facts) == "table" and facts or {}
   local rows = {}
@@ -335,6 +374,8 @@ function Addon:CollectReminders(facts)
   end
   addWarlock(rows, facts)
   addRighteousFury(rows, facts)
+  addClassBuffs(rows, facts)
+  addLowRanks(rows, facts)
   addWater(rows, facts)
   addAmmo(rows, facts)
   addAwareness(rows, facts)

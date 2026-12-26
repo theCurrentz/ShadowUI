@@ -47,6 +47,128 @@ local MANA = {
   DRUID = true,
 }
 
+-- Ordered best-first per group. First known spell supplies the missing label and icon.
+local CLASS_BUFF_GROUPS = {
+  WARLOCK = {
+    {
+      id = "warlockArmor",
+      spells = {
+        { id = 706, name = "Demon Armor", icon = "Interface\\Icons\\Spell_Shadow_RagingScream" },
+        { id = 687, name = "Demon Skin", icon = "Interface\\Icons\\Spell_Shadow_RagingScream" },
+      },
+    },
+  },
+  MAGE = {
+    {
+      id = "mageIntellect",
+      spells = {
+        { id = 23028, name = "Arcane Brilliance", icon = "Interface\\Icons\\Spell_Holy_ArcaneIntellect" },
+        { id = 1459, name = "Arcane Intellect", icon = "Interface\\Icons\\Spell_Holy_MagicalSentry" },
+      },
+    },
+    {
+      id = "mageArmor",
+      spells = {
+        { id = 6117, name = "Mage Armor", icon = "Interface\\Icons\\Spell_MageArmor" },
+        { id = 7302, name = "Ice Armor", icon = "Interface\\Icons\\Spell_Frost_FrostArmor02" },
+        { id = 168, name = "Frost Armor", icon = "Interface\\Icons\\Spell_Frost_FrostArmor02" },
+      },
+    },
+  },
+  PRIEST = {
+    {
+      id = "priestFortitude",
+      spells = {
+        { id = 21562, name = "Prayer of Fortitude", icon = "Interface\\Icons\\Spell_Holy_PrayerOfFortitude" },
+        { id = 1243, name = "Power Word: Fortitude", icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
+      },
+    },
+    {
+      id = "priestInnerFire",
+      spells = {
+        { id = 588, name = "Inner Fire", icon = "Interface\\Icons\\Spell_Holy_InnerFire" },
+      },
+    },
+    {
+      id = "priestShadowform",
+      timed = false,
+      spells = {
+        { id = 15473, name = "Shadowform", icon = "Interface\\Icons\\Spell_Shadow_Shadowform" },
+      },
+    },
+  },
+  DRUID = {
+    {
+      id = "druidMark",
+      spells = {
+        { id = 21849, name = "Gift of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration" },
+        { id = 1126, name = "Mark of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration" },
+      },
+    },
+    {
+      id = "druidThorns",
+      spells = {
+        { id = 467, name = "Thorns", icon = "Interface\\Icons\\Spell_Nature_Thorns" },
+      },
+    },
+    {
+      id = "druidOmen",
+      spells = {
+        { id = 16864, name = "Omen of Clarity", icon = "Interface\\Icons\\Spell_Nature_CrystalBall" },
+      },
+    },
+  },
+  HUNTER = {
+    {
+      id = "hunterAspect",
+      missingLabel = "Aspect",
+      timed = false,
+      spells = {
+        { id = 13165, name = "Aspect of the Hawk", icon = "Interface\\Icons\\Spell_Nature_RavenForm" },
+        { id = 13163, name = "Aspect of the Monkey", icon = "Interface\\Icons\\Ability_Hunter_AspectOfTheMonkey" },
+        { id = 5118, name = "Aspect of the Cheetah", icon = "Interface\\Icons\\Ability_Mount_JungleTiger" },
+        { id = 13159, name = "Aspect of the Pack", icon = "Interface\\Icons\\Ability_Mount_WhiteTiger" },
+        { id = 20043, name = "Aspect of the Wild", icon = "Interface\\Icons\\Spell_Nature_ProtectionformNature" },
+        { id = 13161, name = "Aspect of the Beast", icon = "Interface\\Icons\\Ability_Mount_PinkTiger" },
+      },
+    },
+    {
+      id = "hunterTrueshot",
+      spells = {
+        { id = 19506, name = "Trueshot Aura", icon = "Interface\\Icons\\Ability_TrueShot" },
+      },
+    },
+  },
+  SHAMAN = {
+    {
+      id = "shamanShield",
+      spells = {
+        { id = 324, name = "Lightning Shield", icon = "Interface\\Icons\\Spell_Nature_LightningShield" },
+      },
+    },
+  },
+  PALADIN = {
+    {
+      id = "paladinBlessing",
+      missingLabel = "Blessing",
+      spells = {
+        { id = 25898, name = "Greater Blessing of Kings", icon = "Interface\\Icons\\Spell_Magic_GreaterBlessingofKings" },
+        { id = 20217, name = "Blessing of Kings", icon = "Interface\\Icons\\Spell_Magic_MageArmor" },
+        { id = 25782, name = "Greater Blessing of Might", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofKings" },
+        { id = 19740, name = "Blessing of Might", icon = "Interface\\Icons\\Spell_Holy_FistOfJustice" },
+        { id = 25894, name = "Greater Blessing of Wisdom", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofWisdom" },
+        { id = 19742, name = "Blessing of Wisdom", icon = "Interface\\Icons\\Spell_Holy_SealOfWisdom" },
+        { id = 25899, name = "Greater Blessing of Sanctuary", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofSanctuary" },
+        { id = 20911, name = "Blessing of Sanctuary", icon = "Interface\\Icons\\Spell_Nature_LightningShield" },
+        { id = 25895, name = "Greater Blessing of Salvation", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofSalvation" },
+        { id = 1038, name = "Blessing of Salvation", icon = "Interface\\Icons\\Spell_Holy_SealOfSalvation" },
+        { id = 25890, name = "Greater Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofLight" },
+        { id = 19977, name = "Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02" },
+      },
+    },
+  },
+}
+
 local function idSet(list)
   local set = {}
   for i = 1, #list do
@@ -807,6 +929,63 @@ function Addon:ReadRemindFacts()
     facts.righteousFuryRestricted = rfBlocked
   end
 
+  local groups = facts.class and CLASS_BUFF_GROUPS[facts.class]
+  if groups then
+    local classBuffs = {}
+    for g = 1, #groups do
+      local group = groups[g]
+      local best
+      for s = 1, #group.spells do
+        if spellKnown(group.spells[s].id) == true then
+          best = group.spells[s]
+          break
+        end
+      end
+      if best then
+        local state = false
+        local restricted = false
+        if aurasRestricted() then
+          state = nil
+          restricted = true
+        else
+          for s = 1, #group.spells do
+            local sp = group.spells[s]
+            local aura, blocked = readNamedBuff(sp.aura or sp.name)
+            if blocked then
+              state = nil
+              restricted = true
+              break
+            end
+            if aura then
+              state = {
+                name = sp.name,
+                remaining = group.timed ~= false and auraRemaining(aura) or nil,
+              }
+              break
+            end
+          end
+        end
+        classBuffs[#classBuffs + 1] = {
+          id = group.id,
+          missingName = group.missingLabel or best.name,
+          icon = best.icon,
+          state = state,
+          restricted = restricted,
+        }
+      end
+    end
+    facts.classBuffs = classBuffs
+  end
+
+  if type(self._remindLowRanks) == "table" then
+    local lowRanks = {}
+    for _, entry in pairs(self._remindLowRanks) do
+      lowRanks[#lowRanks + 1] = entry
+    end
+    table.sort(lowRanks, function(a, b) return a.name < b.name end)
+    facts.lowRanks = lowRanks
+  end
+
   local extra, water, seen, pending = scanBags()
   local function total(ids, kind)
     local count = countIds(ids)
@@ -1082,6 +1261,12 @@ local function scheduleNextTick(self, facts)
     { facts.righteousFury, limits.rfLow or 180 },
     { facts.awareness, limits.awarenessLow or 180 },
   }
+  if type(facts.classBuffs) == "table" then
+    local classLow = limits.classBuffLow or 180
+    for i = 1, #facts.classBuffs do
+      checks[#checks + 1] = { facts.classBuffs[i].state, classLow }
+    end
+  end
   local soonest
   for i = 1, #checks do
     local delay = nextBuffDelay(checks[i][1], checks[i][2])
@@ -1118,6 +1303,12 @@ function Addon:RefreshReminders()
   facts.awareness = holdFact(held, "awareness", facts.awareness, facts.awarenessRestricted)
   facts.righteousFury = holdFact(held, "righteousFury", facts.righteousFury, facts.righteousFuryRestricted)
   facts.talentTree = holdFact(held, "talentTree", facts.talentTree, facts.talentTreeRestricted)
+  if type(facts.classBuffs) == "table" then
+    for i = 1, #facts.classBuffs do
+      local entry = facts.classBuffs[i]
+      entry.state = holdFact(held, "classBuff:" .. entry.id, entry.state, entry.restricted)
+    end
+  end
   self._remindHold = held
   scheduleNextTick(self, facts)
   local rows = {}
@@ -1159,6 +1350,64 @@ local function schedule()
   end
 end
 
+local function parseRank(subtext)
+  if type(subtext) ~= "string" then
+    return nil
+  end
+  local num = subtext:match("(%d+)")
+  return num and tonumber(num) or nil
+end
+
+function Addon:RecordRemindCast(spellID)
+  spellID = plainNumber(spellID)
+  if not spellID then
+    return
+  end
+  if InCombatLockdown and InCombatLockdown() then
+    return
+  end
+  if not C_Spell or not C_Spell.GetSpellInfo or not C_Spell.GetSpellSubtext then
+    return
+  end
+  local okInfo, info = pcall(C_Spell.GetSpellInfo, spellID)
+  if not okInfo or hiddenTable(info) or type(info) ~= "table" then
+    return
+  end
+  local name = plainString(info.name)
+  if not name then
+    return
+  end
+  local okSub, castSub = pcall(C_Spell.GetSpellSubtext, spellID)
+  local castRank = okSub and parseRank(plainString(castSub)) or nil
+  if not castRank then
+    return
+  end
+  local okMax, maxInfo = pcall(C_Spell.GetSpellInfo, name)
+  if not okMax or hiddenTable(maxInfo) or type(maxInfo) ~= "table" then
+    return
+  end
+  local maxID = plainNumber(maxInfo.spellID)
+  if not maxID then
+    return
+  end
+  local okMaxSub, maxSub = pcall(C_Spell.GetSpellSubtext, maxID)
+  local maxRank = okMaxSub and parseRank(plainString(maxSub)) or nil
+  if not maxRank then
+    return
+  end
+  self._remindLowRanks = self._remindLowRanks or {}
+  if castRank < maxRank then
+    self._remindLowRanks[name] = {
+      name = name,
+      rank = castRank,
+      maxRank = maxRank,
+      icon = plainNumber(info.iconID),
+    }
+  else
+    self._remindLowRanks[name] = nil
+  end
+end
+
 if CreateFrame then
   local events = CreateFrame("Frame")
   local names = {
@@ -1183,10 +1432,17 @@ if CreateFrame then
   end
   if events.RegisterUnitEvent then
     pcall(events.RegisterUnitEvent, events, "UNIT_AURA", "player")
+    pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SUCCEEDED", "player")
   end
-  events:SetScript("OnEvent", function(_, event, unit)
+  events:SetScript("OnEvent", function(_, event, unit, _, spellID)
     if event == "UNIT_AURA" and unit and unit ~= "player" then
       return
+    end
+    if event == "UNIT_SPELLCAST_SUCCEEDED" then
+      if unit and unit ~= "player" then
+        return
+      end
+      Addon:RecordRemindCast(spellID)
     end
     schedule()
   end)
