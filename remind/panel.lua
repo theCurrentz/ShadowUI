@@ -31,6 +31,14 @@ local SOULSTONE_ITEMS = { 5232, 16892, 16893, 16895, 16896 }
 local SOULSTONE_BUFFS = { 20707, 20762, 20763, 20765, 20764, 27239 }
 local SPELLSTONES = { 5522, 13602, 13603 }
 local FIRESTONES = { 1254, 13699, 13700, 13701 }
+local SOUL_SHARD = 6265
+-- Ordered best-first. First known spell selects the level-appropriate mana gem.
+local MANA_GEMS = {
+  { spellID = 10054, itemID = 8008, name = "Mana Ruby", icon = "Interface\\Icons\\INV_Misc_Gem_Ruby_01" },
+  { spellID = 10053, itemID = 8007, name = "Mana Citrine", icon = "Interface\\Icons\\INV_Misc_Gem_Opal_01" },
+  { spellID = 3552, itemID = 5513, name = "Mana Jade", icon = "Interface\\Icons\\INV_Misc_Gem_Emerald_02" },
+  { spellID = 759, itemID = 5514, name = "Mana Agate", icon = "Interface\\Icons\\INV_Misc_Gem_Emerald_01" },
+}
 local CONJURED_WATER = { 5350, 2288, 2136, 3772, 8077, 8078, 8079 }
 local PAD = 12
 local ICON = 16
@@ -1088,6 +1096,20 @@ function Addon:ReadRemindFacts()
   facts.soulstoneItem = knownOrPending(total(SOULSTONE_ITEMS, "soul"))
   facts.spellstone = knownOrPending(total(SPELLSTONES, "spell"))
   facts.firestone = knownOrPending(total(FIRESTONES, "fire"))
+  facts.soulShards = knownOrPending(countIds({ SOUL_SHARD }))
+  if facts.class == "MAGE" then
+    for i = 1, #MANA_GEMS do
+      local gem = MANA_GEMS[i]
+      if spellKnown(gem.spellID) == true then
+        facts.manaGem = {
+          name = gem.name,
+          icon = gem.icon,
+          count = knownOrPending(countIds({ gem.itemID })),
+        }
+        break
+      end
+    end
+  end
   local bags = countIds({ SLEEPING_BAG })
   if bags == nil then
     facts.hasSleepingBag = nil

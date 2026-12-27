@@ -19,6 +19,7 @@ local AWARENESS_LOW = 180
 local REST_STACKS = 3
 local WATER_LOW = 10
 local AMMO_LOW = 200
+local SOUL_SHARD_LOW = 5
 local DEFAULT_MAX_LEVEL = 60
 local SLEEPING_BAG = "Cozy Sleeping Bag"
 
@@ -28,6 +29,8 @@ local ICONS = {
   healthstone = "Interface\\Icons\\INV_Stone_04",
   soulstone = "Interface\\Icons\\Spell_Shadow_SoulGem",
   stone = "Interface\\Icons\\INV_Misc_Gem_Sapphire_01",
+  soulShards = "Interface\\Icons\\INV_Misc_Gem_Amethyst_02",
+  manaGem = "Interface\\Icons\\INV_Misc_Gem_Ruby_01",
   righteousFury = "Interface\\Icons\\Spell_Holy_SealOfFury",
   water = "Interface\\Icons\\INV_Drink_07",
   ammo = "Interface\\Icons\\INV_Ammo_Arrow_02",
@@ -57,6 +60,7 @@ function Addon:RemindLimits()
     restStacks = REST_STACKS,
     waterLow = WATER_LOW,
     ammoLow = AMMO_LOW,
+    soulShardLow = SOUL_SHARD_LOW,
     maxLevel = DEFAULT_MAX_LEVEL,
   }
 end
@@ -208,6 +212,14 @@ local function addWarlock(rows, facts)
   elseif facts.soulstoneBuff == false and type(facts.soulstoneItem) == "number" and facts.soulstoneItem > 0 then
     addRow(rows, "soulstone", "Use soulstone", rowIcon(facts, "soulstone"))
   end
+  if type(facts.soulShards) == "number" and facts.soulShards < SOUL_SHARD_LOW then
+    local icon = rowIcon(facts, "soulShards")
+    if facts.soulShards <= 0 then
+      addRow(rows, "soulShards", "No soul shards", icon)
+    else
+      addRow(rows, "soulShards", "Soul shards " .. facts.soulShards, icon)
+    end
+  end
   if facts.stoneEquipped ~= false then
     return
   end
@@ -220,6 +232,20 @@ local function addWarlock(rows, facts)
   else
     addRow(rows, "stone", "No stone", rowIcon(facts, "stone"))
   end
+end
+
+local function addMage(rows, facts)
+  if facts.class ~= "MAGE" then
+    return
+  end
+  local gem = facts.manaGem
+  if type(gem) ~= "table" or type(gem.name) ~= "string" then
+    return
+  end
+  if type(gem.count) ~= "number" or gem.count > 0 then
+    return
+  end
+  addRow(rows, "manaGem", "No " .. gem.name, gem.icon or rowIcon(facts, "manaGem"))
 end
 
 local function addRighteousFury(rows, facts)
@@ -383,6 +409,7 @@ function Addon:CollectReminders(facts)
     addFood(rows, facts)
   end
   addWarlock(rows, facts)
+  addMage(rows, facts)
   addRighteousFury(rows, facts)
   addClassBuffs(rows, facts)
   addLowRanks(rows, facts)

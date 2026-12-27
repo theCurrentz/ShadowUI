@@ -98,6 +98,28 @@ local worn = texts({
 })
 assert(worn.soulstone == nil and worn.stone == nil, "a soulstone buff and an equipped stone stay quiet")
 
+local noShards = texts({ class = "WARLOCK", soulShards = 0 })
+assert(noShards.soulShards == "No soul shards", "warlock with 0 soul shards is listed")
+local lowShards = texts({ class = "WARLOCK", soulShards = 4 })
+assert(lowShards.soulShards == "Soul shards 4", "warlock with fewer than 5 soul shards shows the count")
+local fullShards = texts({ class = "WARLOCK", soulShards = 5 })
+assert(fullShards.soulShards == nil, "5 soul shards is enough")
+local unknownShards = texts({ class = "WARLOCK", soulShards = nil })
+assert(unknownShards.soulShards == nil, "unfinished shard read stays quiet")
+local mageShards = texts({ class = "MAGE", soulShards = 0 })
+assert(mageShards.soulShards == nil, "non-warlock ignores soul shards")
+
+local missingGem = texts({ class = "MAGE", manaGem = { name = "Mana Ruby", count = 0 } })
+assert(missingGem.manaGem == "No Mana Ruby", "mage missing level-appropriate mana gem is listed")
+local hasGem = texts({ class = "MAGE", manaGem = { name = "Mana Ruby", count = 1 } })
+assert(hasGem.manaGem == nil, "mage with mana gem stays quiet")
+local unknownGem = texts({ class = "MAGE", manaGem = { name = "Mana Agate", count = nil } })
+assert(unknownGem.manaGem == nil, "unfinished mana gem read stays quiet")
+local noGemKnown = texts({ class = "MAGE" })
+assert(noGemKnown.manaGem == nil, "mage without a known mana gem spell stays quiet")
+local lockGem = texts({ class = "WARLOCK", manaGem = { name = "Mana Ruby", count = 0 } })
+assert(lockGem.manaGem == nil, "non-mage ignores mana gem")
+
 local mage = texts({ class = "MAGE", usesMana = true, water = 0 })
 assert(mage.water == "No water", "a mana class with no water is listed")
 local lowWater = texts({ class = "MAGE", usesMana = true, water = 4 })
@@ -481,5 +503,29 @@ end
 facts = Addon:ReadRemindFacts()
 assert(facts.classBuffs[1].state.count == 1 and facts.classBuffs[1].state.expected == 2,
   "party with 2 paladins expects 2 blessings")
+
+-- Warlock soul shard count read.
+_G.UnitClass = function() return "Warlock", "WARLOCK" end
+_G.C_Container = {
+  GetContainerNumSlots = function() return 0 end,
+  GetContainerItemInfo = function() return nil end,
+}
+_G.C_Item = {
+  GetItemCount = function(id) return id == 6265 and 3 or 0 end,
+}
+facts = Addon:ReadRemindFacts()
+assert(facts.soulShards == 3, "reads warlock soul shard count via item 6265")
+
+-- Mage picks highest known mana gem and reads its count.
+_G.UnitClass = function() return "Mage", "MAGE" end
+_G.C_SpellBook = {
+  IsSpellKnown = function(id) return id == 3552 or id == 759 end,
+}
+_G.C_Item = {
+  GetItemCount = function(id) return id == 5514 and 1 or 0 end,
+}
+facts = Addon:ReadRemindFacts()
+assert(type(facts.manaGem) == "table" and facts.manaGem.name == "Mana Jade" and facts.manaGem.count == 0,
+  "mage picks Mana Jade over Mana Agate when both known and reads count of Mana Jade")
 
 print("remind_spec OK")
