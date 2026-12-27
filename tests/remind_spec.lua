@@ -583,4 +583,116 @@ facts = Addon:ReadRemindFacts()
 assert(type(facts.manaGem) == "table" and facts.manaGem.name == "Mana Jade" and facts.manaGem.count == 0,
   "mage picks Mana Jade over Mana Agate when both known and reads count of Mana Jade")
 
+-- Party/raid class buff reminders: whole group first, then individuals.
+local raidBuffRows = Addon:CollectReminders({
+  level = 60,
+  class = "PRIEST",
+  groupBuffs = {
+    {
+      id = "priestFortitude",
+      name = "Power Word: Fortitude",
+      icon = "Interface\\Icons\\Spell_Holy_WordFortitude",
+      inRaid = true,
+      groups = {
+        { subgroup = 1, eligible = 5, missing = { "Alice", "Bob" } },
+        { subgroup = 2, eligible = 5, missing = { "C1", "C2", "C3", "C4", "C5" } },
+      },
+    },
+  },
+})
+assert(#raidBuffRows == 3, "expected 1 whole-group row + 2 individual rows, got " .. #raidBuffRows)
+assert(raidBuffRows[1].text == "Group 2: Power Word: Fortitude", "whole raid group appears first")
+assert(raidBuffRows[2].text == "Alice: Power Word: Fortitude", "first individual after whole groups")
+assert(raidBuffRows[3].text == "Bob: Power Word: Fortitude", "second individual after whole groups")
+
+local partyBuffRows = Addon:CollectReminders({
+  level = 60,
+  class = "DRUID",
+  groupBuffs = {
+    {
+      id = "druidMark",
+      name = "Mark of the Wild",
+      icon = "Interface\\Icons\\Spell_Nature_Regeneration",
+      inRaid = false,
+      groups = {
+        { subgroup = 1, eligible = 3, missing = { "Tank", "Healer", "Dps" } },
+      },
+    },
+  },
+})
+assert(#partyBuffRows == 1 and partyBuffRows[1].text == "Party: Mark of the Wild",
+  "whole 5-man party missing shows Party: <Buff>")
+
+-- Paladin Blessings collector: non-paladin returns nil, paladin returns legend + member badges.
+assert(Addon:CollectPaladinBlessings({ class = "MAGE", paladinBlessings = { members = { { name = "A" } } } }) == nil,
+  "non-paladin gets nil blessings data")
+
+local blessData = Addon:CollectPaladinBlessings({
+  class = "PALADIN",
+  paladinBlessings = {
+    paladins = { { index = 1, name = "Uther" }, { index = 2, name = "Arthas" } },
+    members = {
+      {
+        name = "Jaina",
+        class = "MAGE",
+        subgroup = 1,
+        blessings = {
+          { kind = "kings", name = "Blessing of Kings", icon = "icon1", casterIndex = 1 },
+          { kind = "wisdom", name = "Blessing of Wisdom", icon = "icon2", casterIndex = 2 },
+        },
+      },
+      {
+        name = "Thrall",
+        class = "SHAMAN",
+        subgroup = 1,
+        blessings = {
+          { kind = "might", name = "Blessing of Might", icon = "icon3", casterIndex = nil },
+        },
+      },
+    },
+  },
+})
+assert(blessData and #blessData.paladins == 2 and #blessData.rows == 2, "paladin blessings collects legend and members")
+assert(blessData.paladins[1].hex ~= blessData.paladins[2].hex, "distinct badge colors for paladins 1 and 2")
+assert(blessData.rows[1].blessings[1].badge == "1" and blessData.rows[1].blessings[2].badge == "2",
+  "member blessings carry caster badge numbers")
+assert(blessData.rows[2].blessings[1].badge == "?", "unknown caster falls back to ? badge")
+
+-- ReadRemindFacts integration: Paladin in party reads sourceUnit -> casterIndex.
+_G.UnitExists = function(u) return u == "player" or u == "party1" or u == "party2" end
+_G.UnitIsConnected = function() return true end
+_G.UnitIsDeadOrGhost = function() return false end
+_G.UnitName = function(u)
+  if u == "player" then return "Uther" end
+  if u == "party1" then return "Arthas-Realm" end
+  if u == "party2" then return "Jaina" end
+end
+_G.UnitClass = function(u)
+  if u == "player" or u == "party1" then return "Paladin", "PALADIN" end
+  return "Mage", "MAGE"
+end
+_G.IsInGroup = function() return true end
+_G.IsInRaid = function() return false end
+_G.GetNumGroupMembers = function() return 3 end
+_G.C_SpellBook = {
+  IsSpellKnown = function(id) return id == 20217 or id == 19742 end,
+}
+_G.C_UnitAuras.GetAuraDataBySpellName = function(unit, name)
+  if unit == "party2" and name == "Blessing of Kings" then
+    return { duration = 300, expirationTime = 1250, sourceUnit = "player" }
+  end
+  if unit == "party2" and name == "Blessing of Wisdom" then
+    return { duration = 300, expirationTime = 1250, sourceUnit = "party1" }
+  end
+  return nil
+end
+facts = Addon:ReadRemindFacts()
+assert(facts.paladinBlessings and #facts.paladinBlessings.paladins == 2, "reads both paladins in party")
+assert(facts.paladinBlessings.paladins[1].name == "Uther" and facts.paladinBlessings.paladins[2].name == "Arthas",
+  "player paladin is badge 1, party paladin is badge 2")
+local jaina = facts.paladinBlessings.members[3]
+assert(jaina.name == "Jaina" and #jaina.blessings == 2, "reads both blessings on Jaina")
+assert(jaina.blessings[1].casterIndex == 1 and jaina.blessings[2].casterIndex == 2,
+  "maps sourceUnit to paladin badge index")
+
 print("remind_spec OK")

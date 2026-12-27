@@ -9,8 +9,9 @@
         C_ClassTalents, C_Traits, C_SpellBook.IsSpellKnown,
         UnitGroupRolesAssigned, C_Item, C_Container, GetInstanceInfo,
         GetInventoryItemID
-  Public: ShadowUI:RemindFrame(), ShadowUI:RefreshReminders(),
-          ShadowUI:RemindersEnabled(), ShadowUI:PersistRemindAnchor(frame)
+  Public: ShadowUI:RemindFrame(), ShadowUI:BlessingsFrame(),
+          ShadowUI:RefreshReminders(), ShadowUI:RemindersEnabled(),
+          ShadowUI:PersistRemindAnchor(frame), ShadowUI:PersistBlessingsAnchor(frame)
 ]]
 
 local addonName, ns = ...
@@ -175,6 +176,53 @@ local CLASS_BUFF_GROUPS = {
         { id = 1038, kind = "salvation", name = "Blessing of Salvation", icon = "Interface\\Icons\\Spell_Holy_SealOfSalvation" },
         { id = 25890, kind = "light", name = "Greater Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_GreaterBlessingofLight" },
         { id = 19977, kind = "light", name = "Blessing of Light", icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing02" },
+      },
+    },
+  },
+}
+
+-- Party/raid class buffs checked across group members (ordered best-first).
+local GROUP_BUFF_SPECS = {
+  MAGE = {
+    {
+      id = "mageIntellect",
+      manaOnly = true,
+      spells = {
+        { id = 23028, name = "Arcane Brilliance", icon = "Interface\\Icons\\Spell_Holy_ArcaneIntellect" },
+        { id = 1459, name = "Arcane Intellect", icon = "Interface\\Icons\\Spell_Holy_MagicalSentry" },
+      },
+    },
+  },
+  PRIEST = {
+    {
+      id = "priestFortitude",
+      spells = {
+        { id = 21562, name = "Prayer of Fortitude", icon = "Interface\\Icons\\Spell_Holy_PrayerOfFortitude" },
+        { id = 1243, name = "Power Word: Fortitude", icon = "Interface\\Icons\\Spell_Holy_WordFortitude" },
+      },
+    },
+    {
+      id = "priestSpirit",
+      manaOnly = true,
+      spells = {
+        { id = 27681, name = "Prayer of Spirit", icon = "Interface\\Icons\\Spell_Holy_PrayerofSpirit" },
+        { id = 14752, name = "Divine Spirit", icon = "Interface\\Icons\\Spell_Holy_DivineSpirit" },
+      },
+    },
+    {
+      id = "priestShadowProt",
+      spells = {
+        { id = 27683, name = "Prayer of Shadow Protection", icon = "Interface\\Icons\\Spell_Holy_PrayerofShadowProtection" },
+        { id = 976, name = "Shadow Protection", icon = "Interface\\Icons\\Spell_Shadow_AntiShadow" },
+      },
+    },
+  },
+  DRUID = {
+    {
+      id = "druidMark",
+      spells = {
+        { id = 21849, name = "Gift of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration" },
+        { id = 1126, name = "Mark of the Wild", icon = "Interface\\Icons\\Spell_Nature_Regeneration" },
       },
     },
   },
@@ -915,6 +963,8 @@ local function rangedFacts(slot, ammoSlot)
   return facts
 end
 
+local collectGroupRoster, readGroupBuffs, readPaladinBlessings
+
 function Addon:ReadRemindFacts()
   local facts = {}
   if UnitClass then
@@ -1078,6 +1128,10 @@ function Addon:ReadRemindFacts()
     facts.lowRanks = lowRanks
   end
 
+  local members, inRaid = collectGroupRoster()
+  facts.groupBuffs, facts.groupBuffsRestricted = readGroupBuffs(facts.class, members, inRaid)
+  facts.paladinBlessings, facts.paladinBlessingsRestricted = readPaladinBlessings(facts.class, members)
+
   local extra, water, seen, pending = scanBags()
   local function total(ids, kind)
     local count = countIds(ids)
@@ -1142,6 +1196,247 @@ function Addon:ReadRemindFacts()
   facts.ammoKind = ranged.ammoKind
   facts.ammo = ranged.ammo
   return facts
+end
+
+local function shortName(name)
+  if type(name) ~= "string" then
+    return nil
+  end
+  return name:match("^([^%-]+)") or name
+end
+
+local function readUnitNamedBuff(unit, name)
+  if aurasRestricted() then
+    return nil, true
+  end
+  if not C_UnitAuras or not C_UnitAuras.GetAuraDataBySpellName then
+    return nil, true
+  end
+  local ok, aura = pcall(C_UnitAuras.GetAuraDataBySpellName, unit, name, "HELPFUL")
+  if not ok then
+    return nil, true
+  end
+  if hiddenTable(aura) or secret(aura) then
+    return nil, true
+  end
+  if aura == nil then
+    return nil, false
+  end
+  return aura, false
+end
+
+collectGroupRoster = function()
+  local inRaid = IsInRaid and plainBoolean(IsInRaid()) == true
+  local inGroup = inRaid or (IsInGroup and plainBoolean(IsInGroup()) == true)
+  if not inGroup then
+    return nil, false
+  end
+  local members = {}
+  if inRaid then
+    local count = GetNumGroupMembers and plainNumber(GetNumGroupMembers()) or 0
+    for i = 1, count do
+      if GetRaidRosterInfo then
+        local ok, rName, _, subgroup, _, _, fileName, _, online, isDead = pcall(GetRaidRosterInfo, i)
+        if ok then
+          local name = shortName(plainString(rName))
+          local classTag = plainString(fileName)
+          local sub = plainNumber(subgroup) or 1
+          local isOnline = plainBoolean(online)
+          local dead = plainBoolean(isDead)
+          if name and isOnline ~= false and dead ~= true then
+            members[#members + 1] = {
+              unit = "raid" .. i,
+              name = name,
+              class = classTag,
+              subgroup = sub,
+              isPlayer = UnitIsUnit and plainBoolean(UnitIsUnit("raid" .. i, "player")) == true,
+            }
+          end
+        end
+      end
+    end
+  else
+    local units = { "player", "party1", "party2", "party3", "party4" }
+    for i = 1, #units do
+      local u = units[i]
+      if UnitExists and plainBoolean(UnitExists(u)) == true then
+        local connected = (u == "player") or not UnitIsConnected or plainBoolean(UnitIsConnected(u)) ~= false
+        local dead = UnitIsDeadOrGhost and plainBoolean(UnitIsDeadOrGhost(u)) == true
+        if connected and not dead then
+          local okN, rawName = pcall(UnitName, u)
+          local name = okN and shortName(plainString(rawName)) or nil
+          local okC, _, classTag = pcall(UnitClass, u)
+          classTag = okC and plainString(classTag) or nil
+          if name then
+            members[#members + 1] = {
+              unit = u,
+              name = name,
+              class = classTag,
+              subgroup = 1,
+              isPlayer = (u == "player"),
+            }
+          end
+        end
+      end
+    end
+  end
+  if #members == 0 then
+    return nil, inRaid
+  end
+  return members, inRaid
+end
+
+readGroupBuffs = function(classTag, members, inRaid)
+  local specs = GROUP_BUFF_SPECS[classTag]
+  if not specs or not members then
+    return nil, false
+  end
+  if aurasRestricted() then
+    return nil, true
+  end
+  local out = {}
+  for i = 1, #specs do
+    local spec = specs[i]
+    local best
+    for s = 1, #spec.spells do
+      if spellKnown(spec.spells[s].id) == true then
+        best = spec.spells[s]
+        break
+      end
+    end
+    if best then
+      local bySub = {}
+      local subOrder = {}
+      for m = 1, #members do
+        local member = members[m]
+        if not spec.manaOnly or (member.class and MANA[member.class]) then
+          local sub = member.subgroup or 1
+          if not bySub[sub] then
+            bySub[sub] = { subgroup = sub, eligible = 0, missing = {} }
+            subOrder[#subOrder + 1] = sub
+          end
+          local grp = bySub[sub]
+          grp.eligible = grp.eligible + 1
+          local hasBuff = false
+          for s = 1, #spec.spells do
+            local aura, blocked = readUnitNamedBuff(member.unit, spec.spells[s].name)
+            if blocked then
+              return nil, true
+            end
+            if aura then
+              hasBuff = true
+              break
+            end
+          end
+          if not hasBuff then
+            grp.missing[#grp.missing + 1] = member.name
+          end
+        end
+      end
+      table.sort(subOrder)
+      local groups = {}
+      for g = 1, #subOrder do
+        groups[#groups + 1] = bySub[subOrder[g]]
+      end
+      out[#out + 1] = {
+        id = spec.id,
+        name = best.name,
+        icon = best.icon,
+        inRaid = inRaid,
+        groups = groups,
+      }
+    end
+  end
+  return out, false
+end
+
+readPaladinBlessings = function(classTag, members)
+  if classTag ~= "PALADIN" or not members then
+    return nil, false
+  end
+  if aurasRestricted() then
+    return nil, true
+  end
+  local paladinSpells = CLASS_BUFF_GROUPS.PALADIN and CLASS_BUFF_GROUPS.PALADIN[1]
+    and CLASS_BUFF_GROUPS.PALADIN[1].spells
+  if not paladinSpells then
+    return nil, false
+  end
+  local paladins = {}
+  for i = 1, #members do
+    if members[i].class == "PALADIN" then
+      paladins[#paladins + 1] = {
+        unit = members[i].unit,
+        name = members[i].name,
+        isPlayer = members[i].isPlayer,
+      }
+    end
+  end
+  table.sort(paladins, function(a, b)
+    if a.isPlayer ~= b.isPlayer then
+      return a.isPlayer == true
+    end
+    return a.name < b.name
+  end)
+  local paladinByUnit = {}
+  local paladinByName = {}
+  local paladinList = {}
+  for i = 1, #paladins do
+    paladins[i].index = i
+    paladinByUnit[paladins[i].unit] = i
+    paladinByName[paladins[i].name] = i
+    paladinList[#paladinList + 1] = {
+      index = i,
+      name = paladins[i].name,
+    }
+  end
+
+  local outMembers = {}
+  for m = 1, #members do
+    local member = members[m]
+    local foundKinds = {}
+    local blessings = {}
+    for s = 1, #paladinSpells do
+      local sp = paladinSpells[s]
+      if not foundKinds[sp.kind] then
+        local aura, blocked = readUnitNamedBuff(member.unit, sp.name)
+        if blocked then
+          return nil, true
+        end
+        if aura then
+          foundKinds[sp.kind] = true
+          local sourceUnit = plainString(aura.sourceUnit)
+          local casterIndex
+          if sourceUnit then
+            casterIndex = paladinByUnit[sourceUnit]
+            if not casterIndex and UnitName then
+              local okS, sName = pcall(UnitName, sourceUnit)
+              local shortS = okS and shortName(plainString(sName)) or nil
+              if shortS then
+                casterIndex = paladinByName[shortS]
+              end
+            end
+          end
+          blessings[#blessings + 1] = {
+            kind = sp.kind,
+            name = sp.name,
+            icon = sp.icon,
+            casterIndex = casterIndex,
+          }
+        end
+      end
+    end
+    outMembers[#outMembers + 1] = {
+      name = member.name,
+      class = member.class,
+      subgroup = member.subgroup,
+      blessings = blessings,
+    }
+  end
+  return {
+    paladins = paladinList,
+    members = outMembers,
+  }, false
 end
 
 local function holdFact(store, key, value, restricted)
@@ -1304,6 +1599,222 @@ local function paintRows(frame, entries)
   frame:SetSize(boxWidth, boxHeight)
 end
 
+function Addon:BlessingsAnchor()
+  local point, x, y = "TOP", 240, -80
+  local store = self.GetSettings and self:GetSettings()
+  if type(store) ~= "table" then
+    return point, x, y
+  end
+  if type(store.blessingsPoint) == "string" then
+    point = store.blessingsPoint
+  end
+  if type(store.blessingsX) == "number" then
+    x = store.blessingsX
+  end
+  if type(store.blessingsY) == "number" then
+    y = store.blessingsY
+  end
+  return point, x, y
+end
+
+function Addon:PersistBlessingsAnchor(frame)
+  if not self.editMode or not frame or not self.SnapFrameToGrid or not self.RelativeScreenAnchor then
+    return
+  end
+  local x, y = self:SnapFrameToGrid(frame, "blessings")
+  if not x then
+    return
+  end
+  local width = frame.GetWidth and frame:GetWidth() or 0
+  local height = frame.GetHeight and frame:GetHeight() or 0
+  local screenW = UIParent and UIParent.GetWidth and UIParent:GetWidth()
+  local screenH = UIParent and UIParent.GetHeight and UIParent:GetHeight()
+  local point, ox, oy = self:RelativeScreenAnchor(x, y, width, height, screenW, screenH)
+  local store = self.GetSettings and self:GetSettings()
+  if type(store) ~= "table" then
+    return
+  end
+  store.blessingsPoint = point
+  store.blessingsRelativePoint = point
+  store.blessingsX = ox
+  store.blessingsY = oy
+  store.settingsMigrated = true
+  frame:ClearAllPoints()
+  frame:SetPoint(point, UIParent, point, ox, oy)
+  if self.RefreshUnitDragOverlays then
+    self:RefreshUnitDragOverlays()
+  end
+end
+
+local function placeBlessingsFrame(frame)
+  if frame._shadowUIDragging then
+    return
+  end
+  local point, x, y = Addon:BlessingsAnchor()
+  frame:ClearAllPoints()
+  frame:SetPoint(point, UIParent, point, x, y)
+end
+
+local function ensureBlessingRow(frame, index)
+  frame.rows = frame.rows or {}
+  local row = frame.rows[index]
+  if row then
+    return row
+  end
+  row = CreateFrame("Frame", nil, frame)
+  row.icons = {}
+  row.badges = {}
+  row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  row.text:SetJustifyH("LEFT")
+  row.text:SetJustifyV("MIDDLE")
+  row.text:SetTextColor(0.93, 0.86, 0.62, 1)
+  frame.rows[index] = row
+  return row
+end
+
+local function ensureBadge(row, index)
+  local badge = row.badges[index]
+  if badge then
+    return badge
+  end
+  badge = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  badge:SetJustifyH("LEFT")
+  badge:SetJustifyV("MIDDLE")
+  row.badges[index] = badge
+  return badge
+end
+
+local function paintBlessings(frame, data)
+  local width = 0
+  local y = -PAD
+  local rowIdx = 0
+
+  -- Legend row showing each Paladin's numbered/colored badge.
+  if type(data.paladins) == "table" and #data.paladins > 0 then
+    rowIdx = rowIdx + 1
+    local row = ensureBlessingRow(frame, rowIdx)
+    row:Show()
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, y)
+    for n = 1, #row.icons do row.icons[n]:Hide() end
+    for n = 1, #row.badges do row.badges[n]:Hide() end
+    local parts = {}
+    for i = 1, #data.paladins do
+      local p = data.paladins[i]
+      parts[#parts + 1] = "|cff" .. p.hex .. "[" .. tostring(p.index) .. "]|r " .. p.name
+    end
+    if Addon.ApplyChatFont then
+      Addon:ApplyChatFont(row.text, TEXT_SIZE)
+    end
+    row.text:ClearAllPoints()
+    row.text:SetPoint("LEFT", row, "LEFT", 0, 0)
+    row.text:SetText(table.concat(parts, "  "))
+    local textWidth = measured(row.text.GetStringWidth and row.text:GetStringWidth(), 160)
+    local textHeight = measured(row.text.GetStringHeight and row.text:GetStringHeight(), ICON)
+    local rowHeight = textHeight > ICON and textHeight or ICON
+    row:SetSize(textWidth, rowHeight)
+    if textWidth > width then width = textWidth end
+    y = y - rowHeight - GAP - 2
+  end
+
+  local rows = data.rows or {}
+  for i = 1, #rows do
+    local entry = rows[i]
+    rowIdx = rowIdx + 1
+    local row = ensureBlessingRow(frame, rowIdx)
+    row:Show()
+    row:ClearAllPoints()
+    row:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, y)
+    if Addon.ApplyChatFont then
+      Addon:ApplyChatFont(row.text, TEXT_SIZE)
+    end
+    row.text:ClearAllPoints()
+    row.text:SetPoint("LEFT", row, "LEFT", 0, 0)
+    local blessings = entry.blessings or {}
+    if #blessings == 0 then
+      row.text:SetText(entry.name .. "  |cff999999None|r")
+      for n = 1, #row.icons do row.icons[n]:Hide() end
+      for n = 1, #row.badges do row.badges[n]:Hide() end
+      local textWidth = measured(row.text.GetStringWidth and row.text:GetStringWidth(), 120)
+      local textHeight = measured(row.text.GetStringHeight and row.text:GetStringHeight(), ICON)
+      local rowHeight = textHeight > ICON and textHeight or ICON
+      row:SetSize(textWidth, rowHeight)
+      if textWidth > width then width = textWidth end
+      y = y - rowHeight - GAP
+    else
+      row.text:SetText(entry.name)
+      local x = measured(row.text.GetStringWidth and row.text:GetStringWidth(), 80) + GAP * 2
+      for b = 1, #blessings do
+        local bl = blessings[b]
+        local icon = ensureIcon(row, b)
+        icon:ClearAllPoints()
+        icon:SetSize(ICON, ICON)
+        icon:SetPoint("LEFT", row, "LEFT", x, 0)
+        icon:SetTexture(bl.icon)
+        icon:Show()
+        x = x + ICON + 2
+        local badge = ensureBadge(row, b)
+        if Addon.ApplyChatFont then
+          Addon:ApplyChatFont(badge, TEXT_SIZE)
+        end
+        badge:ClearAllPoints()
+        badge:SetPoint("LEFT", row, "LEFT", x, 0)
+        badge:SetText("|cff" .. bl.hex .. bl.badge .. "|r")
+        badge:Show()
+        local bWidth = measured(badge.GetStringWidth and badge:GetStringWidth(), 10)
+        x = x + bWidth + GAP + 2
+      end
+      for n = #blessings + 1, #row.icons do row.icons[n]:Hide() end
+      for n = #blessings + 1, #row.badges do row.badges[n]:Hide() end
+      local textHeight = measured(row.text.GetStringHeight and row.text:GetStringHeight(), ICON)
+      local rowHeight = textHeight > ICON and textHeight or ICON
+      row:SetSize(x, rowHeight)
+      if x > width then width = x end
+      y = y - rowHeight - GAP
+    end
+  end
+
+  for i = rowIdx + 1, #(frame.rows or {}) do
+    frame.rows[i]:Hide()
+  end
+  local boxWidth = width + PAD * 2 + EXTRA_WIDTH
+  local boxHeight = -y + PAD - GAP
+  if boxWidth < 200 then
+    boxWidth = 200
+  end
+  if boxHeight < ICON + PAD * 2 then
+    boxHeight = ICON + PAD * 2
+  end
+  frame:SetSize(boxWidth, boxHeight)
+end
+
+function Addon:BlessingsFrame()
+  if self.blessingsFrame then
+    return self.blessingsFrame
+  end
+  if not CreateFrame then
+    return nil
+  end
+  local frame = CreateFrame("Frame", "ShadowUIBlessings", UIParent, "BackdropTemplate")
+  frame:SetFrameStrata("MEDIUM")
+  frame:SetFrameLevel(40)
+  frame:SetSize(220, 28)
+  frame:EnableMouse(false)
+  if frame.SetClampedToScreen then
+    frame:SetClampedToScreen(true)
+  end
+  if frame.SetBackdrop then
+    frame:SetBackdrop({
+      bgFile = "Interface\\Buttons\\WHITE8X8",
+    })
+    frame:SetBackdropColor(0, 0, 0, 0.45)
+  end
+  frame:Hide()
+  self.blessingsFrame = frame
+  placeBlessingsFrame(frame)
+  return frame
+end
+
 function Addon:RemindFrame()
   if self.remindFrame then
     return self.remindFrame
@@ -1393,12 +1904,16 @@ end
 
 function Addon:RefreshReminders()
   local frame = self:RemindFrame()
+  local blessingsFrame = self.BlessingsFrame and self:BlessingsFrame() or nil
   if not frame then
     return
   end
   if not self:RemindersEnabled() then
     cancelTimer(self)
     frame:Hide()
+    if blessingsFrame then
+      blessingsFrame:Hide()
+    end
     return
   end
   local facts = self.ReadRemindFacts and self:ReadRemindFacts() or {}
@@ -1409,6 +1924,8 @@ function Addon:RefreshReminders()
   facts.awareness = holdFact(held, "awareness", facts.awareness, facts.awarenessRestricted)
   facts.righteousFury = holdFact(held, "righteousFury", facts.righteousFury, facts.righteousFuryRestricted)
   facts.talentTree = holdFact(held, "talentTree", facts.talentTree, facts.talentTreeRestricted)
+  facts.groupBuffs = holdFact(held, "groupBuffs", facts.groupBuffs, facts.groupBuffsRestricted)
+  facts.paladinBlessings = holdFact(held, "paladinBlessings", facts.paladinBlessings, facts.paladinBlessingsRestricted)
   if type(facts.classBuffs) == "table" then
     for i = 1, #facts.classBuffs do
       local entry = facts.classBuffs[i]
@@ -1428,13 +1945,33 @@ function Addon:RefreshReminders()
   end
   if #rows == 0 then
     frame:Hide()
-    return
+  else
+    paintRows(frame, rows)
+    placeFrame(frame)
+    frame:Show()
+    if self.ApplyLortiShadow then
+      self:ApplyLortiShadow(frame, 4, 4, frame, 0.55)
+    end
   end
-  paintRows(frame, rows)
-  placeFrame(frame)
-  frame:Show()
-  if self.ApplyLortiShadow then
-    self:ApplyLortiShadow(frame, 4, 4, frame, 0.55)
+
+  if blessingsFrame then
+    local blessingData = self.CollectPaladinBlessings and self:CollectPaladinBlessings(facts) or nil
+    if not blessingData and self.editMode and facts.class == "PALADIN" then
+      blessingData = {
+        paladins = { { index = 1, name = "Paladin", hex = "ffd100" } },
+        rows = { { name = "Blessings", blessings = {} } },
+      }
+    end
+    if not blessingData then
+      blessingsFrame:Hide()
+    else
+      paintBlessings(blessingsFrame, blessingData)
+      placeBlessingsFrame(blessingsFrame)
+      blessingsFrame:Show()
+      if self.ApplyLortiShadow then
+        self:ApplyLortiShadow(blessingsFrame, 4, 4, blessingsFrame, 0.55)
+      end
+    end
   end
 end
 
@@ -1616,13 +2153,19 @@ if CreateFrame then
     pcall(events.RegisterEvent, events, names[i])
   end
   if events.RegisterUnitEvent then
-    pcall(events.RegisterUnitEvent, events, "UNIT_AURA", "player")
     pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SENT", "player")
     pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SUCCEEDED", "player")
   end
+  pcall(events.RegisterEvent, events, "UNIT_AURA")
   events:SetScript("OnEvent", function(_, event, unit, arg2, arg3)
-    if event == "UNIT_AURA" and unit and unit ~= "player" then
-      return
+    if event == "UNIT_AURA" then
+      local u = plainString(unit)
+      if not u then
+        return
+      end
+      if u ~= "player" and u:sub(1, 5) ~= "party" and u:sub(1, 4) ~= "raid" then
+        return
+      end
     end
     if event == "UNIT_SPELLCAST_SENT" then
       if unit and unit ~= "player" then

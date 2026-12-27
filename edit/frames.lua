@@ -117,6 +117,26 @@ local HOSTS = {
         Addon:PersistRemindAnchor(frame)
       end
     end },
+  { id = "blessings", overlay = "ShadowUIBlessingsDrag", label = "Blessings",
+    resolve = function()
+      if Addon.RemindersEnabled and not Addon:RemindersEnabled() then
+        return nil
+      end
+      if UnitClass then
+        local _, classTag = UnitClass("player")
+        if classTag ~= "PALADIN" then
+          return nil
+        end
+      end
+      if Addon.BlessingsFrame then
+        return Addon:BlessingsFrame()
+      end
+    end,
+    persist = function(frame)
+      if Addon.PersistBlessingsAnchor then
+        Addon:PersistBlessingsAnchor(frame)
+      end
+    end },
 }
 
 local function paint(overlay)

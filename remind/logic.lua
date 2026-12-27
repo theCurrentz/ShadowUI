@@ -2,7 +2,8 @@
   Purpose: Decide which Missing rows to show. Callers pass plain facts.
            This file does not read units, auras, bags, or the zone.
   Deps: none
-  Public: ShadowUI:CollectReminders(facts), ShadowUI:RemindLimits(),
+  Public: ShadowUI:CollectReminders(facts), ShadowUI:CollectPaladinBlessings(facts),
+          ShadowUI:PaladinBadgeColor(index), ShadowUI:RemindLimits(),
           ShadowUI:RemindItemKind(name), ShadowUI:RemindIsDrink(spell, item),
           ShadowUI:RemindWeaponKind(classID, subclassID, subType)
 ]]
@@ -401,6 +402,137 @@ local function addLowRanks(rows, facts)
   end
 end
 
+local PALADIN_BADGE_COLORS = {
+  { 1.00, 0.82, 0.00, "ffd100" },
+  { 0.35, 0.78, 1.00, "59c7ff" },
+  { 0.30, 0.90, 0.45, "4de673" },
+  { 1.00, 0.50, 0.25, "ff8040" },
+  { 0.78, 0.50, 1.00, "c780ff" },
+  { 0.96, 0.55, 0.73, "f58cba" },
+  { 0.25, 0.90, 0.85, "40e6d9" },
+  { 1.00, 0.35, 0.35, "ff5959" },
+}
+
+function Addon:PaladinBadgeColor(index)
+  if type(index) ~= "number" or index < 1 then
+    return 0.75, 0.75, 0.75, "bfbfbf"
+  end
+  local slot = ((math.floor(index) - 1) % #PALADIN_BADGE_COLORS) + 1
+  local c = PALADIN_BADGE_COLORS[slot]
+  return c[1], c[2], c[3], c[4]
+end
+
+local function addGroupBuffs(rows, facts)
+  local list = facts.groupBuffs
+  if type(list) ~= "table" then
+    return
+  end
+  for i = 1, #list do
+    local entry = list[i]
+    if type(entry) == "table" and type(entry.id) == "string"
+      and type(entry.name) == "string" and type(entry.groups) == "table" then
+      local icon = entry.icon or ICONS.missing
+      local inRaid = entry.inRaid == true
+      local individuals = {}
+      for g = 1, #entry.groups do
+        local grp = entry.groups[g]
+        if type(grp) == "table" and type(grp.eligible) == "number" and grp.eligible > 0
+          and type(grp.missing) == "table" and #grp.missing > 0 then
+          if #grp.missing >= grp.eligible then
+            local prefix = inRaid and ("Group " .. tostring(grp.subgroup or g)) or "Party"
+            addRow(rows, "groupBuff:" .. entry.id .. ":g" .. tostring(grp.subgroup or g),
+              prefix .. ": " .. entry.name, icon)
+          else
+            for m = 1, #grp.missing do
+              local memberName = grp.missing[m]
+              if type(memberName) == "string" and memberName ~= "" then
+                individuals[#individuals + 1] = memberName
+              end
+            end
+          end
+        end
+      end
+      for m = 1, #individuals do
+        addRow(rows, "groupBuff:" .. entry.id .. ":u:" .. individuals[m],
+          individuals[m] .. ": " .. entry.name, icon)
+      end
+    end
+  end
+end
+
+function Addon:CollectPaladinBlessings(facts)
+  facts = type(facts) == "table" and facts or {}
+  if facts.class ~= "PALADIN" then
+    return nil
+  end
+  local data = facts.paladinBlessings
+  if type(data) ~= "table" then
+    return nil
+  end
+  local members = data.members
+  if type(members) ~= "table" or #members == 0 then
+    return nil
+  end
+  local paladins = {}
+  if type(data.paladins) == "table" then
+    for i = 1, #data.paladins do
+      local p = data.paladins[i]
+      if type(p) == "table" and type(p.name) == "string" and p.name ~= "" then
+        local idx = type(p.index) == "number" and p.index or i
+        local r, g, b, hex = self:PaladinBadgeColor(idx)
+        paladins[#paladins + 1] = {
+          index = idx,
+          name = p.name,
+          r = r,
+          g = g,
+          b = b,
+          hex = hex,
+        }
+      end
+    end
+  end
+  local rows = {}
+  for i = 1, #members do
+    local m = members[i]
+    if type(m) == "table" and type(m.name) == "string" and m.name ~= "" then
+      local blessings = {}
+      if type(m.blessings) == "table" then
+        for b = 1, #m.blessings do
+          local bl = m.blessings[b]
+          if type(bl) == "table" then
+            local idx = type(bl.casterIndex) == "number" and bl.casterIndex or nil
+            local r, g, bc, hex = self:PaladinBadgeColor(idx)
+            blessings[#blessings + 1] = {
+              kind = bl.kind,
+              name = bl.name,
+              icon = bl.icon or ICONS.missing,
+              casterIndex = idx,
+              badge = idx and tostring(idx) or "?",
+              r = r,
+              g = g,
+              b = bc,
+              hex = hex,
+            }
+          end
+        end
+      end
+      rows[#rows + 1] = {
+        name = m.name,
+        class = m.class,
+        subgroup = m.subgroup,
+        blessings = blessings,
+      }
+    end
+  end
+  if #rows == 0 then
+    return nil
+  end
+  return {
+    paladins = paladins,
+    rows = rows,
+  }
+end
+
 function Addon:CollectReminders(facts)
   facts = type(facts) == "table" and facts or {}
   local rows = {}
@@ -412,6 +544,7 @@ function Addon:CollectReminders(facts)
   addMage(rows, facts)
   addRighteousFury(rows, facts)
   addClassBuffs(rows, facts)
+  addGroupBuffs(rows, facts)
   addLowRanks(rows, facts)
   addWater(rows, facts)
   addAmmo(rows, facts)
