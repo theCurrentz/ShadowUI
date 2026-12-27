@@ -1464,7 +1464,82 @@ local function parseRank(subtext)
   return num and tonumber(num) or nil
 end
 
-function Addon:RecordRemindCast(spellID)
+local function isBlessing(name)
+  return type(name) == "string" and name:find("Blessing of ", 1, true) ~= nil
+end
+
+local function unitMatchesName(unit, targetName)
+  if not targetName or targetName == "" then
+    return true
+  end
+  if not UnitName then
+    return false
+  end
+  local ok, unitName = pcall(UnitName, unit)
+  unitName = ok and plainString(unitName) or nil
+  if not unitName then
+    return false
+  end
+  if unitName == targetName then
+    return true
+  end
+  local shortTarget = targetName:match("^([^%-]+)")
+  return shortTarget ~= nil and unitName == shortTarget
+end
+
+local function isLowerLevelUnit(unit, playerLevel, targetName)
+  if not UnitExists or not UnitExists(unit) then
+    return false
+  end
+  if UnitIsUnit and UnitIsUnit(unit, "player") then
+    return false
+  end
+  if UnitIsPlayer and not UnitIsPlayer(unit) then
+    return false
+  end
+  if UnitIsFriend and not UnitIsFriend("player", unit) then
+    return false
+  end
+  if not unitMatchesName(unit, targetName) then
+    return false
+  end
+  local ok, level = pcall(UnitLevel, unit)
+  level = ok and plainNumber(level) or nil
+  return level ~= nil and level > 0 and level < playerLevel
+end
+
+local function isLowerLevelFriendlyTarget(targetName)
+  if not UnitLevel then
+    return false
+  end
+  local okPlayer, playerLevel = pcall(UnitLevel, "player")
+  playerLevel = okPlayer and plainNumber(playerLevel) or nil
+  if not playerLevel or playerLevel <= 1 then
+    return false
+  end
+  if isLowerLevelUnit("target", playerLevel, targetName) then
+    return true
+  end
+  if targetName and targetName ~= "" then
+    if isLowerLevelUnit("mouseover", playerLevel, targetName)
+      or isLowerLevelUnit("focus", playerLevel, targetName) then
+      return true
+    end
+    for i = 1, 4 do
+      if isLowerLevelUnit("party" .. i, playerLevel, targetName) then
+        return true
+      end
+    end
+    for i = 1, 40 do
+      if isLowerLevelUnit("raid" .. i, playerLevel, targetName) then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+function Addon:RecordRemindCast(spellID, targetName)
   spellID = plainNumber(spellID)
   if not spellID then
     return
@@ -1503,6 +1578,10 @@ function Addon:RecordRemindCast(spellID)
   end
   self._remindLowRanks = self._remindLowRanks or {}
   if castRank < maxRank then
+    local castTarget = plainString(targetName) or self._remindCastTarget
+    if isBlessing(name) and isLowerLevelFriendlyTarget(castTarget) then
+      return
+    end
     self._remindLowRanks[name] = {
       name = name,
       rank = castRank,
@@ -1538,17 +1617,27 @@ if CreateFrame then
   end
   if events.RegisterUnitEvent then
     pcall(events.RegisterUnitEvent, events, "UNIT_AURA", "player")
+    pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SENT", "player")
     pcall(events.RegisterUnitEvent, events, "UNIT_SPELLCAST_SUCCEEDED", "player")
   end
-  events:SetScript("OnEvent", function(_, event, unit, _, spellID)
+  events:SetScript("OnEvent", function(_, event, unit, arg2, arg3)
     if event == "UNIT_AURA" and unit and unit ~= "player" then
+      return
+    end
+    if event == "UNIT_SPELLCAST_SENT" then
+      if unit and unit ~= "player" then
+        return
+      end
+      local target = plainString(arg2)
+      Addon._remindCastTarget = (target and target ~= "") and target or nil
       return
     end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
       if unit and unit ~= "player" then
         return
       end
-      Addon:RecordRemindCast(spellID)
+      Addon:RecordRemindCast(arg3, Addon._remindCastTarget)
+      Addon._remindCastTarget = nil
     end
     schedule()
   end)

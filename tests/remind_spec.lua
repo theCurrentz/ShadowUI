@@ -462,6 +462,61 @@ Addon:RecordRemindCast(10151)
 facts = Addon:ReadRemindFacts()
 assert(#facts.lowRanks == 0, "casting max rank clears low rank reminder")
 
+-- Downranked blessing applied to a lower-level friendly player does not trigger low rank reminder.
+_G.C_Spell = {
+  GetSpellInfo = function(arg)
+    if arg == 19834 then return { name = "Blessing of Might", spellID = 19834, iconID = 135906 } end
+    if arg == "Blessing of Might" or arg == 19838 then return { name = "Blessing of Might", spellID = 19838, iconID = 135906 } end
+  end,
+  GetSpellSubtext = function(id)
+    if id == 19834 then return "Rank 2" end
+    if id == 19838 then return "Rank 6" end
+  end,
+}
+_G.UnitExists = function(unit) return unit == "target" or unit == "party1" end
+_G.UnitIsUnit = function(a, b) return a == b end
+_G.UnitIsPlayer = function() return true end
+_G.UnitIsFriend = function() return true end
+_G.UnitName = function(unit)
+  if unit == "target" then return "Lowbie" end
+  if unit == "party1" then return "MouseoverLowbie" end
+  return "Self"
+end
+_G.UnitLevel = function(unit)
+  if unit == "player" then return 60 end
+  if unit == "target" then return 20 end
+  if unit == "party1" then return 15 end
+  return 60
+end
+Addon:RecordRemindCast(19834)
+facts = Addon:ReadRemindFacts()
+assert(#facts.lowRanks == 0, "blessing on lower-level target does not trigger low rank reminder")
+
+-- Mouseover/party cast on lower-level player while targeting same-level player also stays quiet.
+_G.UnitLevel = function(unit)
+  if unit == "player" or unit == "target" then return 60 end
+  if unit == "party1" then return 15 end
+  return 60
+end
+Addon:RecordRemindCast(19834, "MouseoverLowbie-Realm")
+facts = Addon:ReadRemindFacts()
+assert(#facts.lowRanks == 0, "blessing on lower-level party member via target name does not trigger low rank reminder")
+
+-- Casting a lower-rank blessing on a same-level friendly player still triggers the reminder.
+Addon:RecordRemindCast(19834, "Lowbie")
+facts = Addon:ReadRemindFacts()
+assert(#facts.lowRanks == 1 and facts.lowRanks[1].name == "Blessing of Might",
+  "lower-rank blessing on same-level player still triggers low rank reminder")
+Addon:RecordRemindCast(19838)
+facts = Addon:ReadRemindFacts()
+assert(#facts.lowRanks == 0, "max-rank blessing clears low rank reminder")
+_G.UnitExists = nil
+_G.UnitIsUnit = nil
+_G.UnitIsPlayer = nil
+_G.UnitIsFriend = nil
+_G.UnitName = nil
+_G.UnitLevel = function() return 60 end
+
 -- Paladin blessings scale with paladins in party/raid.
 local multiBless = texts({
   classBuffs = {
