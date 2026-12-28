@@ -11,7 +11,9 @@
         GetInventoryItemID
   Public: ShadowUI:RemindFrame(), ShadowUI:BlessingsFrame(),
           ShadowUI:RefreshReminders(), ShadowUI:RemindersEnabled(),
-          ShadowUI:PersistRemindAnchor(frame), ShadowUI:PersistBlessingsAnchor(frame)
+          ShadowUI:RemindScale(), ShadowUI:BlessingsScale(),
+          ShadowUI:PersistRemindAnchor(frame), ShadowUI:PersistRemindScale(frame, scale),
+          ShadowUI:PersistBlessingsAnchor(frame), ShadowUI:PersistBlessingsScale(frame, scale)
 ]]
 
 local addonName, ns = ...
@@ -41,11 +43,13 @@ local MANA_GEMS = {
   { spellID = 759, itemID = 5514, name = "Mana Agate", icon = "Interface\\Icons\\INV_Misc_Gem_Emerald_01" },
 }
 local CONJURED_WATER = { 5350, 2288, 2136, 3772, 8077, 8078, 8079 }
-local PAD = 12
+local PAD = 6
 local ICON = 16
 local GAP = 4
 local TEXT_SIZE = 12
-local EXTRA_WIDTH = 28
+local EXTRA_WIDTH = 4
+local SCALE_MIN = 0.5
+local SCALE_MAX = 2.5
 local MANA = {
   HUNTER = true,
   PALADIN = true,
@@ -1455,6 +1459,32 @@ function Addon:RemindersEnabled()
   return store.useReminders ~= false
 end
 
+local function frameScale(frame)
+  local scale = frame and frame.GetScale and frame:GetScale() or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    return 1
+  end
+  return scale
+end
+
+local function clampScale(scale)
+  scale = tonumber(scale) or 1
+  if scale < SCALE_MIN then
+    scale = SCALE_MIN
+  elseif scale > SCALE_MAX then
+    scale = SCALE_MAX
+  end
+  return math.floor(scale * 100 + 0.5) / 100
+end
+
+function Addon:RemindScale()
+  local store = self.GetSettings and self:GetSettings()
+  if type(store) ~= "table" or type(store.remindScale) ~= "number" then
+    return 1
+  end
+  return clampScale(store.remindScale)
+end
+
 function Addon:RemindAnchor()
   local point, x, y = "TOP", 0, -80
   local store = self.GetSettings and self:GetSettings()
@@ -1473,16 +1503,23 @@ function Addon:RemindAnchor()
   return point, x, y
 end
 
-function Addon:PersistRemindAnchor(frame)
-  if not self.editMode or not frame or not self.SnapFrameToGrid or not self.RelativeScreenAnchor then
+function Addon:PersistRemindAnchor(frame, skipSnap)
+  if not self.editMode or not frame or not self.RelativeScreenAnchor then
     return
   end
-  local x, y = self:SnapFrameToGrid(frame, "remind")
-  if not x then
+  local scale = frameScale(frame)
+  local rawLeft = frame.GetLeft and frame:GetLeft()
+  local rawBottom = frame.GetBottom and frame:GetBottom()
+  if not rawLeft or not rawBottom then
     return
   end
-  local width = frame.GetWidth and frame:GetWidth() or 0
-  local height = frame.GetHeight and frame:GetHeight() or 0
+  local width = (frame.GetWidth and frame:GetWidth() or 0) * scale
+  local height = (frame.GetHeight and frame:GetHeight() or 0) * scale
+  local x = rawLeft * scale
+  local y = rawBottom * scale
+  if not skipSnap and self.SnapVisualToGrid then
+    x, y = self:SnapVisualToGrid(x, y, width, height)
+  end
   local screenW = UIParent and UIParent.GetWidth and UIParent:GetWidth()
   local screenH = UIParent and UIParent.GetHeight and UIParent:GetHeight()
   local point, ox, oy = self:RelativeScreenAnchor(x, y, width, height, screenW, screenH)
@@ -1496,19 +1533,39 @@ function Addon:PersistRemindAnchor(frame)
   store.remindY = oy
   store.settingsMigrated = true
   frame:ClearAllPoints()
-  frame:SetPoint(point, UIParent, point, ox, oy)
+  frame:SetPoint(point, UIParent, point, ox / scale, oy / scale)
   if self.RefreshUnitDragOverlays then
     self:RefreshUnitDragOverlays()
   end
+end
+
+function Addon:PersistRemindScale(frame, scale)
+  if not self.editMode or not frame then
+    return
+  end
+  local clamped = clampScale(scale)
+  local store = self.GetSettings and self:GetSettings()
+  if type(store) == "table" then
+    store.remindScale = clamped
+    store.settingsMigrated = true
+  end
+  if frame.SetScale then
+    frame:SetScale(clamped)
+  end
+  self:PersistRemindAnchor(frame, true)
 end
 
 local function placeFrame(frame)
   if frame._shadowUIDragging then
     return
   end
+  local scale = Addon:RemindScale()
+  if frame.SetScale then
+    frame:SetScale(scale)
+  end
   local point, x, y = Addon:RemindAnchor()
   frame:ClearAllPoints()
-  frame:SetPoint(point, UIParent, point, x, y)
+  frame:SetPoint(point, UIParent, point, x / scale, y / scale)
 end
 
 local function ensureRow(frame, index)
@@ -1590,13 +1647,21 @@ local function paintRows(frame, entries)
   end
   local boxWidth = width + PAD * 2 + EXTRA_WIDTH
   local boxHeight = -y + PAD - GAP
-  if boxWidth < 200 then
-    boxWidth = 200
+  if boxWidth < ICON + PAD * 2 then
+    boxWidth = ICON + PAD * 2
   end
   if boxHeight < ICON + PAD * 2 then
     boxHeight = ICON + PAD * 2
   end
   frame:SetSize(boxWidth, boxHeight)
+end
+
+function Addon:BlessingsScale()
+  local store = self.GetSettings and self:GetSettings()
+  if type(store) ~= "table" or type(store.blessingsScale) ~= "number" then
+    return 1
+  end
+  return clampScale(store.blessingsScale)
 end
 
 function Addon:BlessingsAnchor()
@@ -1617,16 +1682,23 @@ function Addon:BlessingsAnchor()
   return point, x, y
 end
 
-function Addon:PersistBlessingsAnchor(frame)
-  if not self.editMode or not frame or not self.SnapFrameToGrid or not self.RelativeScreenAnchor then
+function Addon:PersistBlessingsAnchor(frame, skipSnap)
+  if not self.editMode or not frame or not self.RelativeScreenAnchor then
     return
   end
-  local x, y = self:SnapFrameToGrid(frame, "blessings")
-  if not x then
+  local scale = frameScale(frame)
+  local rawLeft = frame.GetLeft and frame:GetLeft()
+  local rawBottom = frame.GetBottom and frame:GetBottom()
+  if not rawLeft or not rawBottom then
     return
   end
-  local width = frame.GetWidth and frame:GetWidth() or 0
-  local height = frame.GetHeight and frame:GetHeight() or 0
+  local width = (frame.GetWidth and frame:GetWidth() or 0) * scale
+  local height = (frame.GetHeight and frame:GetHeight() or 0) * scale
+  local x = rawLeft * scale
+  local y = rawBottom * scale
+  if not skipSnap and self.SnapVisualToGrid then
+    x, y = self:SnapVisualToGrid(x, y, width, height)
+  end
   local screenW = UIParent and UIParent.GetWidth and UIParent:GetWidth()
   local screenH = UIParent and UIParent.GetHeight and UIParent:GetHeight()
   local point, ox, oy = self:RelativeScreenAnchor(x, y, width, height, screenW, screenH)
@@ -1640,19 +1712,39 @@ function Addon:PersistBlessingsAnchor(frame)
   store.blessingsY = oy
   store.settingsMigrated = true
   frame:ClearAllPoints()
-  frame:SetPoint(point, UIParent, point, ox, oy)
+  frame:SetPoint(point, UIParent, point, ox / scale, oy / scale)
   if self.RefreshUnitDragOverlays then
     self:RefreshUnitDragOverlays()
   end
+end
+
+function Addon:PersistBlessingsScale(frame, scale)
+  if not self.editMode or not frame then
+    return
+  end
+  local clamped = clampScale(scale)
+  local store = self.GetSettings and self:GetSettings()
+  if type(store) == "table" then
+    store.blessingsScale = clamped
+    store.settingsMigrated = true
+  end
+  if frame.SetScale then
+    frame:SetScale(clamped)
+  end
+  self:PersistBlessingsAnchor(frame, true)
 end
 
 local function placeBlessingsFrame(frame)
   if frame._shadowUIDragging then
     return
   end
+  local scale = Addon:BlessingsScale()
+  if frame.SetScale then
+    frame:SetScale(scale)
+  end
   local point, x, y = Addon:BlessingsAnchor()
   frame:ClearAllPoints()
-  frame:SetPoint(point, UIParent, point, x, y)
+  frame:SetPoint(point, UIParent, point, x / scale, y / scale)
 end
 
 local function ensureBlessingRow(frame, index)
@@ -1779,8 +1871,8 @@ local function paintBlessings(frame, data)
   end
   local boxWidth = width + PAD * 2 + EXTRA_WIDTH
   local boxHeight = -y + PAD - GAP
-  if boxWidth < 200 then
-    boxWidth = 200
+  if boxWidth < ICON + PAD * 2 then
+    boxWidth = ICON + PAD * 2
   end
   if boxHeight < ICON + PAD * 2 then
     boxHeight = ICON + PAD * 2
@@ -1798,7 +1890,7 @@ function Addon:BlessingsFrame()
   local frame = CreateFrame("Frame", "ShadowUIBlessings", UIParent, "BackdropTemplate")
   frame:SetFrameStrata("MEDIUM")
   frame:SetFrameLevel(40)
-  frame:SetSize(220, 28)
+  frame:SetSize(120, ICON + PAD * 2)
   frame:EnableMouse(false)
   if frame.SetClampedToScreen then
     frame:SetClampedToScreen(true)
@@ -1825,7 +1917,7 @@ function Addon:RemindFrame()
   local frame = CreateFrame("Frame", "ShadowUIRemind", UIParent, "BackdropTemplate")
   frame:SetFrameStrata("MEDIUM")
   frame:SetFrameLevel(40)
-  frame:SetSize(220, 28)
+  frame:SetSize(120, ICON + PAD * 2)
   frame:EnableMouse(false)
   if frame.SetClampedToScreen then
     frame:SetClampedToScreen(true)

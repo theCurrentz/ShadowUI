@@ -695,4 +695,45 @@ assert(jaina.name == "Jaina" and #jaina.blessings == 2, "reads both blessings on
 assert(jaina.blessings[1].casterIndex == 1 and jaina.blessings[2].casterIndex == 2,
   "maps sourceUnit to paladin badge index")
 
+-- Compact padding/width and Edit Mode scale persistence.
+assert(panel:find("PAD = 6", 1, true), "Missing box uses tight 6px padding")
+assert(panel:find("EXTRA_WIDTH = 4", 1, true), "Missing box keeps minimal extra width")
+assert(not panel:find("boxWidth < 200", 1, true), "Missing box does not force a 200px minimum width")
+
+local remindSettings = { useReminders = true }
+function Addon:GetSettings() return remindSettings end
+function Addon:RelativeScreenAnchor(left, bottom) return "BOTTOMLEFT", left, bottom end
+Addon.editMode = true
+
+local fakeBox = {
+  left = 100,
+  bottom = 200,
+  width = 96,
+  height = 28,
+  scale = 1,
+}
+function fakeBox:GetLeft() return self.left end
+function fakeBox:GetBottom() return self.bottom end
+function fakeBox:GetWidth() return self.width end
+function fakeBox:GetHeight() return self.height end
+function fakeBox:GetScale() return self.scale end
+function fakeBox:SetScale(s) self.scale = s end
+function fakeBox:ClearAllPoints() self.points = {} end
+function fakeBox:SetPoint(...) self.point = { ... } end
+
+assert(Addon:RemindScale() == 1, "default remind scale is 1")
+Addon:PersistRemindScale(fakeBox, 1.35)
+assert(remindSettings.remindScale == 1.35, "persists remind scale to account settings")
+assert(Addon:RemindScale() == 1.35, "reads persisted remind scale")
+assert(fakeBox.scale == 1.35, "applies persisted scale to frame")
+Addon:PersistRemindScale(fakeBox, 5)
+assert(remindSettings.remindScale == 2.5, "clamps remind scale at max 2.5")
+Addon:PersistRemindScale(fakeBox, 0.1)
+assert(remindSettings.remindScale == 0.5, "clamps remind scale at min 0.5")
+
+assert(Addon:BlessingsScale() == 1, "default blessings scale is 1")
+Addon:PersistBlessingsScale(fakeBox, 0.85)
+assert(remindSettings.blessingsScale == 0.85, "persists blessings scale to account settings")
+assert(Addon:BlessingsScale() == 0.85, "reads persisted blessings scale")
+
 print("remind_spec OK")

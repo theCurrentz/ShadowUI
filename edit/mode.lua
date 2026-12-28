@@ -235,10 +235,14 @@ function Addon:EditReadoutForFrame(frame)
   if not frame then
     return "BOTTOMLEFT", 0, 0, 0, 0
   end
-  local left = frame.GetLeft and frame:GetLeft() or 0
-  local bottom = frame.GetBottom and frame:GetBottom() or 0
-  local width = frame.GetWidth and frame:GetWidth() or 0
-  local height = frame.GetHeight and frame:GetHeight() or 0
+  local scale = (frame.GetScale and frame:GetScale()) or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    scale = 1
+  end
+  local left = (frame.GetLeft and frame:GetLeft() or 0) * scale
+  local bottom = (frame.GetBottom and frame:GetBottom() or 0) * scale
+  local width = (frame.GetWidth and frame:GetWidth() or 0) * scale
+  local height = (frame.GetHeight and frame:GetHeight() or 0) * scale
   local screenW = UIParent and UIParent.GetWidth and UIParent:GetWidth()
   local screenH = UIParent and UIParent.GetHeight and UIParent:GetHeight()
   local point, x, y = self:RelativeScreenAnchor(left, bottom, width, height, screenW, screenH)

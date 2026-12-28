@@ -33,10 +33,12 @@ local SETTING_KEYS = {
   "remindRelativePoint",
   "remindX",
   "remindY",
+  "remindScale",
   "blessingsPoint",
   "blessingsRelativePoint",
   "blessingsX",
   "blessingsY",
+  "blessingsScale",
 }
 
 local ACCOUNT_DEFAULTS = {
@@ -68,10 +70,12 @@ local ACCOUNT_DEFAULTS = {
     remindRelativePoint = "TOP",
     remindX = 0,
     remindY = -80,
+    remindScale = 1,
     blessingsPoint = "TOP",
     blessingsRelativePoint = "TOP",
     blessingsX = 240,
     blessingsY = -80,
+    blessingsScale = 1,
   },
   profile = {
     layout = {},
