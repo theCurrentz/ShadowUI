@@ -263,15 +263,6 @@ local options = {
         Addon:ApplyAll()
       end,
     },
-    useReminders = {
-      type = "toggle", name = "Reminders", order = 16.15,
-      desc = "On: show the Missing box. Below level 60 it lists a short or absent food buff, and a short or absent Cozy Sleeping Bag buff when that bag is in your bags. A warlock also sees a missing healthstone, soulstone, or spellstone or firestone. A mana class sees missing or low water. A bow, gun, crossbow, or thrown weapon shows missing or low ammo. Layout Edit Mode moves the box. Off: hide it.",
-      get = function() return settings().useReminders ~= false end,
-      set = function(_, value)
-        saveSetting("useReminders", value and true or false)
-        Addon:ApplyAll()
-      end,
-    },
     useShadowUIMinimap = {
       type = "toggle", name = "Use ShadowUI minimap", order = 16.2,
       desc = "On: square the Forever minimap and add the Lorti drop. Off: use the default Blizzard map.",

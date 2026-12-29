@@ -66,7 +66,6 @@ lua tests/paging_spec.lua
 lua tests/park_main_menu_spec.lua
 lua tests/profile_spec.lua
 lua tests/rainbow_spec.lua
-lua tests/remind_spec.lua
 lua tests/resolve_spec.lua
 lua tests/shape_spec.lua
 lua tests/slash_spec.lua

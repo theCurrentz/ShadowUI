@@ -230,60 +230,8 @@ assert(stanceOverlay.width >= 30 and stanceOverlay.height >= 30,
   "a Stance Bar with no size still has a drag overlay over the stealth button")
 assert(stanceOverlay.mouse == true, "the stealth overlay receives the drag")
 
--- Missing box supports Edit Mode drag and bottom-right resize/scale grip.
-local remindFrame = fakeUnit("ShadowUIRemind", 100, 28)
-remindFrame.left, remindFrame.bottom, remindFrame.scale = 100, 200, 1
-local persistedScale, persistedAnchor
-function Addon:RemindersEnabled() return true end
-function Addon:RemindFrame() return remindFrame end
-function Addon:PersistRemindAnchor(frame)
-  persistedAnchor = { left = frame:GetLeft(), bottom = frame:GetBottom(), scale = frame:GetScale() }
-end
-function Addon:PersistRemindScale(frame, scale)
-  persistedScale = scale
-  frame:SetScale(scale)
-end
-
-Addon:SetEditSession("layout")
-Addon:ApplyEditSession(false)
-local remindOverlay = _G.ShadowUIRemindDrag
-assert(remindOverlay and remindOverlay.shown == true, "Missing box overlay shows in Layout Edit Mode")
-local grip = remindOverlay.resizeGrip
-assert(grip and grip.shown == true and grip.mouse == true, "Missing box overlay exposes a resize grip in Edit Mode")
-
--- Drag the bottom-right grip from (200, 200) to (250, 186) -> 1.5x scale, top-left stays at (100, 228).
-_G.IsShiftKeyDown = function() return false end
-cursor.x, cursor.y = 200, 200
-grip.script_OnMouseDown(grip, "LeftButton")
-cursor.x, cursor.y = 250, 186
-Addon.editDragTicker.script_OnUpdate(Addon.editDragTicker)
-assert(math.abs(remindFrame:GetScale() - 1.5) < 0.01, "dragging resize grip scales the Missing box to 1.5x")
-assert(math.abs(remindOverlay.width - 150) < 0.5 and math.abs(remindOverlay.height - 42) < 0.5,
-  "scaled Missing overlay matches scaled box size")
-local topAfter = (remindFrame:GetBottom() + remindFrame:GetHeight()) * remindFrame:GetScale()
-assert(math.abs(topAfter - 228) < 0.5, "scaling from bottom-right keeps the top edge pinned")
-grip.script_OnMouseUp(grip, "LeftButton")
-assert(persistedScale and math.abs(persistedScale - 1.5) < 0.01, "mouse up persists the new Missing box scale")
-
--- Moving the scaled Missing box tracks UIParent cursor coordinates accurately.
-_G.IsShiftKeyDown = function() return true end
-local startLeft = remindFrame:GetLeft() * remindFrame:GetScale()
-local startBottom = remindFrame:GetBottom() * remindFrame:GetScale()
-cursor.x, cursor.y = startLeft + 20, startBottom + 20
-remindOverlay.script_OnMouseDown(remindOverlay, "LeftButton")
-cursor.x, cursor.y = startLeft + 60, startBottom + 50
-Addon.editDragTicker.script_OnUpdate(Addon.editDragTicker)
-assert(math.abs(remindFrame:GetLeft() * remindFrame:GetScale() - (startLeft + 40)) < 0.5,
-  "dragging scaled Missing box moves x in UIParent coords")
-assert(math.abs(remindFrame:GetBottom() * remindFrame:GetScale() - (startBottom + 30)) < 0.5,
-  "dragging scaled Missing box moves y in UIParent coords")
-remindOverlay.script_OnMouseUp(remindOverlay, "LeftButton")
-assert(persistedAnchor ~= nil, "mouse up persists scaled Missing box anchor")
-
 Addon:SetEditSession(nil)
 Addon:ApplyEditSession(false)
 assert(stanceOverlay.shown == false, "play mode hides the stance overlay")
-assert(remindOverlay.shown == false and grip.shown == false and grip.mouse == false,
-  "play mode hides the Missing overlay and resize grip")
 
 print("edit_unit_spec OK")

@@ -127,52 +127,6 @@ end
 local HOSTS = {
   { id = "stance", overlay = "ShadowUIStanceDrag", label = "Stance",
     resolve = resolveStanceHost },
-  { id = "remind", overlay = "ShadowUIRemindDrag", label = "Missing",
-    scalable = true,
-    resolve = function()
-      if Addon.RemindersEnabled and not Addon:RemindersEnabled() then
-        return nil
-      end
-      if Addon.RemindFrame then
-        return Addon:RemindFrame()
-      end
-    end,
-    persist = function(frame)
-      if Addon.PersistRemindAnchor then
-        Addon:PersistRemindAnchor(frame)
-      end
-    end,
-    persistScale = function(frame, scale)
-      if Addon.PersistRemindScale then
-        Addon:PersistRemindScale(frame, scale)
-      end
-    end },
-  { id = "blessings", overlay = "ShadowUIBlessingsDrag", label = "Blessings",
-    scalable = true,
-    resolve = function()
-      if Addon.RemindersEnabled and not Addon:RemindersEnabled() then
-        return nil
-      end
-      if UnitClass then
-        local _, classTag = UnitClass("player")
-        if classTag ~= "PALADIN" then
-          return nil
-        end
-      end
-      if Addon.BlessingsFrame then
-        return Addon:BlessingsFrame()
-      end
-    end,
-    persist = function(frame)
-      if Addon.PersistBlessingsAnchor then
-        Addon:PersistBlessingsAnchor(frame)
-      end
-    end,
-    persistScale = function(frame, scale)
-      if Addon.PersistBlessingsScale then
-        Addon:PersistBlessingsScale(frame, scale)
-      end
-    end },
 }
 
 local function paint(overlay)
@@ -549,7 +503,7 @@ function Addon:RefreshUnitDragOverlays()
           placeVisualOverlay(overlay, frame, spec.id, spec.scalable)
         end
         local show = editable
-        if (spec.id == "stance" or spec.id == "remind" or spec.id == "blessings")
+        if spec.id == "stance"
           and frame.IsShown and not frame:IsShown() then
           show = false
         end

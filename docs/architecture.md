@@ -45,12 +45,9 @@ ShadowUI/
     rainbow.lua                 Rainbow Organizer (parked; TOC does not load)
     bags.lua                    combined inventory and bank (parked; TOC does not load)
     stance.lua                  Blizzard Stance Bar buttons through the action-button chrome; strips Stance Bar art
-  remind/
-    logic.lua                   Missing row rules from plain facts (no unit, aura, or bag reads)
-    panel.lua                   Missing box; spell-id buff reads outside secret auras; bag and ammo checks; 12px chat face; Layout Edit Mode drag
   edit/
     mode.lua                    layout edit toggle, snap grid, magenta centre guides, persist drags
-    frames.lua                  HUD drag hosts for the Stance Bar and the Missing box
+    frames.lua                  HUD drag hosts for the Stance Bar
     keybinds.lua                hover-and-press Keybind Edit Mode
     layer.lua                   HUD names the session and closes Edit Mode
   options/
@@ -74,9 +71,8 @@ Defined in `ShadowUI.toc`, `ShadowUI_Forever.toc`, and `ShadowUI_Camelot.toc`. F
 3. `defaults/base.lua`, catalog, then class files (WARRIOR … DRUID)
 4. `bars/` — button, grid, bar, slotshift, overlay, pet, special, manager
 5. `skin/` — chrome, darken, frames, windows, auras, chat, micro, tracking, minimap, time, details, itemrack, stance (`rainbow` and `bags` stay in the tree, TOC does not load them)
-6. `remind/` — Missing box rules, then the box
-7. `edit/` — mode, frames, keybinds, layer
-8. `options/` — config, nav, scroll, Darken chrome
+6. `edit/` — mode, frames, keybinds, layer
+7. `options/` — config, nav, scroll, Darken chrome
 
 Later files replace stub methods on the `ShadowUI` addon table defined in `core/init.lua`.
 
@@ -108,11 +104,6 @@ Shared across characters on the account.
   fadeElements = {},           -- per element: useGlobal, idle, delay
   fades = { details = true },  -- other Fade keys default off
   minimapIcons = {},           -- dragged Minimap Icon angles
-  useReminders = true,         -- Missing box
-  remindPoint = "TOP",         -- Missing box anchor
-  remindRelativePoint = "TOP",
-  remindX = 0,
-  remindY = -80,
 }
 ```
 

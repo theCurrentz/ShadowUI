@@ -405,7 +405,4 @@ function Addon:ApplySkins(cfg)
   if self.ApplyChromeFades then
     self:ApplyChromeFades(cfg)
   end
-  if self.RefreshReminders then
-    self:RefreshReminders()
-  end
 end
