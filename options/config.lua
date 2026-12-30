@@ -512,6 +512,29 @@ end
 for _, spec in ipairs(FADE_ELEMENTS) do
   addFadeSpec(spec)
 end
+function Addon:NotifyOptionsChange()
+  local AceConfigRegistry = LibStub("AceConfigRegistry-3.0", true)
+  if AceConfigRegistry and AceConfigRegistry.NotifyChange then
+    AceConfigRegistry:NotifyChange("ShadowUI")
+  end
+end
+
+function Addon:RegisterOptionsGroup(key, group)
+  if type(key) ~= "string" or key == "" or type(group) ~= "table" then
+    return
+  end
+  options.args[key] = group
+  if self._optionsRegistered then
+    if self.InstallOptionsSearchHide then
+      self:InstallOptionsSearchHide(group)
+    end
+    if self.MarkOptionsSearch then
+      self:MarkOptionsSearch(options)
+    end
+    self:NotifyOptionsChange()
+  end
+end
+
 function Addon:RegisterOptions()
   if self._optionsRegistered then
     return
@@ -534,9 +557,12 @@ function Addon:RegisterOptions()
   self._optionsRegistered = true
 end
 
-function Addon:OpenOptions()
+function Addon:OpenOptions(groupKey)
   self:RegisterOptions()
   AceConfigDialog:Open("ShadowUI")
+  if type(groupKey) == "string" and groupKey ~= "" and AceConfigDialog.SelectGroup then
+    AceConfigDialog:SelectGroup("ShadowUI", groupKey)
+  end
 end
 
 Addon:RegisterOptions()

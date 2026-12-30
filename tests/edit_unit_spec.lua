@@ -234,4 +234,34 @@ Addon:SetEditSession(nil)
 Addon:ApplyEditSession(false)
 assert(stanceOverlay.shown == false, "play mode hides the stance overlay")
 
+-- Optional extension edit host registration
+local extFrame = fakeUnit("ShadowRemindersFrame", 140, 48)
+extFrame.left, extFrame.bottom = 200, 400
+local extEnabled = true
+Addon:RegisterEditHost({
+  id = "remind",
+  overlay = "ShadowUIRemindDrag",
+  label = "Missing",
+  scalable = true,
+  hideWhenHidden = true,
+  resolve = function()
+    return extEnabled and extFrame or nil
+  end,
+})
+Addon:SetEditSession("layout")
+Addon:ApplyEditSession(false)
+local extOverlay = _G.ShadowUIRemindDrag
+assert(extOverlay and extOverlay.shown == true, "registered extension host shows edit overlay")
+extFrame.shown = false
+Addon:RefreshUnitDragOverlays()
+assert(extOverlay.shown == false, "hideWhenHidden hides overlay when extension frame is hidden")
+extFrame.shown = true
+Addon:RefreshUnitDragOverlays()
+assert(extOverlay.shown == true, "shown extension frame restores edit overlay")
+extEnabled = false
+Addon:RefreshUnitDragOverlays()
+assert(extOverlay.shown == false, "nil resolve hides previously created extension overlay")
+Addon:SetEditSession(nil)
+Addon:ApplyEditSession(false)
+
 print("edit_unit_spec OK")

@@ -4,6 +4,7 @@ local root = (arg and arg[0] or ""):match("^(.*)tests[/\\]") or ""
 local Addon = {}
 local registered
 local notified
+local selectedGroup
 _G.LibStub = function(name)
   if name == "AceAddon-3.0" then
     return { GetAddon = function() return Addon end }
@@ -19,6 +20,9 @@ _G.LibStub = function(name)
     return {
       Open = function() end,
       Close = function() end,
+      SelectGroup = function(_, _, groupKey)
+        selectedGroup = groupKey
+      end,
       SetDefaultSize = function() end,
     }
   end
@@ -116,5 +120,24 @@ local function assertAceKeys(node, path)
   end
 end
 assertAceKeys(registered, "ShadowUI")
+
+-- Extension options group registration and Search integration
+notified = nil
+Addon:RegisterOptionsGroup("reminders", {
+  type = "group",
+  name = "Reminders",
+  order = 4,
+  args = {
+    enable = { type = "toggle", name = "Enable reminders", order = 1, desc = "Missing box." },
+  },
+})
+assert(registered.args.reminders, "RegisterOptionsGroup adds extension group")
+assert(notified == "ShadowUI", "RegisterOptionsGroup notifies AceConfig")
+registered.args.search.set(nil, "missing box")
+assert(registered.args.reminders.hidden() ~= true, "Search matches extension group")
+assert(registered.args.general.hidden() == true, "Search hides non-matching General")
+registered.args.search.set(nil, "")
+Addon:OpenOptions("reminders")
+assert(selectedGroup == "reminders", "OpenOptions selects requested group")
 
 print("options_nav_spec OK")

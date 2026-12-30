@@ -375,6 +375,18 @@ function Addon:SkinBarChrome()
   end
 end
 
+function Addon:RegisterSkinCallback(key, fn)
+  if type(key) ~= "string" or key == "" or type(fn) ~= "function" then
+    return
+  end
+  self._skinCallbacks = self._skinCallbacks or {}
+  self._skinCallbackOrder = self._skinCallbackOrder or {}
+  if not self._skinCallbacks[key] then
+    self._skinCallbackOrder[#self._skinCallbackOrder + 1] = key
+  end
+  self._skinCallbacks[key] = fn
+end
+
 function Addon:ApplySkins(cfg)
   if InCombatLockdown() then
     self.pendingApplyAll = true
@@ -404,5 +416,13 @@ function Addon:ApplySkins(cfg)
   end
   if self.ApplyChromeFades then
     self:ApplyChromeFades(cfg)
+  end
+  if self._skinCallbacks and self._skinCallbackOrder then
+    for i = 1, #self._skinCallbackOrder do
+      local fn = self._skinCallbacks[self._skinCallbackOrder[i]]
+      if type(fn) == "function" then
+        pcall(fn, self, cfg)
+      end
+    end
   end
 end

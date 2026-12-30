@@ -129,6 +129,19 @@ local HOSTS = {
     resolve = resolveStanceHost },
 }
 
+function Addon:RegisterEditHost(spec)
+  if type(spec) ~= "table" or type(spec.id) ~= "string" or spec.id == "" then
+    return
+  end
+  for i = 1, #HOSTS do
+    if HOSTS[i].id == spec.id then
+      HOSTS[i] = spec
+      return
+    end
+  end
+  HOSTS[#HOSTS + 1] = spec
+end
+
 local function paint(overlay)
   if overlay.fill then
     overlay.fill:SetColorTexture(HUD_BLUE[1], HUD_BLUE[2], HUD_BLUE[3], HUD_FILL)
@@ -503,7 +516,7 @@ function Addon:RefreshUnitDragOverlays()
           placeVisualOverlay(overlay, frame, spec.id, spec.scalable)
         end
         local show = editable
-        if spec.id == "stance"
+        if (spec.id == "stance" or spec.hideWhenHidden)
           and frame.IsShown and not frame:IsShown() then
           show = false
         end
@@ -519,6 +532,14 @@ function Addon:RefreshUnitDragOverlays()
       end
       if frame.SetMovable then
         frame:SetMovable(editable)
+      end
+    elseif self.unitHosts[spec.id] and self.unitHosts[spec.id].overlay then
+      local overlay = self.unitHosts[spec.id].overlay
+      overlay:EnableMouse(false)
+      overlay:SetShown(false)
+      if overlay.resizeGrip then
+        overlay.resizeGrip:EnableMouse(false)
+        overlay.resizeGrip:SetShown(false)
       end
     end
   end
